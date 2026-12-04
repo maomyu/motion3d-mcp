@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.maomyu/motion3d-mcp",
   "title": "Motion3D MCP Server",
-  "description": "Search & install live Three.js/WebGL2 3D web blueprints & HTML-to-MP4 Visual Video Skills (dozens of free MIT assets).",
+  "description": "Search & install Three.js/WebGL2 3D web blueprints & HTML-to-MP4 Video Skills (free MIT tier).",
   "version": "1.0.2",
   "websiteUrl": "https://motion3d.dev/mcp/",
   "repository": {
