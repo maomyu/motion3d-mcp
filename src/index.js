@@ -86,7 +86,7 @@ async function resolveAssetType(slug, requestedType = "auto") {
 
 const server = new McpServer({
   name: "motion3d-mcp",
-  version: "1.0.0",
+  version: "1.0.1",
 });
 
 /* ---------------- Tool 1: search_motion3d_works ---------------- */

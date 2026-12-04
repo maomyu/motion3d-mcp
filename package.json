@@ -1,6 +1,6 @@
 {
   "name": "motion3d-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "mcpName": "io.github.maomyu/motion3d-mcp",
   "description": "Official Motion3D MCP server — search, preview, and install live 3D interactive web blueprints & Visual Video Agent Skills directly in Claude Code, Cursor, Codex, Antigravity & OpenClaw.",
   "type": "module",
