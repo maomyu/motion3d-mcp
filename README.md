@@ -160,11 +160,24 @@ MOTION3D_BASE_URL=http://127.0.0.1:8091 node ./src/index.js
 
 ---
 
+## Try Online on Glama
+
+<a href="https://glama.ai/mcp/servers/maomyu/motion3d-mcp">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/maomyu/motion3d-mcp/badge" alt="Motion3D MCP Server on Glama" />
+</a>
+
+Visit the [Motion3D MCP Server listing on Glama](https://glama.ai/mcp/servers/maomyu/motion3d-mcp) to:
+- browse the server's 4 MCP tools and inspect its license & quality score
+- test the server online using [MCP Inspector](https://glama.ai/mcp/inspector) before installing
+
+---
+
 ## Links & License
 
 - **Website (EN):** https://motion3d.dev
 - **Website (中文):** https://motion3d.dev/zh/
 - **Official MCP Hub:** https://motion3d.dev/mcp/
+- **Glama MCP Listing:** https://glama.ai/mcp/servers/maomyu/motion3d-mcp
 - **Visual Video Skills Catalog:** https://motion3d.dev/skills/
 - **Free 3D Browser Tools:** https://motion3d.dev/tools/
 - **Open Shadcn Component Registry (Free 3D Blocks):** https://motion3d.dev/r/registry.json
