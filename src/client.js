@@ -20,7 +20,7 @@ export class Motion3DClient {
 
   buildHeaders(extra = {}) {
     const headers = {
-      "User-Agent": "motion3d-mcp/1.0.1 (+https://motion3d.dev)",
+      "User-Agent": "motion3d-mcp/1.0.2 (+https://motion3d.dev)",
       "X-Motion3D-Client": "mcp",
       Accept: "application/json",
       ...extra,

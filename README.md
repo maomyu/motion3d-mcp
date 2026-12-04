@@ -1,6 +1,6 @@
 # Motion3D MCP Server (`motion3d-mcp`)
 
-Official **Model Context Protocol (MCP)** server for **[Motion3D](https://motion3d.dev)** — search, inspect, and install **76+ 100% original 3D interactive website blueprints** (Three.js, WebGL/GLSL, GSAP) and **195+ Visual Video Agent Skills** (with `SKILL.md`, shot grammar, 3 palettes, and deterministic local 1080p MP4 renderers) directly from **Claude Code, Cursor, Codex, Antigravity, and OpenClaw**.
+Official **Model Context Protocol (MCP)** server for **[Motion3D](https://motion3d.dev)** — search, inspect, and install **86+ 100% original 3D interactive website blueprints** (Three.js, WebGL/GLSL, GSAP) and **195+ Visual Video Agent Skills** (with `SKILL.md`, shot grammar, 3 palettes, and deterministic local 1080p MP4 renderers) directly from **Claude Code, Cursor, Codex, Antigravity, and OpenClaw**.
 
 > **Live Dynamic Catalog:** `motion3d-mcp` queries `https://motion3d.dev/api/*` dynamically at runtime with zero hardcoded asset lists. Every newly launched 3D website blueprint or Visual Video Skill is immediately searchable and installable without updating this package.
 
@@ -8,8 +8,8 @@ Official **Model Context Protocol (MCP)** server for **[Motion3D](https://motion
 
 ## Highlights
 
-- **Zero-Friction Free Tier (No Login / No API Key Needed):** Browse the entire live catalog and install all **34 permanent free commercial assets** (8 Free 3D Web Blueprints + 26 Free Visual Video Skills) right out of the box—no credit card, no trial countdown.
-- **Seamless Pro Unlock via Personal API Token:** Generate a personal `m3d_...` token from your Motion3D Account panel to unlock all 76+ 3D web blueprints and 195+ Visual Video Skills (reusing your existing Pro / Founding Lifetime plan and daily quotas).
+- **Zero-Friction Free Tier (No Login / No API Key Needed):** Browse the entire live catalog and install all **35 permanent free commercial assets** (9 Free 3D Web Blueprints + 26 Free Visual Video Skills) right out of the box—no credit card, no trial countdown.
+- **Seamless Pro Unlock via Personal API Token:** Generate a personal `m3d_...` token from your Motion3D Account panel to unlock all 86+ 3D web blueprints and 195+ Visual Video Skills (reusing your existing Pro / Founding Lifetime plan and daily quotas).
 - **Direct Workspace Extraction:** Downloads and unpacks clean standalone ZIP bundles directly into `.agents/skills/<slug>/` (for Video Skills) or your chosen folder (for 3D websites) with zero external CLI dependencies.
 
 ---
@@ -18,13 +18,13 @@ Official **Model Context Protocol (MCP)** server for **[Motion3D](https://motion
 
 ### 1. Claude Code (1-Line Install)
 
-**Free Tier (no token needed — browse everything & install 34 free commercial assets):**
+**Free Tier (no token needed — browse everything & install 35 free commercial assets):**
 
 ```bash
 claude mcp add motion3d -- npx -y motion3d-mcp
 ```
 
-**Pro / Lifetime Members (unlock all 76+ 3D blueprints & 195+ Video Skills):**
+**Pro / Lifetime Members (unlock all 86+ 3D blueprints & 195+ Video Skills):**
 
 ```bash
 claude mcp add motion3d -e MOTION3D_API_KEY=m3d_your_token_here -- npx -y motion3d-mcp
@@ -46,7 +46,7 @@ claude mcp add motion3d -e MOTION3D_API_KEY=m3d_your_token_here -- npx -y motion
 }
 ```
 
-*(Omit the `"env"` block if you only want to browse the catalog and install the 34 free commercial assets.)*
+*(Omit the `"env"` block if you only want to browse the catalog and install the 35 free commercial assets.)*
 
 ### 3. OpenAI Codex (`~/.codex/config.toml`)
 

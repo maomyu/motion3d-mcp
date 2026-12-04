@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.maomyu/motion3d-mcp",
   "title": "Motion3D MCP Server",
-  "description": "Search & install 76+ 3D Three.js/WebGL2 web blueprints & 195+ HTML-to-MP4 Video Skills (34 free).",
-  "version": "1.0.1",
+  "description": "Search & install live Three.js/WebGL2 3D web blueprints & HTML-to-MP4 Visual Video Skills (dozens of free MIT assets).",
+  "version": "1.0.2",
   "websiteUrl": "https://motion3d.dev/mcp/",
   "repository": {
     "source": "github",
@@ -13,14 +13,14 @@
     {
       "registryType": "npm",
       "identifier": "motion3d-mcp",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "MOTION3D_API_KEY",
-          "description": "Optional personal API Token (m3d_...) from https://motion3d.dev for Pro assets. Leave empty to browse the full catalog and install 34 free commercial assets.",
+          "description": "Optional personal API Token (m3d_...) from https://motion3d.dev for Pro assets. Leave empty to browse the live catalog and install all permanently free MIT commercial assets.",
           "isRequired": false,
           "isSecret": true
         }

@@ -23,6 +23,12 @@ import { extractZipToDir } from "./zip.js";
 
 const client = new Motion3DClient();
 
+function withMcpUtm(rawUrl, campaign = "browse") {
+  if (!rawUrl || String(rawUrl).includes("utm_source=")) return rawUrl;
+  const sep = String(rawUrl).includes("?") ? "&" : "?";
+  return `${rawUrl}${sep}utm_source=mcp&utm_medium=mcp_tool&utm_campaign=${encodeURIComponent(campaign)}`;
+}
+
 function formatErrorResult(err, context = {}) {
   if (err instanceof Motion3DApiError) {
     const p = err.payload || {};
@@ -30,20 +36,20 @@ function formatErrorResult(err, context = {}) {
     if (err.code === "INVALID_API_KEY") {
       lines.push("Authentication failed (INVALID_API_KEY).");
       lines.push(err.message);
-      lines.push(`Generate or rotate your personal API Token: ${client.baseUrl}/ (Sign in → Account → API Token)`);
+      lines.push(`Generate or rotate your personal API Token: ${withMcpUtm(`${client.baseUrl}/`, "auth_retry")} (Sign in → Account → API Token)`);
     } else if (err.code === "AUTH_REQUIRED" || err.code === "MEMBERSHIP_REQUIRED" || err.code === "UPGRADE_OR_BUY") {
       lines.push(`Access requires authorization (${err.code}).`);
       lines.push(err.message);
-      if (p.asset_url) lines.push(`Asset preview: ${p.asset_url}`);
-      lines.push(`Pricing & plans: ${p.upgrade_url || `${client.baseUrl}/plans/`}`);
-      lines.push(`How to authenticate: Sign in at ${client.baseUrl}/ → Account → API Token → set MOTION3D_API_KEY=m3d_... in your MCP config.`);
+      if (p.asset_url) lines.push(`Asset preview: ${withMcpUtm(p.asset_url, "pro_gate")}`);
+      lines.push(`Pricing & plans: ${withMcpUtm(p.upgrade_url || `${client.baseUrl}/plans/`, "pro_gate")}`);
+      lines.push(`How to authenticate: Sign in at ${withMcpUtm(`${client.baseUrl}/`, "pro_gate")} → Account → API Token → set MOTION3D_API_KEY=m3d_... in your MCP config.`);
     } else if (err.code === "QUOTA_EXCEEDED") {
       lines.push("Daily/period quota reached (QUOTA_EXCEEDED).");
       lines.push(err.message);
       if (p.quota) {
         lines.push(`Current quota: ${JSON.stringify(p.quota)}`);
       }
-      lines.push(`Manage membership: ${p.upgrade_url || `${client.baseUrl}/plans/`}`);
+      lines.push(`Manage membership: ${withMcpUtm(p.upgrade_url || `${client.baseUrl}/plans/`, "quota_gate")}`);
     } else {
       lines.push(`Error (${err.code}): ${err.message}`);
     }
@@ -67,11 +73,108 @@ function normalizeQuery(str) {
   return String(str || "").trim().toLowerCase();
 }
 
-function matchesSearch(haystackParts, query) {
+const SEARCH_STOP_WORDS = new Set([
+  "a", "an", "the", "for", "with", "and", "or", "in", "on", "to", "of", "by", "at",
+  "is", "are", "be", "as", "from", "into", "that", "this", "my", "our", "your",
+  "want", "need", "build", "make", "create", "find", "show", "me", "please", "site", "website",
+]);
+
+const SEARCH_SYNONYMS = {
+  streetwear: ["rainwear", "fashion", "apparel", "drop", "lookbook"],
+  fashion: ["apparel", "rainwear", "lookbook", "runway"],
+  storefront: ["store", "shop", "ecommerce", "commerce", "flagship", "drop"],
+  ecommerce: ["storefront", "store", "shop", "commerce", "flagship"],
+  shop: ["storefront", "store", "ecommerce", "cart"],
+  saas: ["software", "dashboard", "app", "workspace", "analytics"],
+  video: ["film", "reel", "promo", "launch", "sting", "explainer"],
+  vertical: ["9:16", "reels", "shorts", "tiktok"],
+  shader: ["glsl", "webgl", "webgl2", "fluid", "dither"],
+  devtool: ["cli", "terminal", "code", "diff", "developer"],
+  hardware: ["exploded", "xray", "x-ray", "acoustic", "mechanical", "keycap"],
+};
+
+function tokenizeQuery(query) {
   const q = normalizeQuery(query);
-  if (!q) return true;
-  const hay = haystackParts.filter(Boolean).join(" ").toLowerCase();
-  return q.split(/\s+/).every((tok) => hay.includes(tok));
+  if (!q) return [];
+  const raw = q
+    .split(/[\s,;/|()[\]{}]+/)
+    .map((t) => t.replace(/^[-_.'"]+|[-_.'"]+$/g, ""))
+    .filter(Boolean);
+  if (raw.length <= 1) return raw;
+  const meaningful = raw.filter((t) => !SEARCH_STOP_WORDS.has(t));
+  return meaningful.length > 0 ? meaningful : raw;
+}
+
+function scoreSearch(primaryParts, secondaryParts, query) {
+  const q = normalizeQuery(query);
+  if (!q) return { matched: true, strict: true, score: 1 };
+  const tokens = tokenizeQuery(q);
+  if (tokens.length === 0) return { matched: true, strict: true, score: 1 };
+
+  const primary = primaryParts.filter(Boolean).join(" ").toLowerCase();
+  const fullHay = `${primary} ${secondaryParts.filter(Boolean).join(" ").toLowerCase()}`;
+
+  let directHits = 0;
+  let synonymHits = 0;
+  let primaryHits = 0;
+
+  for (const tok of tokens) {
+    const stem = tok.length >= 4 && tok.endsWith("s") ? tok.slice(0, -1) : tok;
+    const hitPrimary = primary.includes(tok) || (stem !== tok && primary.includes(stem));
+    const hitFull = hitPrimary || fullHay.includes(tok) || (stem !== tok && fullHay.includes(stem));
+    if (hitFull) {
+      directHits += 1;
+      if (hitPrimary) primaryHits += 1;
+    } else {
+      const syns = SEARCH_SYNONYMS[tok] || SEARCH_SYNONYMS[stem] || [];
+      if (syns.some((syn) => fullHay.includes(syn))) {
+        synonymHits += 1;
+      }
+    }
+  }
+
+  const totalHits = directHits + synonymHits;
+  const strict = directHits === tokens.length;
+  const phraseBonus = fullHay.includes(q) ? 20 : 0;
+  const score =
+    (strict ? 100 : 0) +
+    phraseBonus +
+    directHits * 10 +
+    primaryHits * 4 +
+    synonymHits * 6;
+
+  return {
+    matched: totalHits > 0,
+    strict,
+    directHits,
+    totalHits,
+    tokenCount: tokens.length,
+    score,
+  };
+}
+
+function rankSearchCandidates(candidates, query, getPrimary, getSecondary) {
+  const q = normalizeQuery(query);
+  if (!q) return { items: candidates, mode: "browse" };
+
+  const scored = candidates
+    .map((item, idx) => ({
+      item,
+      idx,
+      ...scoreSearch(getPrimary(item), getSecondary(item), q),
+    }))
+    .filter((entry) => entry.matched);
+
+  const strictMatches = scored.filter((e) => e.strict);
+  if (strictMatches.length > 0) {
+    strictMatches.sort((a, b) => b.score - a.score || a.idx - b.idx);
+    return { items: strictMatches.map((e) => e.item), mode: "exact_all_tokens" };
+  }
+
+  const multiMatches = scored.filter((e) => e.tokenCount >= 3 ? e.totalHits >= 2 : e.totalHits >= 1);
+  const pool = multiMatches.length > 0 ? multiMatches : scored;
+  pool.sort((a, b) => b.score - a.score || b.directHits - a.directHits || a.idx - b.idx);
+  return { items: pool.map((e) => e.item), mode: "ranked_overlap" };
 }
 
 async function resolveAssetType(slug, requestedType = "auto") {
@@ -86,7 +189,7 @@ async function resolveAssetType(slug, requestedType = "auto") {
 
 const server = new McpServer({
   name: "motion3d-mcp",
-  version: "1.0.1",
+  version: "1.0.2",
 });
 
 /* ---------------- Tool 1: search_motion3d_works ---------------- */
@@ -109,7 +212,7 @@ server.tool(
       const ixQ = normalizeQuery(interaction);
       const catQ = normalizeQuery(category);
 
-      const filtered = allItems.filter((it) => {
+      const preFiltered = allItems.filter((it) => {
         if (tier && tier !== "all" && it.tier !== tier) return false;
         if (catQ && normalizeQuery(it.category) !== catQ) return false;
         if (indQ) {
@@ -123,24 +226,26 @@ server.tool(
           const ixs = (it.interactions || []).map((x) => String(x).toLowerCase());
           if (!ixs.some((x) => x === ixQ || x.includes(ixQ))) return false;
         }
-        return matchesSearch(
-          [
-            it.slug,
-            it.title_en,
-            it.title_zh,
-            it.one_liner_en,
-            it.one_liner_zh,
-            it.industry_en,
-            it.industry_zh,
-            it.category_en,
-            it.category_zh,
-            ...(it.tags || []),
-            ...(it.tech_stack || []),
-            ...(it.interactions || []),
-          ],
-          query
-        );
+        return true;
       });
+
+      const { items: filtered, mode: searchMode } = rankSearchCandidates(
+        preFiltered,
+        query,
+        (it) => [it.slug, it.title_en, it.title_zh, it.one_liner_en, it.one_liner_zh],
+        (it) => [
+          it.industry_key,
+          it.industry_en,
+          it.industry_zh,
+          it.category,
+          it.category_en,
+          it.category_zh,
+          it.theme,
+          ...(it.tags || []),
+          ...(it.tech_stack || []),
+          ...(it.interactions || []),
+        ]
+      );
 
       const origin = client.baseUrl;
       const results = filtered.slice(0, limit).map((it) => ({
@@ -159,13 +264,14 @@ server.tool(
         one_liner_zh: it.one_liner_zh,
         price_usd: it.tier === "free" ? 0 : it.pricing?.usd,
         price_cny: it.tier === "free" ? 0 : it.pricing?.cny,
-        page_url: `${origin}/works/${it.slug}/`,
-        live_preview_url: `${origin}${it.live_demo_url || `/preview/${it.slug}/`}`,
+        page_url: withMcpUtm(`${origin}/works/${it.slug}/`, "search_works"),
+        live_preview_url: withMcpUtm(`${origin}${it.live_demo_url || `/preview/${it.slug}/`}`, "search_works"),
       }));
 
       const payload = {
         catalog_live_total: allItems.length,
         free_works_count: allItems.filter((x) => x.tier === "free").length,
+        search_mode: searchMode,
         matched_count: filtered.length,
         returned_count: results.length,
         authenticated: Boolean(cat.authenticated),
@@ -199,7 +305,7 @@ server.tool(
       const catQ = normalizeQuery(category);
       const arQ = normalizeQuery(aspect_ratio);
 
-      const filtered = allSkills.filter((sk) => {
+      const preFiltered = allSkills.filter((sk) => {
         const isFree = sk.access_level === "free" || sk.tier === "free";
         if (access === "free" && !isFree) return false;
         if (access === "pro" && isFree) return false;
@@ -211,22 +317,22 @@ server.tool(
           if (!catMatch) return false;
         }
         if (arQ && normalizeQuery(sk.aspect_ratio) !== arQ) return false;
-        return matchesSearch(
-          [
-            sk.slug,
-            sk.name_en,
-            sk.name_zh,
-            sk.tagline_en,
-            sk.tagline_zh,
-            sk.category,
-            sk.category_en,
-            sk.category_zh,
-            ...(sk.tags || []),
-            ...(sk.compatible_agents || []),
-          ],
-          query
-        );
+        return true;
       });
+
+      const { items: filtered, mode: searchMode } = rankSearchCandidates(
+        preFiltered,
+        query,
+        (sk) => [sk.slug, sk.name_en, sk.name_zh, sk.tagline_en, sk.tagline_zh],
+        (sk) => [
+          sk.category,
+          sk.category_en,
+          sk.category_zh,
+          sk.aspect_ratio,
+          ...(sk.tags || []),
+          ...(sk.compatible_agents || []),
+        ]
+      );
 
       const origin = client.baseUrl;
       const results = filtered.slice(0, limit).map((sk) => {
@@ -247,7 +353,7 @@ server.tool(
           fps: sk.fps || 30,
           tagline_en: sk.tagline_en,
           tagline_zh: sk.tagline_zh,
-          page_url: `${origin}/skills/${sk.slug}/`,
+          page_url: withMcpUtm(`${origin}/skills/${sk.slug}/`, "search_skills"),
         };
       });
 
@@ -255,6 +361,7 @@ server.tool(
         catalog_live_total: allSkills.length,
         free_skills_count: data.counts?.free ?? allSkills.filter((s) => s.access_level === "free" || s.tier === "free").length,
         categories: data.categories || [],
+        search_mode: searchMode,
         matched_count: filtered.length,
         returned_count: results.length,
         authenticated: Boolean(data.authenticated),
@@ -322,8 +429,8 @@ server.tool(
           use_cases_zh: d.use_cases_zh || [],
           files: (d.code_files || []).map((f) => ({ path: f.path, lines: f.lines, size_kb: f.size_kb })),
           entitlement: d.entitlement || null,
-          page_url: `${origin}/skills/${slug}/`,
-          upgrade_url: `${origin}/plans/`,
+          page_url: withMcpUtm(`${origin}/skills/${slug}/`, "skill_detail"),
+          upgrade_url: withMcpUtm(`${origin}/plans/`, "skill_detail"),
           install_hint: `Call install_motion3d_asset with { slug: "${slug}", type: "skill" } to download and extract into .agents/skills/${slug}/`,
         };
         return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
@@ -356,9 +463,9 @@ server.tool(
           critic_score: d.critic_score,
         },
         entitlement: d.entitlement || null,
-        page_url: `${origin}/works/${slug}/`,
-        live_preview_url: `${origin}${d.live_demo_url || `/preview/${slug}/`}`,
-        upgrade_url: `${origin}/plans/`,
+        page_url: withMcpUtm(`${origin}/works/${slug}/`, "work_detail"),
+        live_preview_url: withMcpUtm(`${origin}${d.live_demo_url || `/preview/${slug}/`}`, "work_detail"),
+        upgrade_url: withMcpUtm(`${origin}/plans/`, "work_detail"),
         install_hint: `Call install_motion3d_asset with { slug: "${slug}", type: "work" } to download and extract the standalone 3D source bundle.`,
       };
       return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
@@ -371,7 +478,7 @@ server.tool(
 /* ---------------- Tool 4: install_motion3d_asset ---------------- */
 server.tool(
   "install_motion3d_asset",
-  "Download and extract a Motion3D Visual Video Agent Skill (SKILL.md + references + render_video.py) or 3D Interactive Web Blueprint source package into a local directory. Free assets (8 3D sites + 26 Video Skills) work without an API Token; Pro assets require MOTION3D_API_KEY and enforce member daily quotas.",
+  "Download and extract a Motion3D Visual Video Agent Skill (SKILL.md + references + render_video.py) or 3D Interactive Web Blueprint source package into a local directory. All free MIT assets (3D sites + Video Skills) work anonymously without an API Token; Pro assets require MOTION3D_API_KEY and enforce member daily quotas.",
   {
     slug: z.string().min(1).describe("Asset slug to install"),
     type: z.enum(["auto", "work", "skill"]).optional().default("auto").describe("Asset type: auto, work, or skill (default: auto)"),
