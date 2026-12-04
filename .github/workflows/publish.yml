@@ -21,14 +21,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          registry-url: "https://registry.npmjs.org"
 
       - name: Ensure npm >= 11.5.1 for Trusted Publishing OIDC
         run: npm install -g npm@latest
 
       - name: Install & verify package
         run: |
-          npm ci
+          npm ci --registry=https://registry.npmjs.org
           npm run check
 
       - name: Publish to npm (Trusted Publishing OIDC — zero tokens)
@@ -37,7 +36,7 @@ jobs:
           if npm view "motion3d-mcp@${PKG_VER}" version --registry=https://registry.npmjs.org >/dev/null 2>&1; then
             echo "motion3d-mcp@${PKG_VER} already published on npm; skipping npm publish."
           else
-            npm publish --provenance --access public
+            npm publish --provenance --access public --registry=https://registry.npmjs.org
           fi
 
       - name: Install mcp-publisher
