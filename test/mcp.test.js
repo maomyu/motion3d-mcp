@@ -5,18 +5,33 @@ import os from "node:os";
 import path from "node:path";
 import http from "node:http";
 import zlib from "node:zlib";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 import { extractZipToDir, parseZipEntries } from "../src/zip.js";
 import { Motion3DClient, PKG_VERSION, isSameOrigin } from "../src/client.js";
 import { tokenizeQuery, scoreSearch, rankSearchCandidates } from "../src/search.js";
+import {
+  WEB_PILLARS,
+  WEB_CATEGORIES,
+  INDUSTRIES,
+  CAPABILITIES,
+  deriveWorkV2Fields,
+  deriveSkillV2Fields,
+  filterWorks,
+  filterSkills,
+  formatWorkDetail,
+  formatSkillDetail,
+  computeWorkPillarCounts,
+} from "../src/taxonomy.js";
 
-/** Builds a minimal valid ZIP buffer (supports method 0=store and 8=deflate). */
+/** Builds a minimal valid ZIP buffer (supports method 0=store, 8=deflate, and custom externalAttrs). */
 function buildTestZip(entries) {
   const localChunks = [];
   const cdChunks = [];
   let offset = 0;
 
-  for (const { name, content, deflate = false } of entries) {
+  for (const { name, content, deflate = false, externalAttrs = 0, versionMadeBy = 20 } of entries) {
     const nameBuf = Buffer.from(name, "utf8");
     const rawData = Buffer.isBuffer(content) ? content : Buffer.from(content, "utf8");
     const compData = deflate ? zlib.deflateRawSync(rawData) : rawData;
@@ -36,12 +51,13 @@ function buildTestZip(entries) {
 
     const cdh = Buffer.alloc(46);
     cdh.writeUInt32LE(0x02014b50, 0);
-    cdh.writeUInt16LE(20, 4);
+    cdh.writeUInt16LE(versionMadeBy, 4);
     cdh.writeUInt16LE(20, 6);
     cdh.writeUInt16LE(method, 10);
     cdh.writeUInt32LE(compData.length, 20);
     cdh.writeUInt32LE(rawData.length, 24);
     cdh.writeUInt16LE(nameBuf.length, 28);
+    cdh.writeUInt32LE(externalAttrs >>> 0, 38);
     cdh.writeUInt32LE(offset, 42);
 
     cdChunks.push(cdh, nameBuf);
@@ -59,14 +75,23 @@ function buildTestZip(entries) {
   return Buffer.concat([...localChunks, cdBuf, eocd]);
 }
 
-test("manifest parity: package.json, server.json, and PKG_VERSION stay in sync", () => {
+/* ==================== 1. Manifest & Version Parity ==================== */
+
+test("manifest parity: package.json, package-lock.json, server.json, and PKG_VERSION stay in sync (1.1.0)", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  const lock = JSON.parse(fs.readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   const srv = JSON.parse(fs.readFileSync(new URL("../server.json", import.meta.url), "utf8"));
+
+  assert.equal(pkg.version, "1.1.0");
   assert.equal(PKG_VERSION, pkg.version);
   assert.equal(srv.version, pkg.version);
   assert.equal(srv.packages[0].version, pkg.version);
-  assert.ok(srv.description.length <= 100, `server.json description too long: ${srv.description.length}`);
+  assert.equal(lock.version, pkg.version);
+  assert.equal(lock.packages[""].version, pkg.version);
+  assert.ok(srv.description.length > 0 && srv.description.length <= 100, `server.json description must be <= 100 chars (got ${srv.description.length})`);
 });
+
+/* ==================== 2. zip.js Security Hardening ==================== */
 
 test("zip extractor unpacks store + deflate archives and strips single top folder", () => {
   const zipBuf = buildTestZip([
@@ -87,33 +112,87 @@ test("zip extractor unpacks store + deflate archives and strips single top folde
   }
 });
 
-test("zip extractor blocks zip-slip path traversal attacks", () => {
-  const evilZip = buildTestZip([
-    { name: "../../outside.txt", content: "pwned" },
-  ]);
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m3d-zip-evil-"));
-  try {
-    assert.throws(
-      () => extractZipToDir(evilZip, tmpDir),
-      /Unsafe archive path rejected/
-    );
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+test("zip extractor blocks zip-slip traversal including single-entry ../ bypass", () => {
+  const cases = [
+    [{ name: "../../outside.txt", content: "pwned" }],
+    [{ name: "../single-level-escape.txt", content: "pwned" }],
+    [{ name: "bundle/../../escape.txt", content: "pwned" }],
+  ];
+
+  for (const entries of cases) {
+    const evilZip = buildTestZip(entries);
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m3d-zip-evil-"));
+    try {
+      assert.throws(() => extractZipToDir(evilZip, tmpDir), /Unsafe archive path rejected/);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   }
 });
+
+test("zip extractor blocks POSIX and Windows absolute archive paths", () => {
+  const cases = [
+    [{ name: "/etc/passwd", content: "root:x:0:0" }],
+    [{ name: "\\etc\\shadow", content: "nope" }],
+    [{ name: "C:\\Windows\\System32\\evil.dll", content: "nope" }],
+    [{ name: "D:/evil.txt", content: "nope" }],
+  ];
+
+  for (const entries of cases) {
+    const absZip = buildTestZip(entries);
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m3d-zip-abs-"));
+    try {
+      assert.throws(() => extractZipToDir(absZip, tmpDir), /Unsafe archive path rejected/);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  }
+});
+
+test("zip extractor blocks Unix symlink entries and pre-existing symlink targets", () => {
+  const symlinkZip = buildTestZip([
+    {
+      name: "pkg/link",
+      content: "/etc/passwd",
+      versionMadeBy: (3 << 8) | 20, // Unix host OS
+      externalAttrs: (0o120777 << 16) >>> 0, // S_IFLNK
+    },
+  ]);
+
+  assert.throws(() => parseZipEntries(symlinkZip), /Unsafe symlink entry rejected/);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m3d-zip-sym-"));
+  const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), "m3d-zip-out-"));
+  try {
+    fs.symlinkSync(outsideDir, path.join(tmpDir, "linked"));
+    const normalZip = buildTestZip([{ name: "pkg/linked/escape.txt", content: "no" }]);
+    assert.throws(() => extractZipToDir(normalZip, tmpDir), /Unsafe symlink target rejected/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(outsideDir, { recursive: true, force: true });
+  }
+});
+
+/* ==================== 3. Cross-Origin Auth Leak Prevention ==================== */
 
 test("isSameOrigin accurately distinguishes same-origin vs cross-origin URLs", () => {
   assert.equal(isSameOrigin("https://motion3d.dev", "/api/download/work/dither-tide"), true);
   assert.equal(isSameOrigin("https://motion3d.dev", "https://motion3d.dev/_pkg/x.zip"), true);
   assert.equal(isSameOrigin("https://motion3d.dev", "https://cdn.example.com/x.zip"), false);
   assert.equal(isSameOrigin("https://motion3d.dev", "http://motion3d.dev/_pkg/x.zip"), false);
+  assert.equal(isSameOrigin("https://motion3d.dev", "//evil.example/leak"), false);
 });
 
-test("Motion3DClient sends Authorization same-origin and strips it across cross-origin redirects", async () => {
+test("Motion3DClient sends Authorization same-origin and strips it across cross-origin redirects on both downloadBuffer and requestJson", async () => {
   const seen = { originAuth: null, externalAuth: null };
 
   const externalServer = http.createServer((req, res) => {
     seen.externalAuth = req.headers.authorization || null;
+    if (req.url === "/catalog.json") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true, items: [] }));
+      return;
+    }
     res.writeHead(200, { "Content-Type": "application/octet-stream" });
     res.end(Buffer.from("zip-bytes"));
   });
@@ -125,6 +204,11 @@ test("Motion3DClient sends Authorization same-origin and strips it across cross-
     seen.originAuth = req.headers.authorization || null;
     if (req.url === "/redirect-external") {
       res.writeHead(302, { Location: `http://127.0.0.1:${externalPort}/presigned.zip` });
+      res.end();
+      return;
+    }
+    if (req.url === "/api/redirect-json") {
+      res.writeHead(302, { Location: `http://127.0.0.1:${externalPort}/catalog.json` });
       res.end();
       return;
     }
@@ -150,20 +234,52 @@ test("Motion3DClient sends Authorization same-origin and strips it across cross-
     const redirBuf = await client.downloadBuffer("/redirect-external");
     assert.equal(redirBuf.toString("utf8"), "zip-bytes");
     assert.equal(seen.originAuth, "Bearer m3d_test_secret_token");
-    assert.equal(seen.externalAuth, null, "Bearer token must NEVER leak to cross-origin redirect target");
+    assert.equal(seen.externalAuth, null, "Bearer token must NEVER leak on download cross-origin redirect");
+
+    seen.originAuth = null;
+    seen.externalAuth = null;
+    const directExternal = await client.downloadBuffer(`http://127.0.0.1:${externalPort}/direct.zip`);
+    assert.equal(directExternal.toString("utf8"), "zip-bytes");
+    assert.equal(seen.externalAuth, null, "Bearer token must NEVER be sent to direct cross-origin URL");
+
+    seen.originAuth = null;
+    seen.externalAuth = null;
+    const jsonData = await client.requestJson("/api/redirect-json");
+    assert.equal(jsonData.ok, true);
+    assert.equal(seen.originAuth, "Bearer m3d_test_secret_token");
+    assert.equal(seen.externalAuth, null, "Bearer token must NEVER leak on requestJson cross-origin redirect");
   } finally {
     originServer.close();
     externalServer.close();
   }
 });
 
-test("search ranking handles stop-words, synonyms, and strict exact matches", () => {
+test("Motion3DClient supports MOTION3D_API_URL env fallback when MOTION3D_BASE_URL is unset", () => {
+  const prevBase = process.env.MOTION3D_BASE_URL;
+  const prevApi = process.env.MOTION3D_API_URL;
+  try {
+    delete process.env.MOTION3D_BASE_URL;
+    process.env.MOTION3D_API_URL = "http://127.0.0.1:9999/";
+    const client = new Motion3DClient();
+    assert.equal(client.baseUrl, "http://127.0.0.1:9999");
+  } finally {
+    if (prevBase !== undefined) process.env.MOTION3D_BASE_URL = prevBase;
+    else delete process.env.MOTION3D_BASE_URL;
+    if (prevApi !== undefined) process.env.MOTION3D_API_URL = prevApi;
+    else delete process.env.MOTION3D_API_URL;
+  }
+});
+
+/* ==================== 4. Ranked Search Scoring ==================== */
+
+test("search ranking handles stop-words, synonyms, and strict exact matches across works & skills", () => {
   assert.deepEqual(tokenizeQuery("build a 3D shader website for me"), ["3d", "shader"]);
 
   const items = [
     { slug: "rainwear-drop", title: "Rainwear Flagship Drop", tags: ["threejs", "lookbook"] },
     { slug: "dither-tide", title: "Dither Tide WebGL2 Shader", tags: ["webgl2", "glsl", "fluid"] },
     { slug: "vertical-velocity-sting", title: "Vertical Velocity Sting", tags: ["9:16", "short"] },
+    { slug: "fintech-treasury", title: "Swiss Treasury Cockpit", tags: ["data-hud", "analytics"] },
   ];
 
   const shaderHit = rankSearchCandidates(
@@ -172,6 +288,7 @@ test("search ranking handles stop-words, synonyms, and strict exact matches", ()
     (x) => [x.slug, x.title],
     (x) => x.tags
   );
+  assert.equal(shaderHit.mode, "exact_all_tokens");
   assert.equal(shaderHit.items[0].slug, "dither-tide");
 
   const synonymHit = rankSearchCandidates(
@@ -182,7 +299,669 @@ test("search ranking handles stop-words, synonyms, and strict exact matches", ()
   );
   assert.equal(synonymHit.items[0].slug, "rainwear-drop");
 
+  const dashboardHit = rankSearchCandidates(
+    items,
+    "dashboard",
+    (x) => [x.slug, x.title],
+    (x) => x.tags
+  );
+  assert.equal(dashboardHit.items[0].slug, "fintech-treasury");
+
   const score = scoreSearch(["dither-tide"], ["glsl"], "dither-tide");
   assert.equal(score.strict, true);
   assert.ok(score.score >= 100);
+});
+
+/* ==================== 5. Taxonomy v2 & Legacy Alias Mapping ==================== */
+
+const SAMPLE_V2_WORKS = [
+  {
+    slug: "obsidian-ai-flagship",
+    tier: "featured",
+    pillar: "websites",
+    category: "full-website",
+    legacy_category: "full-website",
+    industry: "ai-tech",
+    industry_key: "ai-tech",
+    theme: "dark",
+    capabilities: ["3d-object", "scroll-choreography"],
+    interactions: ["3d-scene", "scroll-story"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "advanced",
+    has_controller: false,
+    title_en: "Obsidian AI Flagship",
+  },
+  {
+    slug: "maison-ceramics-store",
+    tier: "featured",
+    pillar: "websites",
+    category: "ecommerce-store",
+    legacy_category: "full-website",
+    industry: "ecommerce-dtc",
+    industry_key: "ecommerce-dtc",
+    theme: "light",
+    capabilities: ["3d-object", "configurator-cart", "cursor-physics"],
+    interactions: ["3d-scene", "shop-cart", "cursor-physics"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "intermediate",
+    has_controller: false,
+    title_en: "Maison Ceramics Store",
+  },
+  {
+    slug: "atelier-monograph",
+    tier: "standard",
+    pillar: "websites",
+    category: "portfolio-studio",
+    legacy_category: "full-website",
+    industry: "studio-portfolio",
+    industry_key: "studio-portfolio",
+    theme: "editorial-color",
+    capabilities: ["cursor-physics"],
+    interactions: ["cursor-physics"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "intermediate",
+    has_controller: false,
+    title_en: "Atelier Monograph",
+  },
+  {
+    slug: "alpine-scroll-film",
+    tier: "featured",
+    pillar: "websites",
+    category: "scroll-film",
+    legacy_category: "full-website",
+    industry: "architecture-travel",
+    industry_key: "architecture-travel",
+    theme: "light",
+    capabilities: ["3d-object", "scroll-choreography"],
+    interactions: ["3d-scene", "scroll-story"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "advanced",
+    has_controller: false,
+    title_en: "Alpine Scroll Film",
+  },
+  {
+    slug: "stratum-echo",
+    tier: "free",
+    pillar: "sections",
+    category: "hero-section",
+    legacy_category: "hero-landing",
+    industry: "ai-tech",
+    industry_key: "ai-tech",
+    theme: "dark",
+    capabilities: ["3d-object", "cursor-physics"],
+    interactions: ["3d-scene", "cursor-physics"],
+    delivery: ["free-mit", "shadcn", "mcp"],
+    difficulty: "beginner",
+    has_controller: false,
+    title_en: "Stratum Echo 3D Hero",
+  },
+  {
+    slug: "portal-scroll-act",
+    tier: "standard",
+    pillar: "sections",
+    category: "scroll-section",
+    legacy_category: "hero-landing",
+    industry: "culture-food-media",
+    industry_key: "culture-food-media",
+    theme: "dark",
+    capabilities: ["scroll-choreography"],
+    interactions: ["scroll-story"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "intermediate",
+    has_controller: false,
+    title_en: "Portal Scroll Section",
+  },
+  {
+    slug: "horology-stage",
+    tier: "featured",
+    pillar: "sections",
+    category: "product-stage",
+    legacy_category: "hero-landing",
+    industry: "luxury-fashion",
+    industry_key: "luxury-fashion",
+    theme: "dark",
+    capabilities: ["3d-object", "configurator-cart"],
+    interactions: ["3d-scene", "shop-cart"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "advanced",
+    has_controller: false,
+    title_en: "Horology 3D Product Stage",
+  },
+  {
+    slug: "living-footer",
+    tier: "standard",
+    pillar: "sections",
+    category: "interactive-footer",
+    legacy_category: "interactive-ui",
+    industry: "studio-portfolio",
+    industry_key: "studio-portfolio",
+    theme: "light",
+    capabilities: ["cursor-physics"],
+    interactions: ["cursor-physics"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "beginner",
+    has_controller: false,
+    title_en: "Living Engraving Footer",
+  },
+  {
+    slug: "holo-card-ui",
+    tier: "free",
+    pillar: "components",
+    category: "3d-ui",
+    legacy_category: "interactive-ui",
+    industry: "automotive-hardware",
+    industry_key: "automotive-hardware",
+    theme: "dark",
+    capabilities: ["3d-object", "cursor-physics", "audio-reactive"],
+    interactions: ["3d-scene", "cursor-physics"],
+    delivery: ["free-mit", "shadcn", "mcp"],
+    difficulty: "beginner",
+    has_controller: false,
+    title_en: "Holographic 3D UI Card",
+  },
+  {
+    slug: "ceramic-toggle",
+    tier: "standard",
+    pillar: "components",
+    category: "micro-interaction",
+    legacy_category: "interactive-ui",
+    industry: "ecommerce-dtc",
+    industry_key: "ecommerce-dtc",
+    theme: "light",
+    capabilities: ["cursor-physics", "audio-reactive"],
+    interactions: ["cursor-physics"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "beginner",
+    has_controller: false,
+    title_en: "Ceramic Micro Toggle",
+  },
+  {
+    slug: "vinyl-bento",
+    tier: "standard",
+    pillar: "components",
+    category: "navigation-layout",
+    legacy_category: "interactive-ui",
+    industry: "culture-food-media",
+    industry_key: "culture-food-media",
+    theme: "editorial-color",
+    capabilities: ["cursor-physics", "audio-reactive"],
+    interactions: ["cursor-physics"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "intermediate",
+    has_controller: false,
+    title_en: "Spatial Vinyl Bento",
+  },
+  {
+    slug: "treasury-hud",
+    tier: "featured",
+    pillar: "components",
+    category: "data-hud",
+    legacy_category: "interactive-ui",
+    industry: "saas-fintech",
+    industry_key: "saas-fintech",
+    theme: "dark",
+    capabilities: ["cursor-physics"],
+    interactions: ["cursor-physics"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "intermediate",
+    has_controller: false,
+    title_en: "Fintech Treasury HUD",
+  },
+  {
+    slug: "spiral-galaxy-scene",
+    tier: "featured",
+    pillar: "scenes-shaders",
+    category: "3d-scene",
+    legacy_category: "webgl-shader",
+    industry: "ai-tech",
+    industry_key: "ai-tech",
+    theme: "dark",
+    capabilities: ["3d-object", "live-controller"],
+    interactions: ["3d-scene", "glsl-shader"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "advanced",
+    has_controller: true,
+    title_en: "Spiral Galaxy 3D Scene",
+  },
+  {
+    slug: "dither-tide",
+    tier: "free",
+    pillar: "scenes-shaders",
+    category: "webgl-shader",
+    legacy_category: "webgl-shader",
+    industry: "ai-tech",
+    industry_key: "ai-tech",
+    theme: "dark",
+    capabilities: ["cursor-physics", "live-controller"],
+    interactions: ["cursor-physics", "glsl-shader"],
+    delivery: ["free-mit", "shadcn", "mcp"],
+    difficulty: "intermediate",
+    has_controller: true,
+    title_en: "Dither Tide WebGL2 Shader",
+  },
+  {
+    slug: "aurora-silk-bg",
+    tier: "standard",
+    pillar: "scenes-shaders",
+    category: "ambient-background",
+    legacy_category: "webgl-shader",
+    industry: "luxury-fashion",
+    industry_key: "luxury-fashion",
+    theme: "editorial-color",
+    capabilities: ["live-controller"],
+    interactions: ["glsl-shader"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "beginner",
+    has_controller: true,
+    title_en: "Aurora Silk Ambient Loop",
+  },
+];
+
+const SAMPLE_V2_SKILLS = [
+  {
+    slug: "code-diff-devtool-launch",
+    tier: "free",
+    access_level: "free",
+    pillar: "video-skills",
+    skill_domain: "video",
+    skill_group: "commercial",
+    category: "launch-film",
+    difficulty: "beginner",
+    delivery: ["free-mit", "mcp", "npx-skills"],
+    aspect_ratio: "16:9",
+    name_en: "Code Diff Devtool Launch",
+  },
+  {
+    slug: "optic-cinema-launch-film",
+    tier: "featured",
+    access_level: "pro",
+    pillar: "video-skills",
+    skill_domain: "video",
+    skill_group: "commercial",
+    category: "launch-film",
+    difficulty: "advanced",
+    delivery: ["pro", "mcp", "npx-skills"],
+    aspect_ratio: "16:9",
+    name_en: "Optic Cinema Launch Film",
+  },
+  {
+    slug: "architecture-flow-explainer",
+    tier: "standard",
+    access_level: "pro",
+    pillar: "video-skills",
+    skill_domain: "video",
+    skill_group: "editorial-craft",
+    category: "explainer",
+    difficulty: "intermediate",
+    delivery: ["pro", "mcp", "npx-skills"],
+    aspect_ratio: "16:9",
+    name_en: "Architecture Flow Explainer",
+  },
+  {
+    slug: "vertical-velocity-sting",
+    tier: "free",
+    access_level: "free",
+    pillar: "video-skills",
+    skill_domain: "video",
+    skill_group: "commercial",
+    category: "social-short",
+    difficulty: "beginner",
+    delivery: ["free-mit", "mcp", "npx-skills"],
+    aspect_ratio: "9:16",
+    name_en: "Vertical Velocity Sting",
+  },
+];
+
+test("Taxonomy v2 constants cover all 4 web pillars, 15 categories, 8 industries, 6 capabilities", () => {
+  assert.equal(WEB_PILLARS.length, 4);
+  assert.equal(WEB_CATEGORIES.length, 15);
+  assert.equal(INDUSTRIES.length, 8);
+  assert.equal(CAPABILITIES.length, 6);
+
+  // Every pillar, category, industry, and capability filters cleanly
+  for (const pillar of WEB_PILLARS) {
+    const res = filterWorks(SAMPLE_V2_WORKS, { pillar });
+    assert.ok(res.items.length >= 3, `pillar=${pillar} should match works`);
+    assert.ok(res.items.every((x) => x.pillar === pillar));
+  }
+  for (const category of WEB_CATEGORIES) {
+    const res = filterWorks(SAMPLE_V2_WORKS, { category });
+    assert.equal(res.items.length, 1, `category=${category} should match exactly 1 sample work`);
+    assert.equal(res.items[0].category, category);
+  }
+  for (const industry of INDUSTRIES) {
+    const res = filterWorks(SAMPLE_V2_WORKS, { industry });
+    assert.ok(res.items.length >= 1, `industry=${industry} should match works`);
+    assert.ok(res.items.every((x) => x.industry === industry));
+  }
+  for (const capability of CAPABILITIES) {
+    const res = filterWorks(SAMPLE_V2_WORKS, { capability });
+    assert.ok(res.items.length >= 2, `capability=${capability} should match works`);
+    assert.ok(res.items.every((x) => x.capabilities.includes(capability)));
+  }
+
+  assert.deepEqual(computeWorkPillarCounts(SAMPLE_V2_WORKS), {
+    websites: 4,
+    sections: 4,
+    components: 4,
+    "scenes-shaders": 3,
+  });
+});
+
+test("Taxonomy v2 transparently auto-maps ALL legacy category, industry, capability, theme & difficulty aliases", () => {
+  // Legacy categories -> pillars or subcategories
+  const heroLegacy = filterWorks(SAMPLE_V2_WORKS, { category: "hero-landing" });
+  assert.equal(heroLegacy.appliedFilters.pillar, "sections");
+  assert.equal(heroLegacy.items.length, 4);
+  assert.equal(heroLegacy.aliasMappings.category.from, "hero-landing");
+
+  const heroNarrow = filterWorks(SAMPLE_V2_WORKS, { pillar: "sections", category: "hero-landing" });
+  assert.equal(heroNarrow.appliedFilters.category, "hero-section");
+  assert.ok(heroNarrow.items.some((x) => x.slug === "stratum-echo"));
+
+  const uiLegacy = filterWorks(SAMPLE_V2_WORKS, { category: "interactive-ui" });
+  assert.equal(uiLegacy.appliedFilters.pillar, "components");
+  assert.equal(uiLegacy.items.length, 4);
+
+  // Legacy industries -> canonical v2 industries + creative-ui -> pillar: components
+  assert.equal(filterWorks(SAMPLE_V2_WORKS, { industry: "tech-ai" }).appliedFilters.industry, "ai-tech");
+  assert.equal(filterWorks(SAMPLE_V2_WORKS, { industry: "fintech-saas" }).appliedFilters.industry, "saas-fintech");
+  assert.equal(filterWorks(SAMPLE_V2_WORKS, { industry: "ecommerce" }).appliedFilters.industry, "ecommerce-dtc");
+  assert.equal(filterWorks(SAMPLE_V2_WORKS, { industry: "architecture" }).appliedFilters.industry, "architecture-travel");
+  assert.equal(filterWorks(SAMPLE_V2_WORKS, { industry: "editorial" }).appliedFilters.industry, "studio-portfolio");
+
+  const creativeUi = filterWorks(SAMPLE_V2_WORKS, { industry: "creative-ui" });
+  assert.equal(creativeUi.appliedFilters.pillar, "components");
+  assert.equal(creativeUi.appliedFilters.industry, undefined);
+  assert.equal(creativeUi.items.length, 4);
+  assert.equal(creativeUi.aliasMappings.industry.to_pillar, "components");
+
+  // Legacy capability / interaction aliases
+  const cap3d = filterWorks(SAMPLE_V2_WORKS, { capability: "3d-scene" });
+  assert.equal(cap3d.appliedFilters.capability, "3d-object");
+  assert.ok(cap3d.items.every((x) => x.capabilities.includes("3d-object")));
+
+  const ixCart = filterWorks(SAMPLE_V2_WORKS, { interaction: "shop-cart" });
+  assert.equal(ixCart.appliedFilters.capability, "configurator-cart");
+  assert.equal(ixCart.items.length, 2);
+
+  // Legacy theme: color -> editorial-color
+  const colorTheme = filterWorks(SAMPLE_V2_WORKS, { theme: "color" });
+  assert.equal(colorTheme.appliedFilters.theme, "editorial-color");
+  assert.equal(colorTheme.items.length, 3);
+
+  // Delivery filter (shadcn / free-mit)
+  const shadcnWorks = filterWorks(SAMPLE_V2_WORKS, { delivery: "shadcn" });
+  assert.equal(shadcnWorks.items.length, 3);
+  assert.ok(shadcnWorks.items.every((x) => x.delivery.includes("shadcn")));
+
+  // Difficulty + legacy aliases pro / standard / starter on BOTH works and skills
+  assert.equal(filterWorks(SAMPLE_V2_WORKS, { difficulty: "pro" }).appliedFilters.difficulty, "advanced");
+  assert.equal(filterWorks(SAMPLE_V2_WORKS, { difficulty: "standard" }).appliedFilters.difficulty, "intermediate");
+  assert.equal(filterWorks(SAMPLE_V2_WORKS, { difficulty: "starter" }).appliedFilters.difficulty, "beginner");
+
+  const proSkills = filterSkills(SAMPLE_V2_SKILLS, { skill_group: "commercial", difficulty: "pro" });
+  assert.equal(proSkills.appliedFilters.skill_group, "commercial");
+  assert.equal(proSkills.appliedFilters.difficulty, "advanced");
+  assert.equal(proSkills.skills.length, 1);
+  assert.equal(proSkills.skills[0].slug, "optic-cinema-launch-film");
+
+  const editorialSkills = filterSkills(SAMPLE_V2_SKILLS, { skill_group: "editorial-craft", difficulty: "standard" });
+  assert.equal(editorialSkills.skills.length, 1);
+  assert.equal(editorialSkills.skills[0].slug, "architecture-flow-explainer");
+
+  const starterSkills = filterSkills(SAMPLE_V2_SKILLS, { difficulty: "starter" });
+  assert.equal(starterSkills.skills.length, 2);
+});
+
+test("graceful v1 catalog fallback derives v2 pillar, capabilities, theme, and skill_group cleanly", () => {
+  const v1Work = {
+    slug: "legacy-hero",
+    tier: "free",
+    category: "hero-landing",
+    industry_key: "tech-ai",
+    theme: "color",
+    interactions: ["3d-scene", "cursor-physics"],
+  };
+  const derivedWork = deriveWorkV2Fields(v1Work);
+  assert.equal(derivedWork.pillar, "sections");
+  assert.equal(derivedWork.category, "hero-section");
+  assert.equal(derivedWork.industry, "ai-tech");
+  assert.equal(derivedWork.theme, "editorial-color");
+  assert.deepEqual(derivedWork.capabilities, ["3d-object", "cursor-physics"]);
+  assert.deepEqual(derivedWork.delivery, ["free-mit", "mcp"]);
+
+  const filteredV1 = filterWorks([v1Work], { pillar: "sections", industry: "ai-tech", capability: "3d-object" });
+  assert.equal(filteredV1.items.length, 1);
+
+  const v1Skill = {
+    slug: "legacy-explainer",
+    tier: "standard",
+    access_level: "pro",
+    category: "explainer",
+    difficulty: "standard",
+  };
+  const derivedSkill = deriveSkillV2Fields(v1Skill);
+  assert.equal(derivedSkill.pillar, "video-skills");
+  assert.equal(derivedSkill.skill_domain, "video");
+  assert.equal(derivedSkill.skill_group, "editorial-craft");
+  assert.equal(derivedSkill.difficulty, "intermediate");
+});
+
+test("formatWorkDetail & formatSkillDetail expose v2 fields, canonical URLs, and NEVER leak private video URLs", () => {
+  const withUtm = (u) => u;
+  const workOut = formatWorkDetail(
+    {
+      ...SAMPLE_V2_WORKS[13], // dither-tide
+      video_url: "https://private-r2.internal/secret.mp4",
+      preview_video: "/_private/dither.mp4",
+      preview_video_url: "https://cdn.private/dither.mp4",
+    },
+    "https://motion3d.dev",
+    withUtm
+  );
+
+  assert.equal(workOut.pillar, "scenes-shaders");
+  assert.equal(workOut.pillar_url, "https://motion3d.dev/scenes-shaders/");
+  assert.equal(workOut.page_url, "https://motion3d.dev/works/dither-tide/");
+  assert.equal(workOut.has_controller, true);
+  assert.deepEqual(workOut.capabilities, ["cursor-physics", "live-controller"]);
+  assert.equal("video_url" in workOut, false);
+  assert.equal("preview_video" in workOut, false);
+  assert.equal("preview_video_url" in workOut, false);
+  assert.equal(JSON.stringify(workOut).includes("secret.mp4"), false);
+
+  const skillOut = formatSkillDetail(
+    {
+      ...SAMPLE_V2_SKILLS[0],
+      video_url: "https://private-r2.internal/skill-secret.mp4",
+      preview_video: "/_private/skill.mp4",
+    },
+    "https://motion3d.dev",
+    withUtm
+  );
+
+  assert.equal(skillOut.pillar, "video-skills");
+  assert.equal(skillOut.pillar_url, "https://motion3d.dev/skills/");
+  assert.equal(skillOut.skill_domain, "video");
+  assert.equal(skillOut.skill_group, "commercial");
+  assert.equal(skillOut.difficulty, "beginner");
+  assert.equal(skillOut.page_url, "https://motion3d.dev/skills/code-diff-devtool-launch/");
+  assert.equal("video_url" in skillOut, false);
+  assert.equal("preview_video" in skillOut, false);
+  assert.equal(JSON.stringify(skillOut).includes("skill-secret.mp4"), false);
+});
+
+/* ==================== 6. Real stdio JSON-RPC End-to-End Test ==================== */
+
+test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/call against fixture server", async () => {
+  const fixtureServer = http.createServer((req, res) => {
+    const urlPath = new URL(req.url, "http://127.0.0.1").pathname;
+    if (urlPath === "/api/catalog") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          schema_version: 2,
+          items: SAMPLE_V2_WORKS,
+          skills: SAMPLE_V2_SKILLS,
+          authenticated: false,
+          plan: "guest",
+        })
+      );
+      return;
+    }
+    if (urlPath === "/api/skills") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          schema_version: 2,
+          skills: SAMPLE_V2_SKILLS,
+          authenticated: false,
+          plan: "guest",
+        })
+      );
+      return;
+    }
+    if (urlPath.startsWith("/api/works/")) {
+      const slug = decodeURIComponent(urlPath.slice("/api/works/".length));
+      const found = SAMPLE_V2_WORKS.find((w) => w.slug === slug);
+      if (!found) {
+        res.writeHead(404, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Work not found" }));
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ...found, video_url: "https://private.r2/never-leak.mp4" }));
+      return;
+    }
+    if (urlPath.startsWith("/api/skills/")) {
+      const slug = decodeURIComponent(urlPath.slice("/api/skills/".length));
+      const found = SAMPLE_V2_SKILLS.find((s) => s.slug === slug);
+      if (!found) {
+        res.writeHead(404, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Skill not found" }));
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ...found, preview_video: "https://private.r2/never-leak-skill.mp4" }));
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  await new Promise((resolve) => fixtureServer.listen(0, "127.0.0.1", resolve));
+  const port = fixtureServer.address().port;
+
+  const env = { ...process.env };
+  delete env.MOTION3D_BASE_URL;
+  env.MOTION3D_API_URL = `http://127.0.0.1:${port}`;
+
+  const entryPath = fileURLToPath(new URL("../src/index.js", import.meta.url));
+  const child = spawn(process.execPath, [entryPath], {
+    env,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+
+  const pending = new Map();
+  let buf = "";
+  child.stdout.on("data", (chunk) => {
+    buf += chunk.toString("utf8");
+    let nl;
+    while ((nl = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      if (!line) continue;
+      const msg = JSON.parse(line);
+      if (msg.id !== undefined && pending.has(msg.id)) {
+        pending.get(msg.id)(msg);
+        pending.delete(msg.id);
+      }
+    }
+  });
+
+  const rpc = (id, method, params = {}) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`Timeout waiting for ${method}`)), 5000);
+      pending.set(id, (msg) => {
+        clearTimeout(timer);
+        resolve(msg);
+      });
+      child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
+    });
+
+  try {
+    const init = await rpc(1, "initialize", {
+      protocolVersion: "2024-11-05",
+      capabilities: {},
+      clientInfo: { name: "test-harness", version: "1.0.0" },
+    });
+    assert.equal(init.result.serverInfo.name, "motion3d-mcp");
+    assert.equal(init.result.serverInfo.version, PKG_VERSION);
+
+    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
+
+    const list = await rpc(2, "tools/list");
+    const toolNames = list.result.tools.map((t) => t.name).sort();
+    assert.deepEqual(toolNames, [
+      "get_motion3d_asset_detail",
+      "install_motion3d_asset",
+      "search_motion3d_skills",
+      "search_motion3d_works",
+    ]);
+
+    const worksTool = list.result.tools.find((t) => t.name === "search_motion3d_works");
+    assert.deepEqual(worksTool.inputSchema.properties.pillar.enum, WEB_PILLARS);
+
+    // 1) New v2 pillar="sections"
+    const sectionsRes = await rpc(3, "tools/call", {
+      name: "search_motion3d_works",
+      arguments: { pillar: "sections" },
+    });
+    const sectionsBody = JSON.parse(sectionsRes.result.content[0].text);
+    assert.equal(sectionsBody.matched_count, 4);
+    assert.ok(sectionsBody.works.every((w) => w.pillar === "sections"));
+
+    // 2) Legacy category="hero-landing"
+    const heroLegacyRes = await rpc(4, "tools/call", {
+      name: "search_motion3d_works",
+      arguments: { category: "hero-landing" },
+    });
+    const heroLegacyBody = JSON.parse(heroLegacyRes.result.content[0].text);
+    assert.equal(heroLegacyBody.applied_filters.pillar, "sections");
+    assert.equal(heroLegacyBody.matched_count, 4);
+
+    // 3) Legacy industry="creative-ui" -> pillar="components"
+    const creativeUiRes = await rpc(5, "tools/call", {
+      name: "search_motion3d_works",
+      arguments: { industry: "creative-ui" },
+    });
+    const creativeUiBody = JSON.parse(creativeUiRes.result.content[0].text);
+    assert.equal(creativeUiBody.applied_filters.pillar, "components");
+    assert.equal(creativeUiBody.matched_count, 4);
+
+    // 4) Skills with skill_group="commercial"
+    const skillsRes = await rpc(6, "tools/call", {
+      name: "search_motion3d_skills",
+      arguments: { skill_group: "commercial" },
+    });
+    const skillsBody = JSON.parse(skillsRes.result.content[0].text);
+    assert.equal(skillsBody.pillar, "video-skills");
+    assert.equal(skillsBody.skill_domain, "video");
+    assert.equal(skillsBody.matched_count, 3);
+    assert.ok(skillsBody.skills.every((s) => s.skill_group === "commercial"));
+
+    // 5) Asset detail returns v2 fields & NEVER leaks video URL
+    const detailRes = await rpc(7, "tools/call", {
+      name: "get_motion3d_asset_detail",
+      arguments: { slug: "dither-tide", type: "work" },
+    });
+    const detailBody = JSON.parse(detailRes.result.content[0].text);
+    assert.equal(detailBody.pillar, "scenes-shaders");
+    assert.equal(detailBody.has_controller, true);
+    assert.equal(JSON.stringify(detailBody).includes("never-leak"), false);
+  } finally {
+    child.kill("SIGTERM");
+    fixtureServer.close();
+  }
 });

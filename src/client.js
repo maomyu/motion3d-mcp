@@ -30,7 +30,11 @@ export class Motion3DApiError extends Error {
 
 export class Motion3DClient {
   constructor({ baseUrl, apiKey } = {}) {
-    const rawBase = baseUrl || process.env.MOTION3D_BASE_URL || DEFAULT_BASE_URL;
+    const rawBase =
+      baseUrl ||
+      process.env.MOTION3D_BASE_URL ||
+      process.env.MOTION3D_API_URL ||
+      DEFAULT_BASE_URL;
     this.baseUrl = String(rawBase).replace(/\/+$/, "");
     const rawKey = apiKey !== undefined ? apiKey : (process.env.MOTION3D_API_KEY || "");
     this.apiKey = String(rawKey).trim();
@@ -49,20 +53,70 @@ export class Motion3DClient {
     return headers;
   }
 
-  async requestJson(routePath) {
-    const targetUrl = `${this.baseUrl}${routePath.startsWith("/") ? routePath : `/${routePath}`}`;
-    let res;
-    try {
-      res = await fetch(targetUrl, {
-        method: "GET",
-        headers: this.buildHeaders({}, { includeAuth: isSameOrigin(this.baseUrl, targetUrl) }),
-      });
-    } catch (err) {
-      throw new Motion3DApiError(
-        `Failed to reach Motion3D API at ${this.baseUrl}: ${err.message || err}`,
-        { status: 0, code: "NETWORK_ERROR" }
-      );
+  /**
+   * Executes a GET request with manual redirect handling so Authorization is
+   * strictly attached ONLY on same-origin Motion3D hops and NEVER leaked across
+   * cross-origin redirects or non-origin URLs.
+   */
+  async _fetchSafe(initialUrl, extraHeaders = {}, actionLabel = "reach Motion3D API") {
+    let currentUrl = initialUrl;
+    let res = null;
+
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      let parsed;
+      try {
+        parsed = new URL(currentUrl, this.baseUrl);
+      } catch {
+        throw new Motion3DApiError(`Invalid URL: ${currentUrl}`, {
+          status: 0,
+          code: "INVALID_URL",
+        });
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        throw new Motion3DApiError(`Blocked unsupported URL protocol: ${parsed.protocol}`, {
+          status: 0,
+          code: "UNSAFE_PROTOCOL",
+        });
+      }
+      currentUrl = parsed.toString();
+      const sameOrigin = isSameOrigin(this.baseUrl, currentUrl);
+
+      try {
+        res = await fetch(currentUrl, {
+          method: "GET",
+          redirect: "manual",
+          headers: this.buildHeaders(extraHeaders, { includeAuth: sameOrigin }),
+        });
+      } catch (err) {
+        throw new Motion3DApiError(
+          `Failed to ${actionLabel} at ${currentUrl}: ${err.message || err}`,
+          { status: 0, code: "NETWORK_ERROR" }
+        );
+      }
+
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get("location");
+        if (!loc) break;
+        if (hop === MAX_REDIRECTS) {
+          throw new Motion3DApiError("Too many redirects", {
+            status: res.status,
+            code: "TOO_MANY_REDIRECTS",
+          });
+        }
+        currentUrl = new URL(loc, currentUrl).toString();
+        continue;
+      }
+      break;
     }
+
+    return res;
+  }
+
+  async requestJson(routePath) {
+    const targetUrl = /^https?:\/\//i.test(routePath)
+      ? routePath
+      : `${this.baseUrl}${routePath.startsWith("/") ? routePath : `/${routePath}`}`;
+    const res = await this._fetchSafe(targetUrl, {}, "reach Motion3D API");
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -82,43 +136,15 @@ export class Motion3DClient {
    * - Follows up to 5 redirects manually, stripping Authorization on any cross-origin hop
    */
   async downloadBuffer(downloadPathOrUrl) {
-    let currentUrl = /^https?:\/\//i.test(downloadPathOrUrl)
+    const initialUrl = /^https?:\/\//i.test(downloadPathOrUrl)
       ? downloadPathOrUrl
       : `${this.baseUrl}${downloadPathOrUrl.startsWith("/") ? downloadPathOrUrl : `/${downloadPathOrUrl}`}`;
 
-    let res = null;
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      const sameOrigin = isSameOrigin(this.baseUrl, currentUrl);
-      try {
-        res = await fetch(currentUrl, {
-          method: "GET",
-          redirect: "manual",
-          headers: this.buildHeaders(
-            { Accept: "application/zip, application/octet-stream, */*" },
-            { includeAuth: sameOrigin }
-          ),
-        });
-      } catch (err) {
-        throw new Motion3DApiError(
-          `Failed to download package from ${currentUrl}: ${err.message || err}`,
-          { status: 0, code: "NETWORK_ERROR" }
-        );
-      }
-
-      if (res.status >= 300 && res.status < 400) {
-        const loc = res.headers.get("location");
-        if (!loc) break;
-        if (hop === MAX_REDIRECTS) {
-          throw new Motion3DApiError("Too many redirects while downloading package", {
-            status: res.status,
-            code: "TOO_MANY_REDIRECTS",
-          });
-        }
-        currentUrl = new URL(loc, currentUrl).toString();
-        continue;
-      }
-      break;
-    }
+    const res = await this._fetchSafe(
+      initialUrl,
+      { Accept: "application/zip, application/octet-stream, */*" },
+      "download package"
+    );
 
     if (!res || !res.ok) {
       const status = res?.status || 500;
