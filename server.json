@@ -3,7 +3,7 @@
   "name": "io.github.maomyu/motion3d-mcp",
   "title": "Motion3D MCP Server",
   "description": "Search & install Three.js/WebGL2 3D sites, components, shaders & 195+ Video Skills (35 free MIT).",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "websiteUrl": "https://motion3d.dev/mcp/",
   "repository": {
     "source": "github",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "motion3d-mcp",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "transport": {
         "type": "stdio"
       },

@@ -14,6 +14,7 @@
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -232,6 +233,13 @@ server.tool(
         };
       });
 
+      const zeroResultHint =
+        filtered.length === 0
+          ? appliedFilters.pillar === "websites" && appliedFilters.tier === "free"
+            ? "No free multi-section 3D websites exist yet. All 9 permanently free MIT 3D works live under pillar='sections' (stratum-echo), pillar='components' (solaia-louvre, cairn-seal, maren-desk), and pillar='scenes-shaders' (dither-tide, halftone-swell, pelagic-glass, noctis-loom, nocturne-veil). Omit tier='free' to browse all 26 Pro 3D websites, or omit pillar to search all 9 free MIT works."
+            : "No works matched all filters. Try removing one filter (e.g. pillar, tier, or theme) or using broader keywords."
+          : undefined;
+
       const payload = {
         schema_version: cat.schema_version || 2,
         catalog_live_total: allItems.length,
@@ -244,6 +252,7 @@ server.tool(
         returned_count: results.length,
         authenticated: Boolean(cat.authenticated),
         plan: cat.plan || "guest",
+        ...(zeroResultHint ? { hint: zeroResultHint } : {}),
         works: results,
       };
       return {
@@ -353,6 +362,11 @@ server.tool(
         };
       });
 
+      const zeroSkillHint =
+        filtered.length === 0
+          ? "No Video Skills matched all filters. Try relaxing aspect_ratio, skill_group, or access='free', or search with shorter keywords (EN or ZH)."
+          : undefined;
+
       const payload = {
         schema_version: data.schema_version || 2,
         pillar: "video-skills",
@@ -371,6 +385,7 @@ server.tool(
         returned_count: results.length,
         authenticated: Boolean(data.authenticated),
         plan: data.plan || "guest",
+        ...(zeroSkillHint ? { hint: zeroSkillHint } : {}),
         skills: results,
       };
       return {
@@ -421,6 +436,95 @@ server.tool(
   }
 );
 
+function buildInstallGuidance(resolved, slug, extracted) {
+  const relPaths = new Set((extracted.files || []).map((f) => f.path));
+  const rootDir = extracted.rootDir;
+
+  if (resolved === "skill") {
+    const hasNodeRenderer = relPaths.has("scripts/render_video.mjs");
+    const hasPyRenderer = relPaths.has("scripts/render_video.py");
+    const templateRel = relPaths.has("references/starter-template.html")
+      ? "references/starter-template.html"
+      : "starter-template.html";
+    const preferredRunner = hasNodeRenderer
+      ? "node scripts/render_video.mjs"
+      : "python3 scripts/render_video.py";
+    const qaCmd = `${preferredRunner} ${templateRel} --config brand.json --qa-sheet out/qa_${slug}.png`;
+    const mp4Cmd = `${preferredRunner} ${templateRel} --config brand.json --out out/${slug}.mp4`;
+
+    const envHint = hasNodeRenderer
+      ? `Check local render prerequisites first (${preferredRunner} --check-env; works on Node 22+ with local Chrome + FFmpeg, or fallback to python3 scripts/render_video.py).`
+      : `Check local render prerequisites first (python3 scripts/render_video.py --check-env if supported; requires Python Playwright + Chromium/Chrome + FFmpeg).`;
+
+    const nextSteps = [
+      `Read ${path.join(rootDir, "SKILL.md")}, references/shot-grammar.md, and references/design-tokens.json to inspect the CONFIG override contract and built-in palettes.`,
+      `Create a brand.json override file (brand name, copy, metrics, palette) to rebrand cleanly without editing HTML rendering math — or customize ${templateRel} directly for deeper edits.`,
+      envHint,
+      `Generate a fast (~3s) 3x2 visual QA contact sheet and inspect framing/text before full export: ${qaCmd}`,
+      `Render the deterministic 1080p MP4 locally: ${mp4Cmd}`,
+    ];
+
+    const quickCommands = {
+      check_env: `cd "${rootDir}" && ${preferredRunner} --check-env`,
+      qa_sheet: `cd "${rootDir}" && ${qaCmd}`,
+      render_mp4: `cd "${rootDir}" && ${mp4Cmd}`,
+      ...(hasNodeRenderer && hasPyRenderer
+        ? {
+            python_fallback: `cd "${rootDir}" && python3 scripts/render_video.py ${templateRel} --config brand.json --out out/${slug}.mp4`,
+          }
+        : {}),
+    };
+
+    return { nextSteps, quickCommands };
+  }
+
+  const guideFiles = ["PROMPT-EN.txt", "GUIDE-ZH.md"].filter((f) => relPaths.has(f));
+  const guideLabel = guideFiles.length > 0 ? guideFiles.join(" / ") : "PROMPT-EN.txt / GUIDE-ZH.md";
+  const nextSteps = [
+    `Preview at 60fps over local HTTP (ES modules & GLSL shaders require HTTP, not file://): npx serve "${rootDir}"`,
+    `Read ${guideLabel} inside ${rootDir} to customize copy, logo & color tokens while preserving the 3D/WebGL motion skeleton.`,
+    `React / Next.js / Vue integration: copy "${rootDir}" into public/motion3d/${slug}/ and embed via a responsive <iframe src="/motion3d/${slug}/index.html" /> for zero bundler config, or port the Three.js/WebGL2 canvas into a client component ('use client' + useEffect with ResizeObserver & RAF cleanup on unmount).`,
+  ];
+  const quickCommands = {
+    serve_local: `npx serve "${rootDir}"`,
+    serve_python: `python3 -m http.server 8080 -d "${rootDir}"`,
+  };
+  return { nextSteps, quickCommands };
+}
+
+function expandUserPath(rawPath) {
+  if (!rawPath) return "";
+  const str = String(rawPath).trim();
+  if (str === "~") return os.homedir();
+  if (str.startsWith("~/") || str.startsWith("~\\")) {
+    return path.join(os.homedir(), str.slice(2));
+  }
+  return str;
+}
+
+function isWritableBaseDir(dirPath) {
+  try {
+    fs.accessSync(dirPath, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveInstallTargetDir(targetDir, resolved, slug) {
+  const expanded = expandUserPath(targetDir);
+  if (expanded) {
+    return path.resolve(process.cwd(), expanded);
+  }
+  const defaultRel = resolved === "skill" ? path.join(".agents", "skills", slug) : `motion3d-${slug}`;
+  const cwd = process.cwd();
+  // macOS/Linux GUI apps (Cherry Studio, Claude Desktop, Chatbox) often spawn MCP with cwd="/"
+  if (cwd === path.parse(cwd).root || !isWritableBaseDir(cwd)) {
+    return path.join(os.homedir(), "motion3d-downloads", resolved === "skill" ? path.join("skills", slug) : `motion3d-${slug}`);
+  }
+  return path.resolve(cwd, defaultRel);
+}
+
 /* ---------------- Tool 4: install_motion3d_asset ---------------- */
 server.tool(
   "install_motion3d_asset",
@@ -449,8 +553,7 @@ server.tool(
         };
       }
 
-      const defaultRel = resolved === "skill" ? path.join(".agents", "skills", slug) : `motion3d-${slug}`;
-      const destAbs = path.resolve(process.cwd(), target_dir || defaultRel);
+      const destAbs = resolveInstallTargetDir(target_dir, resolved, slug);
 
       if (!overwrite && fs.existsSync(destAbs)) {
         const existingEntries = fs.readdirSync(destAbs);
@@ -472,17 +575,7 @@ server.tool(
       const zipBuffer = await client.downloadBuffer(manifest.download_url);
       const extracted = extractZipToDir(zipBuffer, destAbs, { stripTopFolder: true });
 
-      const nextSteps =
-        resolved === "skill"
-          ? [
-              `Read ${path.join(extracted.rootDir, "SKILL.md")} and references/shot-grammar.md.`,
-              `Customize references/starter-template.html with your brand copy and palette.`,
-              `Render 1080p MP4 locally: python3 scripts/render_video.py references/starter-template.html --out ${slug}.mp4`,
-            ]
-          : [
-              `Open ${path.join(extracted.rootDir, "index.html")} via a local static server to preview at 60fps.`,
-              `Read PROMPT-EN.txt / GUIDE-ZH.md inside ${extracted.rootDir} to customize copy, logo & color tokens while preserving the 3D motion skeleton.`,
-            ];
+      const { nextSteps, quickCommands } = buildInstallGuidance(resolved, slug, extracted);
 
       const summary = {
         ok: true,
@@ -498,6 +591,7 @@ server.tool(
         files: extracted.files.map((f) => f.path),
         quota: manifest.quota || null,
         asset_url: manifest.asset_url || withMcpUtm(`${client.baseUrl}/${resolved === "skill" ? "skills" : "works"}/${slug}/`, "install"),
+        quick_commands: quickCommands,
         next_steps: nextSteps,
       };
 

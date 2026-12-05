@@ -29,7 +29,7 @@ export class Motion3DApiError extends Error {
 }
 
 export class Motion3DClient {
-  constructor({ baseUrl, apiKey } = {}) {
+  constructor({ baseUrl, apiKey, cacheTtlMs = 30000 } = {}) {
     const rawBase =
       baseUrl ||
       process.env.MOTION3D_BASE_URL ||
@@ -38,6 +38,21 @@ export class Motion3DClient {
     this.baseUrl = String(rawBase).replace(/\/+$/, "");
     const rawKey = apiKey !== undefined ? apiKey : (process.env.MOTION3D_API_KEY || "");
     this.apiKey = String(rawKey).trim();
+    this.cacheTtlMs = Math.max(0, Number(cacheTtlMs) || 0);
+    this._cache = new Map();
+  }
+
+  async _cachedJson(routePath, { fresh = false } = {}) {
+    const now = Date.now();
+    if (!fresh && this.cacheTtlMs > 0 && this._cache.has(routePath)) {
+      const entry = this._cache.get(routePath);
+      if (now - entry.ts < this.cacheTtlMs) return entry.data;
+    }
+    const data = await this.requestJson(routePath);
+    if (this.cacheTtlMs > 0) {
+      this._cache.set(routePath, { ts: now, data });
+    }
+    return data;
   }
 
   buildHeaders(extra = {}, { includeAuth = true } = {}) {
@@ -164,13 +179,13 @@ export class Motion3DClient {
     return Buffer.from(arrBuf);
   }
 
-  /** Always fetches live catalog so newly published works & skills appear immediately without updating MCP. */
-  async getCatalog() {
-    return this.requestJson("/api/catalog");
+  /** Fetches live catalog (with short in-memory TTL cache so multi-step agent turns stay fast & fresh). */
+  async getCatalog(opts = {}) {
+    return this._cachedJson("/api/catalog", opts);
   }
 
-  async getSkillsCatalog() {
-    return this.requestJson("/api/skills");
+  async getSkillsCatalog(opts = {}) {
+    return this._cachedJson("/api/skills", opts);
   }
 
   async getWorkDetail(slug) {

@@ -77,12 +77,12 @@ function buildTestZip(entries) {
 
 /* ==================== 1. Manifest & Version Parity ==================== */
 
-test("manifest parity: package.json, package-lock.json, server.json, and PKG_VERSION stay in sync (1.1.0)", () => {
+test("manifest parity: package.json, package-lock.json, server.json, and PKG_VERSION stay in sync (1.2.0)", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(fs.readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   const srv = JSON.parse(fs.readFileSync(new URL("../server.json", import.meta.url), "utf8"));
 
-  assert.equal(pkg.version, "1.1.0");
+  assert.equal(pkg.version, "1.2.0");
   assert.equal(PKG_VERSION, pkg.version);
   assert.equal(srv.version, pkg.version);
   assert.equal(srv.packages[0].version, pkg.version);
@@ -310,6 +310,30 @@ test("search ranking handles stop-words, synonyms, and strict exact matches acro
   const score = scoreSearch(["dither-tide"], ["glsl"], "dither-tide");
   assert.equal(score.strict, true);
   assert.ok(score.score >= 100);
+});
+
+test("search engine handles continuous Chinese queries without spaces, framework stop-words, and CJK synonyms", () => {
+  assert.deepEqual(tokenizeQuery("暗黑风3D首屏"), ["暗黑", "3d", "首屏"]);
+  assert.deepEqual(tokenizeQuery("Next.js hero background"), ["hero", "background"]);
+  assert.deepEqual(tokenizeQuery("抖音竖屏短视频"), ["抖音", "竖屏", "短视频"]);
+
+  const items = [
+    { slug: "stratum-echo", title: "Stratum — Abyssal 3D Crystal Hero 深海声呐 3D 首屏", tags: ["sections", "hero-section", "dark", "ai-tech"] },
+    { slug: "dither-tide", title: "Dither Tide 四色有序抖动流体着色器", tags: ["scenes-shaders", "webgl-shader", "fluid", "dark"] },
+    { slug: "vertical-velocity-sting", title: "Vertical Velocity Sting 竖屏微交互快闪", tags: ["social-short", "9:16", "vertical", "saas"] },
+  ];
+
+  const zhHero = rankSearchCandidates(items, "暗黑风3D首屏", (x) => [x.slug, x.title], (x) => x.tags);
+  assert.equal(zhHero.items[0].slug, "stratum-echo");
+
+  const zhShader = rankSearchCandidates(items, "流体着色器背景", (x) => [x.slug, x.title], (x) => x.tags);
+  assert.equal(zhShader.items[0].slug, "dither-tide");
+
+  const zhShort = rankSearchCandidates(items, "抖音竖屏短视频", (x) => [x.slug, x.title], (x) => x.tags);
+  assert.equal(zhShort.items[0].slug, "vertical-velocity-sting");
+
+  const nextjsHero = rankSearchCandidates(items, "Next.js hero background", (x) => [x.slug, x.title], (x) => x.tags);
+  assert.ok(nextjsHero.items.length >= 2);
 });
 
 /* ==================== 5. Taxonomy v2 & Legacy Alias Mapping ==================== */
@@ -846,6 +870,59 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       res.end(JSON.stringify({ ...found, preview_video: "https://private.r2/never-leak-skill.mp4" }));
       return;
     }
+    if (urlPath === "/api/download/skill/code-diff-devtool-launch") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          type: "skill",
+          slug: "code-diff-devtool-launch",
+          name_en: "Code Diff Devtool Launch",
+          is_free: true,
+          access_reason: "FREE_ANONYMOUS",
+          download_url: "/_fixture/skill.zip",
+        })
+      );
+      return;
+    }
+    if (urlPath === "/_fixture/skill.zip") {
+      const zip = buildTestZip([
+        { name: "code-diff-devtool-launch/SKILL.md", content: "# Code Diff" },
+        { name: "code-diff-devtool-launch/references/shot-grammar.md", content: "# Shots" },
+        { name: "code-diff-devtool-launch/references/design-tokens.json", content: "{}" },
+        { name: "code-diff-devtool-launch/references/starter-template.html", content: "<html></html>" },
+        { name: "code-diff-devtool-launch/scripts/render_video.py", content: "#!/usr/bin/env python3" },
+        { name: "code-diff-devtool-launch/scripts/render_video.mjs", content: "#!/usr/bin/env node" },
+      ]);
+      res.writeHead(200, { "Content-Type": "application/zip" });
+      res.end(zip);
+      return;
+    }
+    if (urlPath === "/api/download/work/dither-tide") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          type: "work",
+          slug: "dither-tide",
+          name_en: "Dither Tide WebGL2 Shader",
+          is_free: true,
+          access_reason: "FREE_ANONYMOUS",
+          download_url: "/_fixture/work.zip",
+        })
+      );
+      return;
+    }
+    if (urlPath === "/_fixture/work.zip") {
+      const zip = buildTestZip([
+        { name: "dither-tide/index.html", content: "<html></html>" },
+        { name: "dither-tide/PROMPT-EN.txt", content: "Prompt" },
+        { name: "dither-tide/GUIDE-ZH.md", content: "指南" },
+      ]);
+      res.writeHead(200, { "Content-Type": "application/zip" });
+      res.end(zip);
+      return;
+    }
     res.writeHead(404);
     res.end();
   });
@@ -960,6 +1037,48 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
     assert.equal(detailBody.pillar, "scenes-shaders");
     assert.equal(detailBody.has_controller, true);
     assert.equal(JSON.stringify(detailBody).includes("never-leak"), false);
+
+    // 6) Install video skill & 3D work return actionable guidance (--config, --qa-sheet, --check-env, React/Next.js hint)
+    const tmpInstallRoot = fs.mkdtempSync(path.join(os.tmpdir(), "m3d-mcp-inst-"));
+    try {
+      const skillInstallDir = path.join(tmpInstallRoot, "skill-out");
+      const skillInstallRes = await rpc(8, "tools/call", {
+        name: "install_motion3d_asset",
+        arguments: { slug: "code-diff-devtool-launch", type: "skill", target_dir: skillInstallDir },
+      });
+      const skillInstallBody = JSON.parse(skillInstallRes.result.content[0].text);
+      assert.equal(skillInstallBody.ok, true);
+      assert.equal(skillInstallBody.installed, true);
+      assert.ok(skillInstallBody.quick_commands.qa_sheet.includes("--qa-sheet"));
+      assert.ok(skillInstallBody.quick_commands.qa_sheet.includes("--config brand.json"));
+      assert.ok(skillInstallBody.quick_commands.check_env.includes("--check-env"));
+      assert.ok(skillInstallBody.quick_commands.render_mp4.includes("render_video.mjs"));
+      assert.ok(skillInstallBody.quick_commands.python_fallback.includes("render_video.py"));
+      assert.ok(skillInstallBody.next_steps.some((s) => s.includes("brand.json")));
+      assert.ok(skillInstallBody.next_steps.some((s) => s.includes("--qa-sheet")));
+
+      const workInstallDir = path.join(tmpInstallRoot, "work-out");
+      const workInstallRes = await rpc(9, "tools/call", {
+        name: "install_motion3d_asset",
+        arguments: { slug: "dither-tide", type: "work", target_dir: workInstallDir },
+      });
+      const workInstallBody = JSON.parse(workInstallRes.result.content[0].text);
+      assert.equal(workInstallBody.ok, true);
+      assert.equal(workInstallBody.installed, true);
+      assert.ok(workInstallBody.quick_commands.serve_local.includes("npx serve"));
+      assert.ok(workInstallBody.next_steps.some((s) => s.includes("React / Next.js")));
+
+      // 7) Conflicting filter (pillar="websites", tier="free") returns helpful zero-result hint
+      const emptyWebsitesRes = await rpc(10, "tools/call", {
+        name: "search_motion3d_works",
+        arguments: { pillar: "websites", tier: "free" },
+      });
+      const emptyWebsitesBody = JSON.parse(emptyWebsitesRes.result.content[0].text);
+      assert.equal(emptyWebsitesBody.matched_count, 0);
+      assert.ok(typeof emptyWebsitesBody.hint === "string" && emptyWebsitesBody.hint.includes("stratum-echo"));
+    } finally {
+      fs.rmSync(tmpInstallRoot, { recursive: true, force: true });
+    }
   } finally {
     child.kill("SIGTERM");
     fixtureServer.close();
