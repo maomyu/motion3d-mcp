@@ -1,0 +1,14 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      motion3dApiKey:
+        type: string
+        description: "Optional personal MOTION3D_API_KEY to unlock Pro assets (omit for zero-key search across all 281 assets & 35 free installs)."
+  commandFunction: |-
+    (config) => ({
+      command: "npx",
+      args: ["-y", "motion3d-mcp"],
+      env: config.motion3dApiKey ? { MOTION3D_API_KEY: config.motion3dApiKey } : {}
+    })
