@@ -2,10 +2,10 @@
 /**
  * Motion3D Official MCP (Model Context Protocol) Server
  * ----------------------------------------------------------------------------
- * Live dynamic bridge to Motion3D (https://motion3d.dev):
- *  - search_motion3d_works     Search live 3D interactive web blueprints
+ * Live dynamic bridge to Motion3D (https://motion3d.dev) — Taxonomy v2 (5+1):
+ *  - search_motion3d_works     Search live 3D websites, sections, components & shaders
  *  - search_motion3d_skills    Search live Visual Video Agent Skills
- *  - get_motion3d_asset_detail Inspect tech stack, palettes & entitlement
+ *  - get_motion3d_asset_detail Inspect v2 taxonomy, tech stack, palettes & entitlement
  *  - install_motion3d_asset    Install free or authorized Pro ZIP to local dir
  *
  * Every call queries the live Motion3D catalog API (zero hardcoded asset lists),
@@ -19,7 +19,19 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { Motion3DClient, Motion3DApiError, PKG_VERSION } from "./client.js";
-import { normalizeQuery, rankSearchCandidates } from "./search.js";
+import { rankSearchCandidates } from "./search.js";
+import {
+  SKILL_GROUP_META,
+  WEB_PILLARS,
+  SKILL_GROUPS,
+  computeWorkPillarCounts,
+  deriveSkillV2Fields,
+  deriveWorkV2Fields,
+  filterSkills,
+  filterWorks,
+  formatSkillDetail,
+  formatWorkDetail,
+} from "./taxonomy.js";
 import { extractZipToDir } from "./zip.js";
 
 const client = new Motion3DClient();
@@ -88,82 +100,145 @@ const server = new McpServer({
 /* ---------------- Tool 1: search_motion3d_works ---------------- */
 server.tool(
   "search_motion3d_works",
-  "Search Motion3D's live catalog of 100% original 3D interactive website blueprints (Three.js, WebGL/GLSL, GSAP) by keyword, industry, interaction type, format category, or tier. Automatically includes newly published works.",
+  "Search Motion3D's live Taxonomy v2 catalog of original 3D websites, drop-in sections, interactive components, and WebGL2/GLSL shaders (Three.js, WebGL2, GSAP) by keyword, pillar, 15 subcategories, 8 business industries, 6 capabilities, theme, delivery channel, difficulty, or tier. Transparently maps legacy v1 category/industry/interaction aliases.",
   {
-    query: z.string().optional().describe("Free-text search across title, description, tags, and tech stack (EN or ZH)"),
-    industry: z.string().optional().describe("Optional industry filter, e.g. ecommerce, tech-ai, architecture, creative-ui, editorial, fintech-saas"),
-    interaction: z.string().optional().describe("Optional interaction filter, e.g. 3d-scene, scroll-story, cursor-physics, shop-cart, glsl-shader"),
-    category: z.string().optional().describe("Optional format category: full-website, hero-landing, interactive-ui, webgl-shader"),
+    query: z.string().optional().describe("Free-text search across title, description, tags, capabilities, and tech stack (EN or ZH)"),
+    pillar: z
+      .enum(WEB_PILLARS)
+      .optional()
+      .describe("Optional Taxonomy v2 web pillar: websites, sections, components, or scenes-shaders"),
+    category: z
+      .string()
+      .optional()
+      .describe(
+        "Optional web subcategory: full-website, ecommerce-store, portfolio-studio, scroll-film, hero-section, scroll-section, product-stage, interactive-footer, 3d-ui, micro-interaction, navigation-layout, data-hud, 3d-scene, webgl-shader, ambient-background (legacy aliases hero-landing, interactive-ui auto-mapped)"
+      ),
+    industry: z
+      .string()
+      .optional()
+      .describe(
+        "Optional business industry: ai-tech, saas-fintech, ecommerce-dtc, luxury-fashion, studio-portfolio, architecture-travel, automotive-hardware, culture-food-media (legacy aliases tech-ai, fintech-saas, ecommerce, architecture, editorial, creative-ui auto-mapped)"
+      ),
+    capability: z
+      .string()
+      .optional()
+      .describe(
+        "Optional interaction capability: 3d-object, scroll-choreography, cursor-physics, configurator-cart, live-controller, audio-reactive (legacy aliases like 3d-scene, scroll-story, shop-cart, glsl-shader auto-mapped)"
+      ),
+    interaction: z
+      .string()
+      .optional()
+      .describe("Legacy alias for capability (e.g. 3d-scene, scroll-story, cursor-physics, shop-cart, glsl-shader); automatically normalized"),
+    theme: z
+      .string()
+      .optional()
+      .describe("Optional visual theme: dark, light, editorial-color (legacy alias: color)"),
+    delivery: z
+      .string()
+      .optional()
+      .describe("Optional delivery/license channel: free-mit, pro, single-buy, mcp, shadcn"),
+    difficulty: z
+      .string()
+      .optional()
+      .describe("Optional complexity tier: beginner, intermediate, advanced (legacy aliases: starter, standard, pro)"),
     tier: z.enum(["all", "free", "featured", "standard"]).optional().default("all").describe("Filter by access tier (default: all)"),
     limit: z.number().int().min(1).max(50).optional().default(12).describe("Maximum results to return (default: 12)"),
   },
-  async ({ query, industry, interaction, category, tier, limit }) => {
+  async ({ query, pillar, category, industry, capability, interaction, theme, delivery, difficulty, tier, limit }) => {
     try {
       const cat = await client.getCatalog();
       const allItems = Array.isArray(cat.items) ? cat.items : [];
-      const indQ = normalizeQuery(industry);
-      const ixQ = normalizeQuery(interaction);
-      const catQ = normalizeQuery(category);
 
-      const preFiltered = allItems.filter((it) => {
-        if (tier && tier !== "all" && it.tier !== tier) return false;
-        if (catQ && normalizeQuery(it.category) !== catQ) return false;
-        if (indQ) {
-          const indMatch =
-            normalizeQuery(it.industry_key) === indQ ||
-            normalizeQuery(it.industry_en).includes(indQ) ||
-            normalizeQuery(it.industry_zh).includes(indQ);
-          if (!indMatch) return false;
-        }
-        if (ixQ) {
-          const ixs = (it.interactions || []).map((x) => String(x).toLowerCase());
-          if (!ixs.some((x) => x === ixQ || x.includes(ixQ))) return false;
-        }
-        return true;
+      const {
+        items: preFiltered,
+        appliedFilters,
+        aliasMappings,
+      } = filterWorks(allItems, {
+        pillar,
+        category,
+        industry,
+        capability,
+        interaction,
+        theme,
+        delivery,
+        difficulty,
+        tier,
       });
 
       const { items: filtered, mode: searchMode } = rankSearchCandidates(
         preFiltered,
         query,
         (it) => [it.slug, it.title_en, it.title_zh, it.one_liner_en, it.one_liner_zh],
-        (it) => [
-          it.industry_key,
-          it.industry_en,
-          it.industry_zh,
-          it.category,
-          it.category_en,
-          it.category_zh,
-          it.theme,
-          ...(it.tags || []),
-          ...(it.tech_stack || []),
-          ...(it.interactions || []),
-        ]
+        (it) => {
+          const d = deriveWorkV2Fields(it);
+          return [
+            d.pillar,
+            d.pillar_en,
+            d.pillar_zh,
+            d.category,
+            it.category_en,
+            it.category_zh,
+            it.legacy_category,
+            d.industry,
+            it.industry_key,
+            it.industry_en,
+            it.industry_zh,
+            it.industry_group_en,
+            it.industry_group_zh,
+            d.theme,
+            d.difficulty,
+            ...d.capabilities,
+            ...d.delivery,
+            ...(it.tags || []),
+            ...(it.tech_stack || []),
+            ...(it.interactions || []),
+          ];
+        }
       );
 
       const origin = client.baseUrl;
-      const results = filtered.slice(0, limit).map((it) => ({
-        slug: it.slug,
-        type: "work",
-        title_en: it.title_en,
-        title_zh: it.title_zh,
-        tier: it.tier,
-        is_free: it.tier === "free",
-        category: it.category,
-        industry: it.industry_key || it.industry_en,
-        theme: it.theme,
-        interactions: it.interactions || [],
-        tech_stack: it.tech_stack || [],
-        one_liner_en: it.one_liner_en,
-        one_liner_zh: it.one_liner_zh,
-        price_usd: it.tier === "free" ? 0 : it.pricing?.usd,
-        price_cny: it.tier === "free" ? 0 : it.pricing?.cny,
-        page_url: withMcpUtm(`${origin}/works/${it.slug}/`, "search_works"),
-        live_preview_url: withMcpUtm(`${origin}${it.live_demo_url || `/preview/${it.slug}/`}`, "search_works"),
-      }));
+      const results = filtered.slice(0, limit).map((it) => {
+        const d = deriveWorkV2Fields(it);
+        return {
+          slug: it.slug,
+          type: "work",
+          title_en: it.title_en,
+          title_zh: it.title_zh,
+          tier: it.tier,
+          is_free: it.tier === "free",
+          pillar: d.pillar,
+          pillar_en: d.pillar_en,
+          pillar_zh: d.pillar_zh,
+          pillar_url: withMcpUtm(`${origin}${d.pillar_route}`, "search_works"),
+          category: d.category,
+          category_en: it.category_en,
+          category_zh: it.category_zh,
+          industry: d.industry || it.industry_key || it.industry_en,
+          industry_en: it.industry_group_en || it.industry_en,
+          industry_zh: it.industry_group_zh || it.industry_zh,
+          theme: d.theme,
+          capabilities: d.capabilities,
+          interactions: it.interactions || [],
+          delivery: d.delivery,
+          difficulty: d.difficulty,
+          has_controller: d.has_controller,
+          tech_stack: it.tech_stack || [],
+          one_liner_en: it.one_liner_en,
+          one_liner_zh: it.one_liner_zh,
+          price_usd: it.tier === "free" ? 0 : it.pricing?.usd,
+          price_cny: it.tier === "free" ? 0 : it.pricing?.cny,
+          page_url: withMcpUtm(`${origin}/works/${it.slug}/`, "search_works"),
+          live_preview_url: withMcpUtm(`${origin}${it.live_demo_url || `/preview/${it.slug}/`}`, "search_works"),
+        };
+      });
 
       const payload = {
+        schema_version: cat.schema_version || 2,
         catalog_live_total: allItems.length,
         free_works_count: allItems.filter((x) => x.tier === "free").length,
+        pillar_counts: computeWorkPillarCounts(allItems),
+        applied_filters: appliedFilters,
+        ...(Object.keys(aliasMappings).length > 0 ? { alias_mappings: aliasMappings } : {}),
         search_mode: searchMode,
         matched_count: filtered.length,
         returned_count: results.length,
@@ -183,56 +258,82 @@ server.tool(
 /* ---------------- Tool 2: search_motion3d_skills ---------------- */
 server.tool(
   "search_motion3d_skills",
-  "Search Motion3D's live catalog of original Visual Video Agent Skills (SKILL.md + shot grammar + 3 palettes + local 1080p MP4 FFmpeg renderer) by category, keyword, access tier, or aspect ratio. Automatically includes every newly released Skill.",
+  "Search Motion3D's live catalog of original Visual Video Agent Skills (pillar: video-skills, skill_domain: video — SKILL.md + shot grammar + 3 palettes + local 1080p MP4 FFmpeg renderer) by skill_group, category, difficulty, keyword, access tier, delivery, or aspect ratio.",
   {
-    query: z.string().optional().describe("Free-text search across skill name, tagline, tags, and category (EN or ZH)"),
-    category: z.string().optional().describe("Optional category slug, e.g. launch-film, ui-demo, brand-ident, social-short, explainer, motion-craft, shot-pack"),
+    query: z.string().optional().describe("Free-text search across skill name, tagline, tags, skill_group, and category (EN or ZH)"),
+    skill_group: z
+      .enum(SKILL_GROUPS)
+      .optional()
+      .describe("Optional skill group: commercial (launch-film, ui-demo, brand-ident, social-short) or editorial-craft (explainer, motion-craft, shot-pack)"),
+    category: z.string().optional().describe("Optional category slug: launch-film, ui-demo, brand-ident, social-short, explainer, motion-craft, shot-pack"),
     access: z.enum(["all", "free", "pro"]).optional().default("all").describe("Filter by access level: all, free, or pro (default: all)"),
     aspect_ratio: z.string().optional().describe("Optional aspect ratio filter, e.g. 16:9, 9:16, 1:1"),
+    difficulty: z
+      .string()
+      .optional()
+      .describe("Optional complexity tier: beginner, intermediate, advanced (legacy aliases: starter, standard, pro)"),
+    delivery: z
+      .string()
+      .optional()
+      .describe("Optional delivery channel: free-mit, pro, mcp, npx-skills"),
     limit: z.number().int().min(1).max(300).optional().default(15).describe("Maximum results to return (default: 15)"),
   },
-  async ({ query, category, access, aspect_ratio, limit }) => {
+  async ({ query, skill_group, category, access, aspect_ratio, difficulty, delivery, limit }) => {
     try {
       const data = await client.getSkillsCatalog();
       const allSkills = Array.isArray(data.skills) ? data.skills : [];
-      const catQ = normalizeQuery(category);
-      const arQ = normalizeQuery(aspect_ratio);
 
-      const preFiltered = allSkills.filter((sk) => {
-        const isFree = sk.access_level === "free" || sk.tier === "free";
-        if (access === "free" && !isFree) return false;
-        if (access === "pro" && isFree) return false;
-        if (catQ) {
-          const catMatch =
-            normalizeQuery(sk.category) === catQ ||
-            normalizeQuery(sk.category_en).includes(catQ) ||
-            normalizeQuery(sk.category_zh).includes(catQ);
-          if (!catMatch) return false;
-        }
-        if (arQ && normalizeQuery(sk.aspect_ratio) !== arQ) return false;
-        return true;
+      const {
+        skills: preFiltered,
+        appliedFilters,
+        aliasMappings,
+      } = filterSkills(allSkills, {
+        skill_group,
+        category,
+        access,
+        aspect_ratio,
+        difficulty,
+        delivery,
       });
 
       const { items: filtered, mode: searchMode } = rankSearchCandidates(
         preFiltered,
         query,
         (sk) => [sk.slug, sk.name_en, sk.name_zh, sk.tagline_en, sk.tagline_zh],
-        (sk) => [
-          sk.category,
-          sk.category_en,
-          sk.category_zh,
-          sk.aspect_ratio,
-          ...(sk.tags || []),
-          ...(sk.compatible_agents || []),
-        ]
+        (sk) => {
+          const d = deriveSkillV2Fields(sk);
+          return [
+            d.pillar,
+            d.skill_domain,
+            d.skill_group,
+            d.skill_group_en,
+            d.skill_group_zh,
+            d.difficulty,
+            ...d.delivery,
+            sk.category,
+            sk.category_en,
+            sk.category_zh,
+            sk.aspect_ratio,
+            ...(sk.tags || []),
+            ...(sk.compatible_agents || []),
+            ...(sk.render_engines || []),
+          ];
+        }
       );
 
       const origin = client.baseUrl;
       const results = filtered.slice(0, limit).map((sk) => {
+        const d = deriveSkillV2Fields(sk);
         const isFree = sk.access_level === "free" || sk.tier === "free";
         return {
           slug: sk.slug,
           type: "skill",
+          pillar: d.pillar,
+          pillar_url: withMcpUtm(`${origin}${d.pillar_route}`, "search_skills"),
+          skill_domain: d.skill_domain,
+          skill_group: d.skill_group,
+          skill_group_en: d.skill_group_en,
+          skill_group_zh: d.skill_group_zh,
           name_en: sk.name_en,
           name_zh: sk.name_zh,
           access_level: isFree ? "free" : "pro",
@@ -240,6 +341,8 @@ server.tool(
           category: sk.category,
           category_en: sk.category_en,
           category_zh: sk.category_zh,
+          difficulty: d.difficulty,
+          delivery: d.delivery,
           aspect_ratio: sk.aspect_ratio || "16:9",
           resolution: sk.resolution || "1920x1080",
           duration_s: sk.default_duration_s || 16,
@@ -251,9 +354,18 @@ server.tool(
       });
 
       const payload = {
+        schema_version: data.schema_version || 2,
+        pillar: "video-skills",
+        skill_domain: "video",
         catalog_live_total: allSkills.length,
-        free_skills_count: data.counts?.free ?? allSkills.filter((s) => s.access_level === "free" || s.tier === "free").length,
-        categories: data.categories || [],
+        free_skills_count:
+          data.counts?.skills_free ??
+          data.counts?.free ??
+          allSkills.filter((s) => s.access_level === "free" || s.tier === "free").length,
+        skill_groups: data.groups || Object.values(SKILL_GROUP_META),
+        categories: data.categories || data.skill_categories || [],
+        applied_filters: appliedFilters,
+        ...(Object.keys(aliasMappings).length > 0 ? { alias_mappings: aliasMappings } : {}),
         search_mode: searchMode,
         matched_count: filtered.length,
         returned_count: results.length,
@@ -273,7 +385,7 @@ server.tool(
 /* ---------------- Tool 3: get_motion3d_asset_detail ---------------- */
 server.tool(
   "get_motion3d_asset_detail",
-  "Get detailed specifications for a single Motion3D 3D web blueprint or Visual Video Agent Skill, including tech stack, color palettes, file list, access tier, and current entitlement.",
+  "Get detailed Taxonomy v2 specifications for a single Motion3D 3D web blueprint or Visual Video Agent Skill, including pillar, category, industry, capabilities, delivery channels, difficulty, tech stack, color palettes, file list, canonical URLs, and current entitlement.",
   {
     slug: z.string().min(1).describe("Asset slug (from search_motion3d_works or search_motion3d_skills)"),
     type: z.enum(["auto", "work", "skill"]).optional().default("auto").describe("Asset type: auto, work, or skill (default: auto)"),
@@ -296,71 +408,12 @@ server.tool(
       const origin = client.baseUrl;
       if (resolved === "skill") {
         const d = await client.getSkillDetail(slug);
-        const isFree = d.access_level === "free" || d.tier === "free";
-        const out = {
-          type: "skill",
-          slug: d.slug,
-          name_en: d.name_en,
-          name_zh: d.name_zh,
-          access_level: isFree ? "free" : "pro_membership_only",
-          is_free: isFree,
-          category: d.category,
-          category_en: d.category_en,
-          category_zh: d.category_zh,
-          specs: {
-            aspect_ratio: d.aspect_ratio,
-            resolution: d.resolution,
-            duration_s: d.default_duration_s,
-            fps: d.fps,
-            file_count: d.zip_info?.file_count,
-            zip_size_kb: d.zip_info?.zip_size_kb,
-          },
-          compatible_agents: d.compatible_agents || [],
-          render_engines: d.render_engines || [],
-          palettes: d.palettes || [],
-          use_cases_en: d.use_cases_en || [],
-          use_cases_zh: d.use_cases_zh || [],
-          files: (d.code_files || []).map((f) => ({ path: f.path, lines: f.lines, size_kb: f.size_kb })),
-          entitlement: d.entitlement || null,
-          page_url: withMcpUtm(`${origin}/skills/${slug}/`, "skill_detail"),
-          upgrade_url: withMcpUtm(`${origin}/plans/`, "skill_detail"),
-          install_hint: `Call install_motion3d_asset with { slug: "${slug}", type: "skill" } to download and extract into .agents/skills/${slug}/`,
-        };
+        const out = formatSkillDetail(d, origin, withMcpUtm);
         return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
       }
 
       const d = await client.getWorkDetail(slug);
-      const isFree = d.tier === "free";
-      const out = {
-        type: "work",
-        slug: d.slug,
-        title_en: d.title_en,
-        title_zh: d.title_zh,
-        tier: d.tier,
-        is_free: isFree,
-        pricing: isFree ? { usd: 0, cny: 0 } : d.pricing,
-        category_en: d.category_en,
-        industry_en: d.industry_group_en || d.industry_en,
-        theme: d.theme,
-        tech_stack: d.tech_stack || [],
-        interactions: d.interactions || [],
-        palette: d.palette || [],
-        one_liner_en: d.one_liner_en,
-        one_liner_zh: d.one_liner_zh,
-        layout_and_sections_en: d.layout_and_sections_en,
-        motion_and_tech_en: d.motion_and_tech_en,
-        files: (d.code_files || []).map((f) => ({ path: f.path, lines: f.lines, size_kb: f.size_kb })),
-        specs: {
-          file_count: d.zip_info?.file_count,
-          zip_size_kb: d.zip_info?.zip_size_kb,
-          critic_score: d.critic_score,
-        },
-        entitlement: d.entitlement || null,
-        page_url: withMcpUtm(`${origin}/works/${slug}/`, "work_detail"),
-        live_preview_url: withMcpUtm(`${origin}${d.live_demo_url || `/preview/${slug}/`}`, "work_detail"),
-        upgrade_url: withMcpUtm(`${origin}/plans/`, "work_detail"),
-        install_hint: `Call install_motion3d_asset with { slug: "${slug}", type: "work" } to download and extract the standalone 3D source bundle.`,
-      };
+      const out = formatWorkDetail(d, origin, withMcpUtm);
       return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
     } catch (err) {
       return formatErrorResult(err, { action: "get_motion3d_asset_detail" });
@@ -371,7 +424,7 @@ server.tool(
 /* ---------------- Tool 4: install_motion3d_asset ---------------- */
 server.tool(
   "install_motion3d_asset",
-  "Download and extract a Motion3D Visual Video Agent Skill (SKILL.md + references + render_video.py) or 3D Interactive Web Blueprint source package into a local directory. All free MIT assets (3D sites + Video Skills) work anonymously without an API Token; Pro assets require MOTION3D_API_KEY and enforce member daily quotas.",
+  "Download and extract a Motion3D Visual Video Agent Skill (SKILL.md + references + render_video.py) or 3D Interactive Web Blueprint source package into a local directory. All 35 free MIT assets (9 3D blueprints + 26 Video Skills) work anonymously without an API Token; Pro assets require MOTION3D_API_KEY and enforce member daily quotas.",
   {
     slug: z.string().min(1).describe("Asset slug to install"),
     type: z.enum(["auto", "work", "skill"]).optional().default("auto").describe("Asset type: auto, work, or skill (default: auto)"),
@@ -444,7 +497,7 @@ server.tool(
         file_count: extracted.files.length,
         files: extracted.files.map((f) => f.path),
         quota: manifest.quota || null,
-        asset_url: manifest.asset_url,
+        asset_url: manifest.asset_url || withMcpUtm(`${client.baseUrl}/${resolved === "skill" ? "skills" : "works"}/${slug}/`, "install"),
         next_steps: nextSteps,
       };
 

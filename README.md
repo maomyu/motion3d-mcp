@@ -2,7 +2,7 @@
 
 # Motion3D MCP Server (`motion3d-mcp`)
 
-**Give Claude Code, Cursor, Codex, Antigravity & OpenClaw instant access to 86+ live Three.js/WebGL2 3D website blueprints and 195+ HTML-to-MP4 Visual Video Agent Skills.**
+**Give Claude Code, Cursor, Codex, Antigravity & OpenClaw instant access to 86 live Three.js/WebGL2 3D websites, sections, components & shaders plus 195 HTML-to-MP4 Visual Video Agent Skills.**
 
 [![npm version](https://img.shields.io/npm/v/motion3d-mcp?color=7c5cff&label=npm)](https://www.npmjs.com/package/motion3d-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](./LICENSE)
@@ -10,7 +10,7 @@
 [![Free MIT Assets](https://img.shields.io/badge/Free%20MIT%20Assets-35%20(Zero%20Key)-f59e0b)](https://motion3d.dev/free/)
 [![Glama Grade](https://img.shields.io/badge/Glama-Listed-6366f1)](https://glama.ai/mcp/servers/maomyu/motion3d-mcp)
 
-[Website](https://motion3d.dev) · [Live 3D Gallery](https://motion3d.dev/free/) · [195 Video Skills](https://motion3d.dev/skills/) · [MCP Docs](https://motion3d.dev/mcp/) · [中文速览](#-中文速览)
+[Website](https://motion3d.dev) · [Free MIT Gallery](https://motion3d.dev/free/) · [195 Video Skills](https://motion3d.dev/skills/) · [Browser 3D Tools](https://motion3d.dev/tools/) · [MCP Docs](https://motion3d.dev/mcp/) · [中文速览](#-中文速览)
 
 </div>
 
@@ -25,52 +25,68 @@
         <img src="https://motion3d.dev/media/dither-tide/cover.webp" width="220" alt="Dither Tide — Free WebGL2 Ordered Dither Shader" />
       </a><br />
       <b>Dither Tide</b><br />
-      <sub>Free MIT · WebGL2 Bayer Shader</sub>
+      <sub>Free MIT · Scenes &amp; Shaders</sub>
     </td>
     <td align="center" width="25%">
       <a href="https://motion3d.dev/works/stratum-echo/">
         <img src="https://motion3d.dev/media/stratum-echo/cover.webp" width="220" alt="Stratum Echo — Free Three.js Bathymetric 3D Hero" />
       </a><br />
       <b>Stratum Echo</b><br />
-      <sub>Free MIT · Three.js 3D Hero</sub>
+      <sub>Free MIT · Sections (Hero)</sub>
     </td>
     <td align="center" width="25%">
       <a href="https://motion3d.dev/skills/code-diff-devtool-launch/">
         <img src="https://motion3d.dev/media/skills/code-diff-devtool-launch/cover.webp" width="220" alt="Code Diff Devtool Launch — Free 16:9 Video Skill" />
       </a><br />
       <b>Code Diff Devtool Launch</b><br />
-      <sub>Free MIT · 16:9 Launch Video Skill</sub>
+      <sub>Free MIT · Video Skill (Commercial)</sub>
     </td>
     <td align="center" width="25%">
       <a href="https://motion3d.dev/skills/vertical-velocity-sting/">
         <img src="https://motion3d.dev/media/skills/vertical-velocity-sting/cover.webp" width="220" alt="Vertical Velocity Sting — Free 9:16 Video Skill" />
       </a><br />
       <b>Vertical Velocity Sting</b><br />
-      <sub>Free MIT · 9:16 Social Video Skill</sub>
+      <sub>Free MIT · Video Skill (9:16 Short)</sub>
     </td>
   </tr>
 </table>
 
-> **Live Dynamic Catalog:** `motion3d-mcp` queries `https://motion3d.dev/api/*` live at runtime with zero hardcoded asset lists. Every newly shipped 3D blueprint or Visual Video Skill is immediately discoverable and installable without updating this package.
+> **Live Dynamic Catalog (Taxonomy v2):** `motion3d-mcp` queries `https://motion3d.dev/api/*` live at runtime with zero hardcoded asset lists. Every newly shipped 3D blueprint or Visual Video Skill is immediately discoverable and installable without updating this package.
+
+---
+
+## Taxonomy v2 (`5+1` Pillars — 281 Assets + 2 Browser Tools)
+
+| Pillar | Live Count | Subcategories / Groups | Canonical Hub |
+|---|---:|---|---|
+| **`websites`** (3D Websites) | **26** | `full-website`, `ecommerce-store`, `portfolio-studio`, `scroll-film` | [motion3d.dev/templates/](https://motion3d.dev/templates/) |
+| **`sections`** (Sections) | **27** | `hero-section`, `scroll-section`, `product-stage`, `interactive-footer` | [motion3d.dev/sections/](https://motion3d.dev/sections/) |
+| **`components`** (Components) | **15** | `3d-ui`, `micro-interaction`, `navigation-layout`, `data-hud` | [motion3d.dev/components/](https://motion3d.dev/components/) |
+| **`scenes-shaders`** (Scenes & Shaders) | **18** | `3d-scene`, `webgl-shader`, `ambient-background` | [motion3d.dev/scenes-shaders/](https://motion3d.dev/scenes-shaders/) |
+| **`video-skills`** (Video Skills) | **195** | `commercial` (127: `launch-film`, `ui-demo`, `brand-ident`, `social-short`) · `editorial-craft` (68: `explainer`, `motion-craft`, `shot-pack`) | [motion3d.dev/skills/](https://motion3d.dev/skills/) |
+| **`assets-tools`** (Assets & Tools) | **2** | Zero-login browser 3D tools (`webgl-hero-generator`, `3d-showcase-mockup`) + Official MCP | [motion3d.dev/tools/](https://motion3d.dev/tools/) |
+
+**Totals:** **86 3D web works (9 free MIT)** + **195 Visual Video Skills (26 free MIT)** = **281 live assets (35 free MIT)** + **2 zero-login browser 3D tools**.
 
 ---
 
 ## Why Developers Install `motion3d-mcp`
 
 - **Zero-Friction Free Tier (No Login / No API Key):** Browse all **281 live assets** and install **35 permanently free MIT commercial assets** (9 Free 3D Web Blueprints + 26 Free Visual Video Skills) right out of the box—no credit card, no trial countdown.
+- **Precision Taxonomy v2 Filtering + Full Legacy Compatibility:** Filter across `pillar`, 15 web `category` values, 8 business `industry` verticals, 6 interaction `capability` tags, `theme`, `delivery`, `difficulty`, and `skill_group`. Legacy v1 filters (`hero-landing`, `interactive-ui`, `creative-ui`, `tech-ai`, `3d-scene`, `pro`/`standard`/`starter`) are transparently auto-mapped so existing agent prompts never break.
 - **Deterministic Local 1080p MP4 Video Skills:** Every Video Skill installs a clean bundle (`SKILL.md`, `shot-grammar.md`, `design-tokens.json`, `starter-template.html`, `render_video.py`) so your agent renders frame-exact 60fps MP4s locally without cloud render bills.
 - **Hardened Security by Design:**
-  - Pure-Node ZIP extractor with strict **zip-slip path-traversal rejection** and zero external shell/binary dependencies.
+  - Pure-Node ZIP extractor with strict **zip-slip path-traversal, absolute-path, and symlink rejection** and zero external shell/binary dependencies.
   - **Same-origin `Authorization` isolation:** `MOTION3D_API_KEY` is only attached to same-origin Motion3D API requests and automatically stripped across any cross-origin redirect.
   - Verified with automated `node --test` unit tests and published via secretless **npm Trusted Publishing (OIDC)** with provenance attestation.
-- **Seamless Pro Unlock:** Optionally set `MOTION3D_API_KEY=m3d_...` to unlock all **86+ 3D blueprints** and **195+ Visual Video Skills**.
+- **Seamless Pro Unlock:** Optionally set `MOTION3D_API_KEY=m3d_...` to unlock all **86 3D web blueprints** and **195 Visual Video Skills**.
 
 ```text
 AI Agent (Claude Code / Cursor / Codex / Antigravity / OpenClaw)
-   │  stdio JSON-RPC (4 tools)
+   │  stdio JSON-RPC (4 tools · Taxonomy v2)
    ▼
 motion3d-mcp ──▶ https://motion3d.dev/api/* (live catalog + same-origin auth)
-   │  safe pure-Node ZIP extraction (zip-slip blocked)
+   │  safe pure-Node ZIP extraction (zip-slip / abs-path / symlink blocked)
    ▼
 ./your-project/ or .agents/skills/<slug>/  (ready-to-run Three.js / GLSL / MP4 Skill)
 ```
@@ -87,7 +103,7 @@ motion3d-mcp ──▶ https://motion3d.dev/api/* (live catalog + same-origin au
 claude mcp add motion3d -- npx -y motion3d-mcp
 ```
 
-**Pro / Lifetime Members (unlock all 86+ 3D blueprints & 195+ Video Skills):**
+**Pro / Lifetime Members (unlock all 86 3D blueprints & 195 Video Skills):**
 
 ```bash
 claude mcp add motion3d -e MOTION3D_API_KEY=m3d_your_token_here -- npx -y motion3d-mcp
@@ -178,19 +194,33 @@ MOTION3D_API_KEY = "m3d_your_token_here"
 
 ## Available MCP Tools (4)
 
-| Tool | Purpose | Auth Required |
+| Tool | Purpose & Taxonomy v2 Parameters | Auth Required |
 |---|---|---|
-| `search_motion3d_works` | Search live 3D interactive web blueprints by `query`, `industry`, `interaction`, `category`, or `tier` (`free` / `featured` / `standard`). Returns live preview URLs, tech stack, and descriptions. | Optional (anonymous allowed) |
-| `search_motion3d_skills` | Search live Visual Video Agent Skills by `query`, `category`, `access` (`free` / `pro`), or `aspect_ratio` (`16:9` / `9:16` / `1:1`). | Optional (anonymous allowed) |
-| `get_motion3d_asset_detail` | Inspect a single 3D blueprint or Video Skill's full tech stack, palettes, file list, resolution/duration specs, and access tier. | Optional (token reveals entitlement) |
+| `search_motion3d_works` | Search live 3D web assets by `query`, `pillar` (`websites` \| `sections` \| `components` \| `scenes-shaders`), `category` (15 v2 subcategories + legacy `hero-landing`/`interactive-ui` auto-mapping), `industry` (8 business industries + legacy `tech-ai`/`fintech-saas`/`ecommerce`/`architecture`/`editorial`/`creative-ui`), `capability` (6 capabilities: `3d-object`, `scroll-choreography`, `cursor-physics`, `configurator-cart`, `live-controller`, `audio-reactive`, plus legacy `interaction`), `theme` (`dark` \| `light` \| `editorial-color`), `delivery` (`free-mit` \| `pro` \| `single-buy` \| `mcp` \| `shadcn`), `difficulty` (`beginner` \| `intermediate` \| `advanced`), or `tier` (`all` \| `free` \| `featured` \| `standard`). | Optional (anonymous allowed) |
+| `search_motion3d_skills` | Search live Visual Video Agent Skills (`pillar: "video-skills"`, `skill_domain: "video"`) by `query`, `skill_group` (`commercial` \| `editorial-craft`), `category` (`launch-film`, `ui-demo`, `brand-ident`, `social-short`, `explainer`, `motion-craft`, `shot-pack`), `difficulty` (`beginner` \| `intermediate` \| `advanced`, auto-mapping `starter`/`standard`/`pro`), `access` (`all` \| `free` \| `pro`), `delivery` (`free-mit` \| `pro` \| `mcp` \| `npx-skills`), or `aspect_ratio` (`16:9` \| `9:16` \| `1:1`). | Optional (anonymous allowed) |
+| `get_motion3d_asset_detail` | Inspect a single 3D work or Video Skill's full Taxonomy v2 metadata (`pillar`, `category`, `industry`, `capabilities`, `delivery`, `difficulty`, `has_controller`, `skill_domain`, `skill_group`), tech stack, palettes, file list, canonical page & pillar URLs, and current entitlement. | Optional (token reveals entitlement) |
 | `install_motion3d_asset` | Download and extract the official standalone ZIP (`SKILL.md`, references, `render_video.py`, or runnable 3D HTML/GLSL/Three.js source) into `target_dir`. | Free for all 35 free MIT assets (9 3D Blueprints + 26 Video Skills); `MOTION3D_API_KEY` for Pro assets |
+
+### Taxonomy v2 Filter Values Reference
+
+- **Web Pillars (`pillar`)**: `websites`, `sections`, `components`, `scenes-shaders`
+- **15 Web Categories (`category`)**:
+  - `websites`: `full-website`, `ecommerce-store`, `portfolio-studio`, `scroll-film`
+  - `sections`: `hero-section`, `scroll-section`, `product-stage`, `interactive-footer`
+  - `components`: `3d-ui`, `micro-interaction`, `navigation-layout`, `data-hud`
+  - `scenes-shaders`: `3d-scene`, `webgl-shader`, `ambient-background`
+- **8 Business Industries (`industry`)**: `ai-tech`, `saas-fintech`, `ecommerce-dtc`, `luxury-fashion`, `studio-portfolio`, `architecture-travel`, `automotive-hardware`, `culture-food-media`
+- **6 Capabilities (`capability`)**: `3d-object`, `scroll-choreography`, `cursor-physics`, `configurator-cart`, `live-controller`, `audio-reactive`
+- **Video Skill Groups (`skill_group`)**: `commercial`, `editorial-craft`
+- **Normalized Difficulty (`difficulty`)**: `beginner`, `intermediate`, `advanced` (legacy `starter`/`standard`/`pro` accepted)
 
 ---
 
 ## Example Prompts for Your AI Coding Agent
 
-- *"Search Motion3D for free WebGL shader hero templates and install `dither-tide` into `./hero-demo`."*
-- *"Find a 16:9 Motion3D Visual Video Skill for a developer tool launch video, inspect its color palettes, and install `code-diff-devtool-launch` into `.agents/skills/`."*
+- *"Search Motion3D `pillar="sections"` for free WebGL hero sections and install `stratum-echo` into `./hero-demo`."*
+- *"Find Motion3D `pillar="scenes-shaders"` works with `capability="live-controller"` and install `dither-tide` into `./shader-demo`."*
+- *"Search Motion3D Video Skills with `skill_group="commercial"` and `aspect_ratio="16:9"`, inspect `code-diff-devtool-launch`, and install it into `.agents/skills/`."*
 - *"Install the free `acoustic-waveform-reveal` Motion3D video skill, customize the headline for my app, and render a 1080p MP4 locally."*
 
 ---
@@ -208,7 +238,7 @@ MOTION3D_API_KEY = "m3d_your_token_here"
 | Variable | Default | Description |
 |---|---|---|
 | `MOTION3D_API_KEY` | *(empty)* | Optional `m3d_...` personal API token. Omit to use all 35 free MIT assets anonymously. |
-| `MOTION3D_BASE_URL` | `https://motion3d.dev` | Custom API origin (useful for local development, e.g. `http://127.0.0.1:8091`). |
+| `MOTION3D_BASE_URL` | `https://motion3d.dev` | Custom API origin (useful for local development or staging, e.g. `http://127.0.0.1:8091`). Also accepts `MOTION3D_API_URL` as an alias. |
 
 ---
 
@@ -235,11 +265,17 @@ MOTION3D_BASE_URL=http://127.0.0.1:8091 node ./src/index.js
 
 ## 中文速览
 
-**Motion3D 官方 MCP Server** 让 **Claude Code、Cursor、Codex、DeepSeek（Cherry Studio / Chatbox）、Antigravity、OpenClaw** 直接在对话中检索、预览并一键安装：
+**Motion3D 官方 MCP Server（Taxonomy v2 `5+1` 支柱架构）** 让 **Claude Code、Cursor、Codex、DeepSeek（Cherry Studio / Chatbox）、Antigravity、OpenClaw** 直接在对话中检索、预览并一键安装：
 
-- **86+ 原创 Three.js / WebGL2 3D 交互网站源码**（其中 **9 款永久免费 MIT 商用**）
-- **195+ HTML-to-MP4 视觉视频 Agent Skills**（其中 **26 款永久免费 MIT 商用**，本地确定性渲染 1080p MP4，零云端渲染费）
-- **零门槛即装即用**：无需登录、无需 API Key 即可搜索全部 281 项实时目录并安装全部 **35 款免费 MIT 资产**；一句话接入：
+- **86 款原创 Three.js / WebGL2 3D 网页源码**（其中 **9 款永久免费 MIT 商用**），按四大网页支柱精准检索：
+  - **3D 整站（`websites`: 26）**：品牌整站、3D 电商、工作室作品集、滚屏叙事大片
+  - **首屏与区块（`sections`: 27）**：3D/WebGL 首屏、滚屏章节、3D 产品展台、交互页脚
+  - **交互组件（`components`: 15）**：3D 空间卡片、微交互控件、导航与 Bento、数据仪表盘 HUD
+  - **场景与着色器（`scenes-shaders`: 18）**：独立 3D 场景、WebGL2/GLSL 着色器、无缝循环背景
+- **195 款 HTML-to-MP4 视觉视频 Agent Skills（`video-skills`: 195）**（其中 **26 款永久免费 MIT 商用**），分为 **商业营销组（`commercial`: 127）** 与 **内容与镜头组（`editorial-craft`: 68）**，本地确定性渲染 1080p MP4，零云端渲染费
+- **2 款免登录浏览器 3D 工具（`assets-tools`: 2）**：WebGL 首屏生成器 & 3D 展台样机工具
+- **全量向后兼容**：老版筛选词（`hero-landing`、`interactive-ui`、`creative-ui`、`tech-ai`、`3d-scene`、`pro`/`standard`/`starter`）自动映射到 Taxonomy v2 字段，无需修改已有提示词
+- **零门槛即装即用**：无需登录、无需 API Key 即可搜索全部 **281 项实时资产**并安装全部 **35 款免费 MIT 商用资产**；一句话接入：
 
 ```bash
 claude mcp add motion3d -- npx -y motion3d-mcp

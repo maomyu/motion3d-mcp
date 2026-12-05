@@ -20,6 +20,13 @@ const SEARCH_SYNONYMS = {
   shader: ["glsl", "webgl", "webgl2", "fluid", "dither"],
   devtool: ["cli", "terminal", "code", "diff", "developer"],
   hardware: ["exploded", "xray", "x-ray", "acoustic", "mechanical", "keycap"],
+  hero: ["hero-section", "above-the-fold", "banner", "landing"],
+  footer: ["interactive-footer", "bottom", "outro"],
+  dashboard: ["data-hud", "hud", "cockpit", "telemetry", "analytics", "treasury"],
+  bento: ["navigation-layout", "gallery", "grid", "shelf"],
+  background: ["ambient-background", "loop", "aurora", "caustics"],
+  component: ["components", "3d-ui", "micro-interaction", "widget", "card"],
+  portfolio: ["portfolio-studio", "studio-portfolio", "studio", "monograph", "exhibition"],
 };
 
 export function tokenizeQuery(query) {
