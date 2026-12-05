@@ -7,7 +7,7 @@ on:
       - "v*"
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
 
 jobs:
@@ -25,10 +25,30 @@ jobs:
       - name: Ensure npm >= 11.5.1 for Trusted Publishing OIDC
         run: npm install -g npm@latest
 
-      - name: Install & verify package
+      - name: Install, test & validate release metadata
         run: |
           npm ci --registry=https://registry.npmjs.org
           npm run check
+          npm test
+          node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const srv = JSON.parse(fs.readFileSync("server.json", "utf8"));
+            if (!srv.description || srv.description.length > 100) {
+              throw new Error(`server.json description must be <= 100 chars (got ${srv.description?.length})`);
+            }
+            if (srv.version !== pkg.version || srv.packages?.[0]?.version !== pkg.version) {
+              throw new Error(`Version mismatch: package.json=${pkg.version}, server.json=${srv.version}`);
+            }
+            const ref = process.env.GITHUB_REF || "";
+            if (ref.startsWith("refs/tags/v")) {
+              const tagVer = ref.slice("refs/tags/v".length);
+              if (tagVer !== pkg.version) {
+                throw new Error(`Tag v${tagVer} does not match package.json ${pkg.version}`);
+              }
+            }
+            console.log(`Release metadata verified: v${pkg.version} (description ${srv.description.length}/100 chars)`);
+          '
 
       - name: Publish to npm (Trusted Publishing OIDC — zero tokens)
         run: |
@@ -49,3 +69,17 @@ jobs:
         run: |
           mcp-publisher login github-oidc
           mcp-publisher publish
+
+      - name: Create GitHub Release (on version tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG already exists."
+          else
+            gh release create "$TAG" \
+              --title "motion3d-mcp $TAG" \
+              --generate-notes
+          fi

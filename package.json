@@ -1,8 +1,8 @@
 {
   "name": "motion3d-mcp",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "mcpName": "io.github.maomyu/motion3d-mcp",
-  "description": "Official Motion3D MCP server — search, preview, and install live 3D interactive web blueprints & Visual Video Agent Skills directly in Claude Code, Cursor, Codex, Antigravity & OpenClaw.",
+  "description": "Official Motion3D MCP server — search, preview, and install 86+ live 3D web blueprints & 195+ Visual Video Agent Skills (35 free MIT) in Claude Code, Cursor, Codex, Antigravity & OpenClaw.",
   "type": "module",
   "main": "./src/index.js",
   "bin": {
@@ -12,13 +12,13 @@
     "src/",
     "README.md",
     "LICENSE",
-    "smithery.yaml",
     "glama.json",
     "server.json"
   ],
   "scripts": {
     "start": "node ./src/index.js",
-    "check": "node --check ./src/index.js && node --check ./src/client.js && node --check ./src/zip.js"
+    "check": "node --check ./src/index.js && node --check ./src/client.js && node --check ./src/search.js && node --check ./src/zip.js",
+    "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -30,6 +30,7 @@
     "3d-website",
     "threejs",
     "webgl",
+    "webgl2",
     "glsl",
     "video-skills",
     "agent-skills",

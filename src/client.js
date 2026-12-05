@@ -1,4 +1,22 @@
+import fs from "node:fs";
+
 const DEFAULT_BASE_URL = "https://motion3d.dev";
+const MAX_REDIRECTS = 5;
+
+const pkg = JSON.parse(
+  fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")
+);
+export const PKG_VERSION = String(pkg.version || "1.0.0");
+
+export function isSameOrigin(baseUrl, targetUrl) {
+  try {
+    const a = new URL(baseUrl);
+    const b = new URL(targetUrl, a);
+    return a.origin === b.origin;
+  } catch {
+    return false;
+  }
+}
 
 export class Motion3DApiError extends Error {
   constructor(message, { status = 500, code = "API_ERROR", payload = null } = {}) {
@@ -18,14 +36,14 @@ export class Motion3DClient {
     this.apiKey = String(rawKey).trim();
   }
 
-  buildHeaders(extra = {}) {
+  buildHeaders(extra = {}, { includeAuth = true } = {}) {
     const headers = {
-      "User-Agent": "motion3d-mcp/1.0.2 (+https://motion3d.dev)",
+      "User-Agent": `motion3d-mcp/${PKG_VERSION} (+https://motion3d.dev)`,
       "X-Motion3D-Client": "mcp",
       Accept: "application/json",
       ...extra,
     };
-    if (this.apiKey) {
+    if (includeAuth && this.apiKey) {
       headers.Authorization = `Bearer ${this.apiKey}`;
     }
     return headers;
@@ -37,7 +55,7 @@ export class Motion3DClient {
     try {
       res = await fetch(targetUrl, {
         method: "GET",
-        headers: this.buildHeaders(),
+        headers: this.buildHeaders({}, { includeAuth: isSameOrigin(this.baseUrl, targetUrl) }),
       });
     } catch (err) {
       throw new Motion3DApiError(
@@ -58,25 +76,61 @@ export class Motion3DClient {
     return data;
   }
 
+  /**
+   * Downloads a ZIP archive while strictly preventing Authorization header leakage:
+   * - Sends Bearer token only to same-origin Motion3D URLs
+   * - Follows up to 5 redirects manually, stripping Authorization on any cross-origin hop
+   */
   async downloadBuffer(downloadPathOrUrl) {
-    const targetUrl = /^https?:\/\//i.test(downloadPathOrUrl)
+    let currentUrl = /^https?:\/\//i.test(downloadPathOrUrl)
       ? downloadPathOrUrl
       : `${this.baseUrl}${downloadPathOrUrl.startsWith("/") ? downloadPathOrUrl : `/${downloadPathOrUrl}`}`;
-    const res = await fetch(targetUrl, {
-      method: "GET",
-      redirect: "follow",
-      headers: this.buildHeaders({ Accept: "application/zip, application/octet-stream, */*" }),
-    });
-    if (!res.ok) {
-      let errMsg = `Failed to download package (HTTP ${res.status})`;
+
+    let res = null;
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      const sameOrigin = isSameOrigin(this.baseUrl, currentUrl);
+      try {
+        res = await fetch(currentUrl, {
+          method: "GET",
+          redirect: "manual",
+          headers: this.buildHeaders(
+            { Accept: "application/zip, application/octet-stream, */*" },
+            { includeAuth: sameOrigin }
+          ),
+        });
+      } catch (err) {
+        throw new Motion3DApiError(
+          `Failed to download package from ${currentUrl}: ${err.message || err}`,
+          { status: 0, code: "NETWORK_ERROR" }
+        );
+      }
+
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get("location");
+        if (!loc) break;
+        if (hop === MAX_REDIRECTS) {
+          throw new Motion3DApiError("Too many redirects while downloading package", {
+            status: res.status,
+            code: "TOO_MANY_REDIRECTS",
+          });
+        }
+        currentUrl = new URL(loc, currentUrl).toString();
+        continue;
+      }
+      break;
+    }
+
+    if (!res || !res.ok) {
+      const status = res?.status || 500;
+      let errMsg = `Failed to download package (HTTP ${status})`;
       let payload = null;
       try {
         payload = await res.json();
         errMsg = payload.error_en || payload.error || errMsg;
       } catch {}
       throw new Motion3DApiError(errMsg, {
-        status: res.status,
-        code: payload?.code || `HTTP_${res.status}`,
+        status,
+        code: payload?.code || `HTTP_${status}`,
         payload,
       });
     }
