@@ -119,6 +119,22 @@ export const DIFFICULTY_SET = new Set(DIFFICULTIES);
 export const SKILL_GROUPS = ["commercial", "editorial-craft"];
 export const SKILL_GROUP_SET = new Set(SKILL_GROUPS);
 
+export const ASSETS_TOOLS_SUBCATEGORIES = ["browser-tools", "agent-skills-other"];
+export const ASSETS_TOOLS_SUBCATEGORY_SET = new Set(ASSETS_TOOLS_SUBCATEGORIES);
+
+export const BROWSER_TOOLS = [
+  "webgl-hero-generator",
+  "3d-showcase-mockup",
+  "vfx-flipbook-generator",
+];
+
+export const DESIGN_AGENT_SKILLS = [
+  "extract-design-md",
+  "threejs-60fps-craft",
+  "web-taste-100-audit",
+  "image-to-3d-hero",
+];
+
 export const SKILL_GROUP_META = {
   commercial: {
     key: "commercial",

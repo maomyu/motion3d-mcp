@@ -16,6 +16,9 @@ import {
   WEB_CATEGORIES,
   INDUSTRIES,
   CAPABILITIES,
+  ASSETS_TOOLS_SUBCATEGORIES,
+  BROWSER_TOOLS,
+  DESIGN_AGENT_SKILLS,
   deriveWorkV2Fields,
   deriveSkillV2Fields,
   filterWorks,
@@ -643,6 +646,15 @@ test("Taxonomy v2 constants cover all 4 web pillars, 15 categories, 8 industries
   assert.equal(WEB_CATEGORIES.length, 15);
   assert.equal(INDUSTRIES.length, 8);
   assert.equal(CAPABILITIES.length, 6);
+  assert.deepEqual(ASSETS_TOOLS_SUBCATEGORIES, ["browser-tools", "agent-skills-other"]);
+  assert.equal(BROWSER_TOOLS.length, 3);
+  assert.ok(BROWSER_TOOLS.includes("vfx-flipbook-generator"));
+  assert.deepEqual(DESIGN_AGENT_SKILLS, [
+    "extract-design-md",
+    "threejs-60fps-craft",
+    "web-taste-100-audit",
+    "image-to-3d-hero",
+  ]);
 
   // Every pillar, category, industry, and capability filters cleanly
   for (const pillar of WEB_PILLARS) {
@@ -925,6 +937,20 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       res.end(zip);
       return;
     }
+    if (urlPath === "/stats.json") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          all_total: 394,
+          free_total: 48,
+          works_free: 9,
+          skills_free: 39,
+          tools_total: 3,
+          agent_skills_total: 4,
+        })
+      );
+      return;
+    }
     res.writeHead(404);
     res.end();
   });
@@ -1078,6 +1104,49 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       const emptyWebsitesBody = JSON.parse(emptyWebsitesRes.result.content[0].text);
       assert.equal(emptyWebsitesBody.matched_count, 0);
       assert.ok(typeof emptyWebsitesBody.hint === "string" && emptyWebsitesBody.hint.includes("stratum-echo"));
+
+      // 8) Beginner-first MCP prompts are discoverable via prompts/list & executable via prompts/get
+      const promptsList = await rpc(11, "prompts/list");
+      const promptNames = (promptsList.result.prompts || []).map((p) => p.name).sort();
+      assert.deepEqual(promptNames, ["build_3d_hero", "make_launch_video", "quickstart_demo"]);
+
+      const quickPrompt = await rpc(12, "prompts/get", {
+        name: "quickstart_demo",
+        arguments: { language: "zh" },
+      });
+      assert.ok(quickPrompt.result.messages[0].content.text.includes("Simplified Chinese"));
+      assert.ok(quickPrompt.result.messages[0].content.text.includes("stratum-echo"));
+      assert.ok(quickPrompt.result.messages[0].content.text.includes("turbine-cutaway-exploded-view"));
+      assert.ok(quickPrompt.result.messages[0].content.text.includes("voxel-terrain-galaxy-reel"));
+
+      const heroPrompt = await rpc(13, "prompts/get", {
+        name: "build_3d_hero",
+        arguments: { product_name: "星穹算力", target_dir: "./hero" },
+      });
+      assert.ok(heroPrompt.result.messages[0].content.text.includes("星穹算力"));
+      assert.ok(heroPrompt.result.messages[0].content.text.includes("npx serve"));
+
+      const videoPrompt = await rpc(14, "prompts/get", {
+        name: "make_launch_video",
+        arguments: { product_name: "光年笔记", aspect_ratio: "9:16" },
+      });
+      assert.ok(videoPrompt.result.messages[0].content.text.includes("vertical-velocity-sting"));
+      assert.ok(videoPrompt.result.messages[0].content.text.includes("./out/qa.png"));
+
+      // 9) CLI --check prints friendly onboarding banner & exits 0 without hanging
+      const checkOut = await new Promise((resolve, reject) => {
+        const proc = spawn(process.execPath, [entryPath, "--check"], { env, stdio: ["ignore", "pipe", "pipe"] });
+        let out = "";
+        proc.stdout.on("data", (d) => (out += d.toString("utf8")));
+        proc.once("error", reject);
+        proc.once("exit", (code) => resolve({ code, out }));
+      });
+      assert.equal(checkOut.code, 0);
+      assert.ok(checkOut.out.includes("[OK] Connected"));
+      assert.ok(checkOut.out.includes("quickstart_demo"));
+      assert.ok(checkOut.out.includes("48 Free MIT"));
+      assert.ok(checkOut.out.includes("3 Browser Tools"));
+      assert.ok(checkOut.out.includes("4 MIT Design Skills"));
     } finally {
       fs.rmSync(tmpInstallRoot, { recursive: true, force: true });
     }

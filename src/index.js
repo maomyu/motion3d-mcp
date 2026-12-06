@@ -604,7 +604,211 @@ server.tool(
   }
 );
 
+/* ---------------- Beginner-First MCP Prompts (3 Slash-Menu Guides) ---------------- */
+
+server.prompt(
+  "quickstart_demo",
+  "First-time Motion3D 60-second visual tour — lets a new user pick 1 of 3 free MIT visual demos (3D hero, 9:16 video storyboard, or React fluid shader) and immediately see real output with zero API key.",
+  {
+    language: z
+      .enum(["zh", "en"])
+      .optional()
+      .describe("Preferred response language: zh (Chinese) or en (English). Auto-matches the user if omitted."),
+  },
+  ({ language }) => {
+    const langHint =
+      language === "zh"
+        ? "Reply in friendly, jargon-free Simplified Chinese."
+        : language === "en"
+          ? "Reply in friendly, jargon-free English."
+          : "Match the user's language (default to Simplified Chinese if the user writes in Chinese, otherwise English) and avoid technical jargon.";
+
+    return {
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              `I just connected Motion3D MCP and want to see a real visual result within 60 seconds (free MIT only, zero API key). ${langHint}`,
+              "",
+              "Please guide me step by step:",
+              "1. Do NOT dump a long technical catalog. Offer our 3 most visually jaw-dropping free MIT experiences I can pick by replying 1, 2, or 3:",
+              "   - Option 1 (30s · 3D Website Hero): Abyssal 60fps Three.js 3D crystal hero with live point-cloud sphere (`stratum-echo`) installed into `./motion3d-demo` with a local HTTP preview command (remind me NOT to double-click `index.html`).",
+              "   - Option 2 (15s · 3D Hardware Cutaway Film): Aerospace-grade 16:9 3D exploded engine cutaway video (`turbine-cutaway-exploded-view`) — install and render a fast 6-frame storyboard `./out/demo_qa.png` first so I see the cinema-grade 3D framing before exporting 1080p MP4.",
+              "   - Option 3 (15s · 3D Voxel Galaxy Film): Cinema-grade procedural 3D voxel terrain wave & particle galaxy reel (`voxel-terrain-galaxy-reel`) — install and render `./out/demo_qa.png` first (or mention `dither-tide` for React WebGL2 fluid / `vertical-velocity-sting` for 9:16 Reels/TikTok if I prefer those).",
+              "2. Tell me I can also just reply with my own product name (e.g. 'NebulaGrid' or '星穹算力') and you will customize it for me right away.",
+              "3. As soon as I pick an option, immediately call `install_motion3d_asset`, verify/render the preview, and show me how to view it visually.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+);
+
+server.prompt(
+  "build_3d_hero",
+  "Build and locally preview a free MIT commercial 3D website hero customized for your product in ~1 minute.",
+  {
+    product_name: z.string().min(1).describe("Your product or brand name (e.g. NebulaGrid / 星穹算力)"),
+    tagline: z.string().optional().describe("Optional short headline or value proposition"),
+    target_dir: z.string().optional().describe("Local folder to install into (default: ./hero)"),
+  },
+  ({ product_name, tagline, target_dir }) => {
+    const dir = target_dir?.trim() || "./hero";
+    const tagLinePart = tagline?.trim() ? ` with tagline "${tagline.trim()}"` : "";
+    return {
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              `Build a free commercial MIT 3D website hero for "${product_name}"${tagLinePart} using Motion3D MCP:`,
+              `1. Search free MIT 3D hero sections via \`search_motion3d_works(pillar="sections", tier="free")\` (default to \`stratum-echo\` if dark tech fits, or let me know if a free WebGL shader fits better).`,
+              `2. Install it into \`${dir}\` using \`install_motion3d_asset\`.`,
+              `3. Customize the page title, brand name, headline, and CTA copy for "${product_name}" while preserving the 3D WebGL scene and responsive mobile layout.`,
+              `4. Verify locally with zero console errors and NO lingering background server processes.`,
+              `5. Show me clearly what was changed and give me the exact 1-line command (\`npx serve "${dir}"\`) to open and see the live 60fps 3D effect in my browser (explicitly remind me not to double-click \`index.html\`).`,
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+);
+
+server.prompt(
+  "make_launch_video",
+  "Generate a fast 6-frame storyboard preview and optional 1080p MP4 launch video for your product using a free MIT Motion3D Video Skill.",
+  {
+    product_name: z.string().min(1).describe("Your product or app name (e.g. LightYear / 光年笔记)"),
+    aspect_ratio: z.enum(["16:9", "9:16"]).optional().describe("Video format: 16:9 (widescreen launch) or 9:16 (Reels/TikTok/Shorts). Default: 16:9"),
+    target_dir: z.string().optional().describe("Local folder for the video skill (default: ./motion3d-video)"),
+  },
+  ({ product_name, aspect_ratio, target_dir }) => {
+    const ratio = aspect_ratio || "16:9";
+    const dir = target_dir?.trim() || "./motion3d-video";
+    const suggestedSlug = ratio === "9:16" ? "vertical-velocity-sting" : "code-diff-devtool-launch";
+    return {
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              `Create a free MIT ${ratio} product launch video for "${product_name}" using Motion3D MCP:`,
+              `1. Find the best free MIT ${ratio} video skill via \`search_motion3d_skills(aspect_ratio="${ratio}", access="free")\` (for example \`${suggestedSlug}\`).`,
+              `2. Install it into \`${dir}\` using \`install_motion3d_asset\`.`,
+              `3. Read \`SKILL.md\` and create a clean \`brand.json\` config override customized for "${product_name}" (prefer config overrides over rewriting template HTML).`,
+              `4. Run \`node scripts/render_video.mjs --check-env\` first to verify Chrome & FFmpeg.`,
+              `5. Render a fast (~5s) 6-frame visual QA sheet at \`./out/qa.png\` FIRST so I can inspect the framing immediately. Show me \`./out/qa.png\` and ask if I want to proceed with the full 1080p MP4 export (mention that local MP4 exports are silent visual masters by default for adding platform music).`,
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+);
+
+/* ---------------- Friendly TTY Onboarding & CLI --check ---------------- */
+
+async function runCliCheck() {
+  const statsUrl = `${client.baseUrl}/stats.json`;
+  let stats = null;
+  let reachErr = null;
+  try {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 5000);
+    const res = await fetch(statsUrl, {
+      headers: { Accept: "application/json", "User-Agent": `motion3d-mcp/${PKG_VERSION}` },
+      signal: ac.signal,
+    });
+    clearTimeout(timer);
+    if (res.ok) {
+      stats = await res.json();
+    } else {
+      reachErr = `HTTP ${res.status}`;
+    }
+  } catch (err) {
+    reachErr = err?.name === "AbortError" ? "Request timed out (5s)" : err?.message || String(err);
+  }
+
+  const allTotal = stats?.all_total ?? 394;
+  const freeTotal = stats?.free_total ?? 48;
+  const worksFree = stats?.works_free ?? 9;
+  const skillsFree = stats?.skills_free ?? 39;
+  const toolsTotal = stats?.tools_total ?? 3;
+  const agentSkillsTotal = stats?.agent_skills_total ?? 4;
+
+  const lines = [
+    "",
+    `  Motion3D MCP Server v${PKG_VERSION}`,
+    "  ────────────────────────────────────────────────────────────────────",
+    stats
+      ? `  [OK] Connected to ${client.baseUrl}`
+      : `  [!] Could not reach ${statsUrl} (${reachErr}) — check your network if offline`,
+    `  Catalog:  ${allTotal} live assets · ${freeTotal} Free MIT (${worksFree} 3D Web + ${skillsFree} Video Skills) + ${toolsTotal} Browser Tools + ${agentSkillsTotal} MIT Design Skills`,
+    `  Auth:     ${client.hasApiKey ? "MOTION3D_API_KEY configured (Pro unlocked)" : `Anonymous free tier (zero API key needed for all ${freeTotal} free MIT assets + ${agentSkillsTotal} MIT design skills)`}`,
+    `  Prompts:  quickstart_demo · build_3d_hero · make_launch_video`,
+    "",
+    "  [!] MCP servers run automatically inside your AI app — no need to keep this terminal open.",
+    "  [!] MCP 服务由 AI 客户端在后台自动启动，不需要手动在终端常驻运行。",
+    "",
+    "  Next Step 1 — Connect to your AI tool (Zero API Key):",
+    "    • Claude Code:   claude mcp add motion3d -- npx -y motion3d-mcp",
+    '    • Cursor / Cherry Studio / Trae / Antigravity (Settings -> MCP -> Add JSON):',
+    '        { "mcpServers": { "motion3d": { "command": "npx", "args": ["-y", "motion3d-mcp"] } } }',
+    "    • ChatGPT Web (Remote HTTP): https://mcp.motion3d.dev/mcp",
+    "",
+    "  Next Step 2 — See your first 3D / Video result in 60 seconds:",
+    '    Type /motion3d:quickstart_demo   OR paste this into your AI chat:',
+    '    • 中文: 「用 motion3d 给我演示一个免费 3D 官网首屏，装到 ./hero 并告诉我怎么本地预览」',
+    '    • EN:   "Use motion3d to install a free 3D hero into ./hero and show me how to preview it locally."',
+    "",
+    "  Docs: https://motion3d.dev/mcp/  |  中文指南: https://github.com/maomyu/motion3d-mcp/blob/main/README.zh-CN.md",
+    "",
+  ];
+  console.log(lines.join("\n"));
+  return stats ? 0 : 1;
+}
+
+function printCliHelp() {
+  console.log(
+    [
+      `motion3d-mcp v${PKG_VERSION} — Official Motion3D MCP Server (4 tools + 3 guided prompts)`,
+      "",
+      "Usage:",
+      "  npx -y motion3d-mcp --check     Check connectivity & print beginner setup guide",
+      "  npx -y motion3d-mcp --stdio     Force stdio MCP transport (used automatically by AI hosts)",
+      "  npx -y motion3d-mcp --version   Print version",
+      "  npx -y motion3d-mcp --help      Show this help",
+      "",
+      "Note: When run interactively in a terminal without flags, prints the setup & connectivity check instead of hanging.",
+    ].join("\n")
+  );
+}
+
 async function main() {
+  const argv = process.argv.slice(2);
+  if (argv.includes("--version") || argv.includes("-v")) {
+    console.log(`motion3d-mcp v${PKG_VERSION}`);
+    return;
+  }
+  if (argv.includes("--help") || argv.includes("-h")) {
+    printCliHelp();
+    return;
+  }
+  if (argv.includes("--check") || argv.includes("doctor")) {
+    const code = await runCliCheck();
+    process.exit(code);
+  }
+  if (process.stdin.isTTY && !argv.includes("--stdio")) {
+    await runCliCheck();
+    return;
+  }
+
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }
