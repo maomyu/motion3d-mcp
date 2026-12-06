@@ -11,6 +11,7 @@
   "files": [
     "src/",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE",
     "glama.json",
     "server.json"
