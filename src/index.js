@@ -285,7 +285,7 @@ server.tool(
       .string()
       .optional()
       .describe("Optional delivery channel: free-mit, pro, mcp, npx-skills"),
-    limit: z.number().int().min(1).max(300).optional().default(15).describe("Maximum results to return (default: 15)"),
+    limit: z.number().int().min(1).max(500).optional().default(15).describe("Maximum results to return (default: 15)"),
   },
   async ({ query, skill_group, category, access, aspect_ratio, difficulty, delivery, limit }) => {
     try {
