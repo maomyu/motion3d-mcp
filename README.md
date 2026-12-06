@@ -2,15 +2,16 @@
 
 # Motion3D MCP Server (`motion3d-mcp`)
 
-**Give Claude Code, Cursor, Codex, Antigravity & OpenClaw instant access to 86 live Three.js/WebGL2 3D websites, sections, components & shaders plus 296 HTML-to-MP4 Visual Video Agent Skills.**
+**Give ChatGPT, Claude Code, Cursor, Codex, Antigravity & OpenClaw instant access to 86 live Three.js/WebGL2 3D websites, sections, components & shaders plus 296 HTML-to-MP4 Visual Video Agent Skills — via Zero-Install Remote MCP (`https://mcp.motion3d.dev/mcp`) or local stdio (`npx -y motion3d-mcp`).**
 
+[![Remote MCP](https://img.shields.io/badge/Remote_MCP-mcp.motion3d.dev-0ea5e9)](https://mcp.motion3d.dev/)
 [![npm version](https://img.shields.io/npm/v/motion3d-mcp?color=7c5cff&label=npm)](https://www.npmjs.com/package/motion3d-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](./LICENSE)
 [![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-active-0ea5e9)](https://registry.modelcontextprotocol.io/v0/servers?search=motion3d)
 [![Free MIT Assets](https://img.shields.io/badge/Free%20MIT%20Assets-46%20(Zero%20Key)-f59e0b)](https://motion3d.dev/free/)
 [![Glama Grade](https://img.shields.io/badge/Glama-Listed-6366f1)](https://glama.ai/mcp/servers/maomyu/motion3d-mcp)
 
-[Website](https://motion3d.dev) · [Free MIT Gallery](https://motion3d.dev/free/) · [296 Video Skills](https://motion3d.dev/skills/) · [Browser 3D Tools](https://motion3d.dev/tools/) · [MCP Docs](https://motion3d.dev/mcp/) · [中文速览](#-中文速览)
+[Remote MCP Endpoint](https://mcp.motion3d.dev/) · [Website](https://motion3d.dev) · [Free MIT Gallery](https://motion3d.dev/free/) · [296 Video Skills](https://motion3d.dev/skills/) · [Browser 3D Tools](https://motion3d.dev/tools/) · [MCP Docs](https://motion3d.dev/mcp/) · [中文速览](#-中文速览)
 
 </div>
 
@@ -95,7 +96,33 @@ motion3d-mcp ──▶ https://motion3d.dev/api/* (live catalog + same-origin au
 
 ## Quick Start
 
-### 1. Claude Code (1-Line Install)
+### 0. Zero-Install Remote Streamable HTTP MCP (Recommended for ChatGPT, Claude Code, Cursor & Codex)
+
+No Node package or API key needed to search all **382 live assets** and get signed download packages + CLI commands for all **46 free MIT assets**:
+
+- **Remote MCP Endpoint**: `https://mcp.motion3d.dev/mcp`
+- **Discovery Server Card**: `https://mcp.motion3d.dev/.well-known/mcp/server-card.json`
+- **Optional Pro Header**: `Authorization: Bearer m3d_your_token_here`
+
+```bash
+# Claude Code (Remote HTTP — 1 command, zero local install)
+claude mcp add --transport http motion3d https://mcp.motion3d.dev/mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "motion3d": {
+      "type": "http",
+      "url": "https://mcp.motion3d.dev/mcp"
+    }
+  }
+}
+```
+
+> Need automatic local ZIP extraction straight into `./your-project/` or `.agents/skills/`? Use the local stdio transport below.
+
+### 1. Claude Code (Local Stdio — Auto-Extract to Disk)
 
 **Free Tier (no token needed — browse all 382 assets & install 46 free MIT assets):**
 

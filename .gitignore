@@ -1,5 +1,7 @@
 node_modules/
 .DS_Store
-*.log
-.mcpregistry_*
-
+dist/
+.cloudflare/
+worker/node_modules/
+worker/dist/
+worker/.cloudflare/

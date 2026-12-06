@@ -528,7 +528,7 @@ function resolveInstallTargetDir(targetDir, resolved, slug) {
 /* ---------------- Tool 4: install_motion3d_asset ---------------- */
 server.tool(
   "install_motion3d_asset",
-  "Download and extract a Motion3D Visual Video Agent Skill (SKILL.md + references + render_video.py) or 3D Interactive Web Blueprint source package into a local directory. All 35 free MIT assets (9 3D blueprints + 26 Video Skills) work anonymously without an API Token; Pro assets require MOTION3D_API_KEY and enforce member daily quotas.",
+  "Download and extract a Motion3D Visual Video Agent Skill (SKILL.md + references + render_video.mjs / render_video.py) or 3D Interactive Web Blueprint source package into a local directory. All permanently free MIT assets work anonymously without an API Token; Pro assets require MOTION3D_API_KEY and enforce member daily quotas.",
   {
     slug: z.string().min(1).describe("Asset slug to install"),
     type: z.enum(["auto", "work", "skill"]).optional().default("auto").describe("Asset type: auto, work, or skill (default: auto)"),
