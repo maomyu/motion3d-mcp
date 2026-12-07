@@ -942,9 +942,9 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       res.end(
         JSON.stringify({
           all_total: 395,
-          free_total: 48,
+          free_total: 49,
           works_free: 9,
-          skills_free: 39,
+          skills_free: 40,
           tools_total: 3,
           agent_skills_total: 4,
         })
@@ -1144,7 +1144,7 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       assert.equal(checkOut.code, 0);
       assert.ok(checkOut.out.includes("[OK] Connected"));
       assert.ok(checkOut.out.includes("quickstart_demo"));
-      assert.ok(checkOut.out.includes("48 Free MIT"));
+      assert.ok(checkOut.out.includes("49 Free MIT"));
       assert.ok(checkOut.out.includes("3 Browser Tools"));
       assert.ok(checkOut.out.includes("4 MIT Design Skills"));
     } finally {

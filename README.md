@@ -4,16 +4,16 @@
 
 # Motion3D MCP Server (`motion3d-mcp`)
 
-**Let Claude Code, Cursor, ChatGPT, Codex, Antigravity & DeepSeek search and install 48 permanently free MIT 3D web templates & 1080p MP4 video skills + 4 MIT design skills (plus 395 total studio blueprints) from plain English or Chinese — zero login and zero API key needed to start.**
+**Let Claude Code, Cursor, ChatGPT, Codex, Antigravity & DeepSeek search and install 49 permanently free MIT 3D web templates & 1080p MP4 video skills + 4 MIT design skills (plus 395 total studio blueprints) from plain English or Chinese — zero login and zero API key needed to start.**
 
 [![Remote MCP](https://img.shields.io/badge/Remote_MCP-mcp.motion3d.dev-0ea5e9)](https://mcp.motion3d.dev/)
 [![npm version](https://img.shields.io/npm/v/motion3d-mcp?color=7c5cff&label=npm)](https://www.npmjs.com/package/motion3d-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](./LICENSE)
 [![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-active-0ea5e9)](https://registry.modelcontextprotocol.io/v0/servers?search=motion3d)
-[![Free MIT Assets](https://img.shields.io/badge/Free%20MIT%20Assets-48%20(Zero%20Key)-f59e0b)](https://motion3d.dev/free/)
+[![Free MIT Assets](https://img.shields.io/badge/Free%20MIT%20Assets-49%20(Zero%20Key)-f59e0b)](https://motion3d.dev/free/)
 [![Glama Grade](https://img.shields.io/badge/Glama-Listed-6366f1)](https://glama.ai/mcp/servers/maomyu/motion3d-mcp)
 
-[简体中文新手指南](README.zh-CN.md) · [Remote MCP](https://mcp.motion3d.dev/) · [Website](https://motion3d.dev) · [48 Free MIT Gallery](https://motion3d.dev/free/) · [304 Video Skills](https://motion3d.dev/skills/) · [4 MIT Design Skills](https://motion3d.dev/assets/agent-skills/) · [3 Free Browser 3D Tools](https://motion3d.dev/tools/) · [MCP Docs](https://motion3d.dev/mcp/)
+[简体中文新手指南](README.zh-CN.md) · [Remote MCP](https://mcp.motion3d.dev/) · [Website](https://motion3d.dev) · [49 Free MIT Gallery](https://motion3d.dev/free/) · [304 Video Skills](https://motion3d.dev/skills/) · [4 MIT Design Skills](https://motion3d.dev/assets/agent-skills/) · [3 Free Browser 3D Tools](https://motion3d.dev/tools/) · [MCP Docs](https://motion3d.dev/mcp/)
 
 </div>
 
@@ -64,7 +64,7 @@
 | **ChatGPT Web (or zero-install quick browsing)** | **Remote HTTP MCP** (`https://mcp.motion3d.dev/mcp`) | **Browse & download links only** (cannot write to your disk) |
 | **DeepSeek Harness (`dsh`) or agents without MCP** | Install [motion3d-skills](https://github.com/maomyu/motion3d-skills) (`npx skills add maomyu/motion3d-skills`) | **Yes** — uses bundled zero-MCP CLI |
 
-> **All configs below work immediately with ZERO API key** to search all **395 live assets** and install all **48 permanently free MIT assets**.
+> **All configs below work immediately with ZERO API key** to search all **395 live assets** and install all **49 permanently free MIT assets**.
 
 ### 1. Claude Code (1-Line Setup)
 
@@ -186,10 +186,10 @@ Just talk to your agent in natural English or Chinese:
 | **`sections`** (Sections) | **1** | **29** | `hero-section` (16), `scroll-section` (4), `product-stage` (7), `interactive-footer` (2) | [motion3d.dev/sections/](https://motion3d.dev/sections/) |
 | **`components`** (Components) | **3** | **15** | `3d-ui` (4), `micro-interaction` (3), `navigation-layout` (2), `data-hud` (6) | [motion3d.dev/components/](https://motion3d.dev/components/) |
 | **`scenes-shaders`** (Scenes & Shaders) | **5** | **20** | `3d-scene` (7), `webgl-shader` (8), `ambient-background` (5) | [motion3d.dev/scenes-shaders/](https://motion3d.dev/scenes-shaders/) |
-| **`video-skills`** (Video Skills) | **39** *(12.83%)* | **304** | `commercial` (203: `launch-film` 61, `ui-demo` 61, `brand-ident` 38, `social-short` 43) · `editorial-craft` (101: `explainer` 46, `motion-craft` 37, `shot-pack` 18) | [motion3d.dev/skills/](https://motion3d.dev/skills/) |
+| **`video-skills`** (Video Skills) | **40** *(13.16%)* | **304** | `commercial` (203: `launch-film` 61, `ui-demo` 61, `brand-ident` 38, `social-short` 43) · `editorial-craft` (101: `explainer` 46, `motion-craft` 37, `shot-pack` 18) | [motion3d.dev/skills/](https://motion3d.dev/skills/) |
 | **`assets-tools`** (Browser Tools & MIT Design Skills) | **3 Tools + 4 Skills** *(100% Free)* | **7** | [WebGL Hero Generator](https://motion3d.dev/tools/webgl-hero-generator/) · [3D Showcase Mockup](https://motion3d.dev/tools/3d-showcase-mockup/) · [VFX Flipbook Generator](https://motion3d.dev/tools/vfx-flipbook-generator/) + 4 MIT Design & 3D Craft Skills (`extract-design-md`, `threejs-60fps-craft`, `web-taste-100-audit`, `image-to-3d-hero`) | [motion3d.dev/tools/](https://motion3d.dev/tools/) · [Agent Skills](https://motion3d.dev/assets/agent-skills/) |
 
-**Totals:** **48 permanently free MIT assets** (`9` 3D works + `39` Video Skills) + **4 free MIT design skills** + **3 free browser 3D tools** out of **395 live assets** queried dynamically from `https://motion3d.dev/api/*` (zero hardcoded lists).
+**Totals:** **49 permanently free MIT assets** (`9` 3D works + `40` Video Skills) + **4 free MIT design skills** + **3 free browser 3D tools** out of **395 live assets** queried dynamically from `https://motion3d.dev/api/*` (zero hardcoded lists).
 
 ---
 
@@ -220,7 +220,7 @@ Run `node scripts/render_video.mjs --check-env` inside the installed video skill
 <details>
 <summary><b>4. Why did an asset say it requires <code>MOTION3D_API_KEY</code>?</b></summary>
 
-That asset is in the Pro catalog (all 27 full multi-section 3D websites are Pro). Ask your agent for **"free MIT assets only"** to browse and install all 48 free MIT templates anonymously.
+That asset is in the Pro catalog (all 27 full multi-section 3D websites are Pro). Ask your agent for **"free MIT assets only"** to browse and install all 49 free MIT templates anonymously.
 </details>
 
 ---
@@ -252,7 +252,7 @@ motion3d-mcp ──▶ https://motion3d.dev/api/* (live catalog + same-origin au
 | `search_motion3d_works` | Search live 3D web assets by `query` (EN/ZH), `pillar` (`websites` \| `sections` \| `components` \| `scenes-shaders`), `category` (15 v2 subcategories + legacy auto-mapping), `industry` (8 verticals), `capability` (6 tags), `theme` (`dark` \| `light` \| `editorial-color`), `delivery`, `difficulty`, or `tier` (`all` \| `free` \| `featured` \| `standard`). | Optional (anonymous allowed) |
 | `search_motion3d_skills` | Search live Visual Video Agent Skills (`pillar: "video-skills"`) by `query` (EN/ZH), `skill_group` (`commercial` \| `editorial-craft`), `category` (`launch-film`, `ui-demo`, `brand-ident`, `social-short`, `explainer`, `motion-craft`, `shot-pack`), `difficulty` (`beginner` \| `intermediate` \| `advanced`), `access` (`all` \| `free` \| `pro`), `delivery`, or `aspect_ratio` (`16:9` \| `9:16` \| `1:1`). | Optional (anonymous allowed) |
 | `get_motion3d_asset_detail` | Inspect a single 3D work or Video Skill's full Taxonomy v2 metadata, tech stack, palettes, file list, canonical page & pillar URLs, and entitlement. | Optional |
-| `install_motion3d_asset` | Download and extract the official standalone ZIP (`SKILL.md`, references, `render_video.mjs` & `render_video.py`, or runnable 3D HTML/GLSL/Three.js source) into `target_dir`. | Free for all 48 free MIT assets; `MOTION3D_API_KEY` for Pro |
+| `install_motion3d_asset` | Download and extract the official standalone ZIP (`SKILL.md`, references, `render_video.mjs` & `render_video.py`, or runnable 3D HTML/GLSL/Three.js source) into `target_dir`. | Free for all 49 free MIT assets; `MOTION3D_API_KEY` for Pro |
 
 <details>
 <summary>Taxonomy v2 Filter Values Reference</summary>
@@ -273,7 +273,7 @@ motion3d-mcp ──▶ https://motion3d.dev/api/* (live catalog + same-origin au
 
 | Variable | Default | Description |
 |---|---|---|
-| `MOTION3D_API_KEY` | *(empty)* | Optional `m3d_...` personal API token. Omit to use all 48 free MIT assets anonymously. |
+| `MOTION3D_API_KEY` | *(empty)* | Optional `m3d_...` personal API token. Omit to use all 49 free MIT assets anonymously. |
 | `MOTION3D_BASE_URL` | `https://motion3d.dev` | Custom API origin for local development or staging. Also accepts `MOTION3D_API_URL`. |
 
 ### Local Development & Testing

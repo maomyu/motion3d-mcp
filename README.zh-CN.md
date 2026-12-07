@@ -4,14 +4,14 @@
 
 # Motion3D 官方 MCP Server（`motion3d-mcp`）
 
-**让 Claude Code、Cursor、ChatGPT、Codex、Antigravity 和 DeepSeek（Cherry Studio / Chatbox）直接听懂你的中文需求，免登录一键检索全部 395 套资产、免费安装 48 套 MIT 可商用 3D 网页源码与 1080p 产品视频技能 + 4 套免费 MIT 设计 Skills。**
+**让 Claude Code、Cursor、ChatGPT、Codex、Antigravity 和 DeepSeek（Cherry Studio / Chatbox）直接听懂你的中文需求，免登录一键检索全部 395 套资产、免费安装 49 套 MIT 可商用 3D 网页源码与 1080p 产品视频技能 + 4 套免费 MIT 设计 Skills。**
 
 [![Remote MCP](https://img.shields.io/badge/Remote_MCP-mcp.motion3d.dev-0ea5e9)](https://mcp.motion3d.dev/)
 [![npm version](https://img.shields.io/npm/v/motion3d-mcp?color=7c5cff&label=npm)](https://www.npmjs.com/package/motion3d-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](./LICENSE)
 [![Free MIT Assets](https://img.shields.io/badge/Free_MIT-48_套免_Key_商用-f59e0b)](https://motion3d.dev/zh/free/)
 
-[中文官网](https://motion3d.dev/zh/) · [48 套免费画廊](https://motion3d.dev/zh/free/) · [304 套视频技能](https://motion3d.dev/zh/skills/) · [4 套免费设计 Skills](https://motion3d.dev/zh/assets/agent-skills/) · [3 款免费在线 3D 工具](https://motion3d.dev/zh/tools/) · [MCP 文档](https://motion3d.dev/zh/mcp/)
+[中文官网](https://motion3d.dev/zh/) · [49 套免费画廊](https://motion3d.dev/zh/free/) · [304 套视频技能](https://motion3d.dev/zh/skills/) · [4 套免费设计 Skills](https://motion3d.dev/zh/assets/agent-skills/) · [3 款免费在线 3D 工具](https://motion3d.dev/zh/tools/) · [MCP 文档](https://motion3d.dev/zh/mcp/)
 
 </div>
 
@@ -25,7 +25,7 @@
 | **网页版 ChatGPT（或不想装 Node）** | **远程 HTTP MCP**（`https://mcp.motion3d.dev/mcp`） | **仅检索与返回下载链接**（不能自动写盘） |
 | **DeepSeek Harness (`dsh`) 或无 MCP 工具** | 安装 [motion3d-skills](https://github.com/maomyu/motion3d-skills/blob/main/README.zh-CN.md)（`npx skills add maomyu/motion3d-skills`） | **能** — 自带免 MCP 命令行工具 |
 
-> **下方所有配置都默认零 Key 可用**，直接原样复制粘贴即可浏览全部 395 套资产并免费安装 48 套 MIT 商用模板与 4 套免费 MIT 设计 Skills。
+> **下方所有配置都默认零 Key 可用**，直接原样复制粘贴即可浏览全部 395 套资产并免费安装 49 套 MIT 商用模板与 4 套免费 MIT 设计 Skills。
 
 ### 1. Claude Code（一行命令）
 
@@ -131,7 +131,7 @@ args = ["-y", "motion3d-mcp"]
 | **首屏与区块** (`sections`) | **1 套免费** | **29** | 首屏 16（含免费 `stratum-echo` 及 62K 粒子手掌 / 钴蓝半调飞鸟）/ 滚屏 4 / 产品展台 7 / 页脚 2 | [首屏与区块](https://motion3d.dev/zh/sections/) |
 | **交互组件** (`components`) | **3 套免费** | **15** | 3D 控件 4 / 微交互 3 / 导航 2 / 数据看板 6 | [交互组件](https://motion3d.dev/zh/components/) |
 | **着色器与背景** (`scenes-shaders`) | **5 套免费** | **20** | 3D 场景 7 / WebGL 着色器 8 / 循环背景 5（含免费 React 原生组件 `dither-tide`） | [场景与着色器](https://motion3d.dev/zh/scenes-shaders/) |
-| **视频技能** (`video-skills`) | **39 套免费** *(12.83%)* | **304** | **商业营销 203**（发布片 61 / UI 演示 61 / 品牌片头 38 / 竖屏短视频 43）<br>**内容与镜头 101**（科普解说 46 / 动效艺术 37 / 镜头包 18） | [视频技能](https://motion3d.dev/zh/skills/) |
+| **视频技能** (`video-skills`) | **40 套免费** *(13.16%)* | **304** | **商业营销 203**（发布片 61 / UI 演示 61 / 品牌片头 38 / 竖屏短视频 43）<br>**内容与镜头 101**（科普解说 46 / 动效艺术 37 / 镜头包 18） | [视频技能](https://motion3d.dev/zh/skills/) |
 | **在线工具 & MIT 设计 Skills** (`assets-tools`) | **3 款工具 + 4 套设计 Skills 全免费** | **7** | WebGL 首屏 / 3D 展台 / VFX 序列帧生成器 + `extract-design-md` / `threejs-60fps-craft` / `web-taste-100-audit` / `image-to-3d-hero` | [在线工具](https://motion3d.dev/zh/tools/) · [设计 Skills](https://motion3d.dev/zh/assets/agent-skills/) |
 
 ---
@@ -145,7 +145,7 @@ args = ["-y", "motion3d-mcp"]
 3. **渲染视频提示缺少 FFmpeg 或 WebSocket？**
    在技能目录运行 `node scripts/render_video.mjs --check-env` 查看缺项；确认已安装 **Node.js 22+**、**Chrome/Edge** 与 **FFmpeg**（Mac `brew install ffmpeg` / Windows `winget install Gyan.FFmpeg`）。
 4. **为什么某套模板提示需要 `MOTION3D_API_KEY`？**
-   该模板属于 Pro 库（全部 27 套多区块 3D 整站均为 Pro）。提问时说明“**只要免费 MIT 模板**”即可免 Key 使用全部 48 套免费资产、4 套免费 MIT 设计 Skills 与 3 款在线工具。
+   该模板属于 Pro 库（全部 27 套多区块 3D 整站均为 Pro）。提问时说明“**只要免费 MIT 模板**”即可免 Key 使用全部 49 套免费资产、4 套免费 MIT 设计 Skills 与 3 款在线工具。
 
 ---
 

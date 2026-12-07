@@ -736,9 +736,9 @@ async function runCliCheck() {
   }
 
   const allTotal = stats?.all_total ?? 395;
-  const freeTotal = stats?.free_total ?? 48;
+  const freeTotal = stats?.free_total ?? 49;
   const worksFree = stats?.works_free ?? 9;
-  const skillsFree = stats?.skills_free ?? 39;
+  const skillsFree = stats?.skills_free ?? 40;
   const toolsTotal = stats?.tools_total ?? 3;
   const agentSkillsTotal = stats?.agent_skills_total ?? 4;
 
