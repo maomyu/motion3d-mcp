@@ -735,7 +735,7 @@ async function runCliCheck() {
     reachErr = err?.name === "AbortError" ? "Request timed out (5s)" : err?.message || String(err);
   }
 
-  const allTotal = stats?.all_total ?? 394;
+  const allTotal = stats?.all_total ?? 395;
   const freeTotal = stats?.free_total ?? 48;
   const worksFree = stats?.works_free ?? 9;
   const skillsFree = stats?.skills_free ?? 39;

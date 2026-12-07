@@ -941,7 +941,7 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
         JSON.stringify({
-          all_total: 394,
+          all_total: 395,
           free_total: 48,
           works_free: 9,
           skills_free: 39,
