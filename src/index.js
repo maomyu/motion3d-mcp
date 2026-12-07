@@ -233,10 +233,11 @@ server.tool(
         };
       });
 
+      const websitesCount = allItems.filter((x) => deriveWorkV2Fields(x).pillar === "websites").length;
       const zeroResultHint =
         filtered.length === 0
           ? appliedFilters.pillar === "websites" && appliedFilters.tier === "free"
-            ? "No free multi-section 3D websites exist yet. All 9 permanently free MIT 3D works live under pillar='sections' (stratum-echo), pillar='components' (solaia-louvre, cairn-seal, maren-desk), and pillar='scenes-shaders' (dither-tide, halftone-swell, pelagic-glass, noctis-loom, nocturne-veil). Omit tier='free' to browse all 26 Pro 3D websites, or omit pillar to search all 9 free MIT works."
+            ? `No free multi-section 3D websites exist yet. All 9 permanently free MIT 3D works live under pillar='sections' (stratum-echo), pillar='components' (solaia-louvre, cairn-seal, maren-desk), and pillar='scenes-shaders' (dither-tide, halftone-swell, pelagic-glass, noctis-loom, nocturne-veil). Omit tier='free' to browse all ${websitesCount} Pro 3D websites, or omit pillar to search all 9 free MIT works.`
             : "No works matched all filters. Try removing one filter (e.g. pillar, tier, or theme) or using broader keywords."
           : undefined;
 
@@ -608,7 +609,7 @@ server.tool(
 
 server.prompt(
   "quickstart_demo",
-  "First-time Motion3D 60-second visual tour — lets a new user pick 1 of 3 free MIT visual demos (3D hero, 9:16 video storyboard, or React fluid shader) and immediately see real output with zero API key.",
+  "First-time Motion3D 60-second visual tour — lets a new user pick 1 of 3 flagship free MIT visual demos (3D crystal hero, 3D hardware cutaway film, or 3D voxel galaxy reel) and immediately see real output with zero API key.",
   {
     language: z
       .enum(["zh", "en"])

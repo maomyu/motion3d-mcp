@@ -156,9 +156,15 @@ args = ["-y", "motion3d-mcp"]
 
 ---
 
-## Step 2 — Copy-Paste a Plain-Language Prompt (No Parameters to Memorize)
+## Step 2 — See Your First Visual Result in 60 Seconds
 
-Just talk to your agent in natural English or Chinese:
+- **Slash-Menu Guided Prompts (Zero Typing):** In Claude Code, Cursor, Antigravity, or Cherry Studio, type `/` and pick:
+  - `/motion3d:quickstart_demo` — interactive 3-option visual tour of our top 3 free MIT showcases (`stratum-echo`, `turbine-cutaway-exploded-view`, `voxel-terrain-galaxy-reel`).
+  - `/motion3d:build_3d_hero` — install & customize a free 3D website hero for your product with a 1-line local preview command.
+  - `/motion3d:make_launch_video` — generate a fast 6-frame QA storyboard (`./out/qa.png`) and optional 1080p MP4 launch video.
+- **Terminal Connectivity Check:** Running `npx -y motion3d-mcp --check` (or just `npx -y motion3d-mcp` interactively in a terminal) prints a live connectivity & onboarding summary instead of hanging.
+
+Or simply paste a plain-language prompt (no parameters to memorize):
 
 - **3D Hero Section (Free MIT):**
   > *"Use motion3d to find a free dark 3D hero section for my AI product 'NebulaGrid', install it into `./hero`, customize the title and copy, and tell me how to preview it locally."*

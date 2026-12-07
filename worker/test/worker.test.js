@@ -207,6 +207,37 @@ test("Streamable HTTP MCP lifecycle: initialize, notification 202, tools/list, t
   const resFree = JSON.parse((await resRead.json()).result.contents[0].text);
   assert.equal(resFree.free_works_count, 1);
   assert.equal(resFree.free_skills_count, 1);
+
+  // 7. prompts/list & prompts/get (including beginner quickstart prompts)
+  const promptsListRes = await worker.fetch(
+    new Request("https://mcp.motion3d.dev/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 6, method: "prompts/list" }),
+    })
+  );
+  const promptNames = (await promptsListRes.json()).result.prompts.map((p) => p.name);
+  assert.ok(promptNames.includes("quickstart_demo"));
+  assert.ok(promptNames.includes("build_3d_hero"));
+  assert.ok(promptNames.includes("make_launch_video"));
+  assert.ok(promptNames.includes("find_3d_website_blueprint"));
+
+  const quickPromptRes = await worker.fetch(
+    new Request("https://mcp.motion3d.dev/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 7,
+        method: "prompts/get",
+        params: { name: "quickstart_demo", arguments: { language: "zh" } },
+      }),
+    })
+  );
+  const quickText = (await quickPromptRes.json()).result.messages[0].content.text;
+  assert.ok(quickText.includes("stratum-echo"));
+  assert.ok(quickText.includes("turbine-cutaway-exploded-view"));
+  assert.ok(quickText.includes("voxel-terrain-galaxy-reel"));
 });
 
 test("Bearer token is forwarded per-request ONLY without bleeding to anonymous requests", async () => {

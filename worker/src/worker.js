@@ -32,7 +32,7 @@ import {
 
 export const SERVER_NAME = "motion3d-mcp";
 export const SERVER_TITLE = "Motion3D Remote MCP Server";
-export const SERVER_VERSION = "1.3.0";
+export const SERVER_VERSION = "1.3.1";
 export const DEFAULT_UPSTREAM_ORIGIN = "https://motion3d.dev";
 export const REMOTE_ENDPOINT_URL = "https://mcp.motion3d.dev/mcp";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -355,6 +355,34 @@ export const RESOURCE_DEFINITIONS = [
 
 export const PROMPT_DEFINITIONS = [
   {
+    name: "quickstart_demo",
+    description:
+      "First-time Motion3D 60-second visual tour — lets a new user pick 1 of 3 flagship free MIT visual demos (3D crystal hero, 3D hardware cutaway film, or 3D voxel galaxy reel) with zero API key.",
+    arguments: [
+      {
+        name: "language",
+        description: "Preferred response language: zh (Chinese) or en (English). Auto-matches the user if omitted.",
+        required: false,
+      },
+    ],
+  },
+  {
+    name: "build_3d_hero",
+    description: "Find and prepare a free MIT commercial 3D website hero customized for your product in ~1 minute.",
+    arguments: [
+      { name: "product_name", description: "Your product or brand name (e.g. NebulaGrid / 星穹算力)", required: true },
+      { name: "tagline", description: "Optional short headline or value proposition", required: false },
+    ],
+  },
+  {
+    name: "make_launch_video",
+    description: "Select a free MIT deterministic HTML-to-MP4 launch video skill and outline the fast 6-frame QA storyboard + 1080p MP4 workflow for your product.",
+    arguments: [
+      { name: "product_name", description: "Your product or app name (e.g. LightYear / 光年笔记)", required: true },
+      { name: "aspect_ratio", description: "Video format: 16:9 (widescreen launch) or 9:16 (Reels/TikTok/Shorts). Default: 16:9", required: false },
+    ],
+  },
+  {
     name: "find_3d_website_blueprint",
     description: "Find and compare the best Motion3D Three.js / WebGL2 3D website, section, or shader blueprint for a target industry and visual aesthetic.",
     arguments: [
@@ -364,7 +392,7 @@ export const PROMPT_DEFINITIONS = [
   },
   {
     name: "find_launch_video_skill",
-    description: "Select a deterministic HTML-to-MP4 Video Agent Skill (Playwright seek(t) + FFmpeg) for a product launch, UI demo, or social short.",
+    description: "Select a deterministic HTML-to-MP4 Video Agent Skill (Playwright/CDP seek(t) + FFmpeg) for a product launch, UI demo, or social short.",
     arguments: [
       { name: "product_type", description: "What you are promoting (e.g. developer CLI, SaaS dashboard, hardware device, AI agent)", required: true },
       { name: "aspect_ratio", description: "Target aspect ratio: 16:9, 9:16, or 1:1 (default: 16:9)", required: false },
@@ -454,10 +482,11 @@ async function handleToolCall(client, name, rawArgs = {}) {
         };
       });
 
+      const websitesCount = allItems.filter((x) => deriveWorkV2Fields(x).pillar === "websites").length;
       const zeroResultHint =
         filtered.length === 0
           ? appliedFilters.pillar === "websites" && appliedFilters.tier === "free"
-            ? "No free multi-section 3D websites exist yet. All 9 permanently free MIT 3D works live under pillar='sections' (stratum-echo), pillar='components' (solaia-louvre, cairn-seal, maren-desk), and pillar='scenes-shaders' (dither-tide, halftone-swell, pelagic-glass, noctis-loom, nocturne-veil). Omit tier='free' to browse all 26 Pro 3D websites, or omit pillar to search all 9 free MIT works."
+            ? `No free multi-section 3D websites exist yet. All 9 permanently free MIT 3D works live under pillar='sections' (stratum-echo), pillar='components' (solaia-louvre, cairn-seal, maren-desk), and pillar='scenes-shaders' (dither-tide, halftone-swell, pelagic-glass, noctis-loom, nocturne-veil). Omit tier='free' to browse all ${websitesCount} Pro 3D websites, or omit pillar to search all 9 free MIT works.`
             : "No works matched all filters. Try removing one filter or using broader keywords."
           : undefined;
 
@@ -706,6 +735,80 @@ async function handleResourceRead(client, uri) {
 }
 
 function handlePromptGet(name, args = {}) {
+  if (name === "quickstart_demo") {
+    const lang = String(args?.language || "").toLowerCase();
+    const langHint =
+      lang === "zh"
+        ? "Reply in friendly, jargon-free Simplified Chinese."
+        : lang === "en"
+          ? "Reply in friendly, jargon-free English."
+          : "Match the user's language (default to Simplified Chinese if the user writes in Chinese, otherwise English) and avoid technical jargon.";
+    return {
+      description: "First-time Motion3D 60-second visual tour across our 3 flagship free MIT demos.",
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              `I just connected Motion3D Remote MCP and want to experience a real visual result within 60 seconds (free MIT only, zero API key). ${langHint}`,
+              "",
+              "Please guide me step by step:",
+              "1. Do NOT dump a long technical catalog. Offer our 3 most visually jaw-dropping free MIT experiences I can pick by replying 1, 2, or 3:",
+              "   - Option 1 (3D Website Hero): Abyssal 60fps Three.js 3D crystal hero with live point-cloud sphere (`stratum-echo`).",
+              "   - Option 2 (3D Hardware Cutaway Film): Aerospace-grade 16:9 3D exploded engine cutaway video skill (`turbine-cutaway-exploded-view`).",
+              "   - Option 3 (3D Voxel Galaxy Film): Cinema-grade procedural 3D voxel terrain wave & particle galaxy reel (`voxel-terrain-galaxy-reel`).",
+              "2. Tell me I can also reply with my own product name (e.g. 'NebulaGrid' or '星穹算力').",
+              "3. As soon as I pick an option, call `get_motion3d_asset_detail` and `get_motion3d_install_package` to return the live preview link, signed free ZIP link, and 1-line install command (`npx shadcn@latest add` or local `npx -y motion3d-mcp` / `npx skills add maomyu/motion3d-skills`).",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "build_3d_hero") {
+    const productName = String(args?.product_name || "NebulaGrid").trim() || "NebulaGrid";
+    const tagline = args?.tagline ? ` with tagline "${String(args.tagline).trim()}"` : "";
+    return {
+      description: `Find and prepare a free MIT commercial 3D website hero for ${productName}.`,
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              `Help me build a free commercial MIT 3D website hero for "${productName}"${tagline} using Motion3D MCP:`,
+              `1. Call \`search_motion3d_works(pillar="sections", tier="free")\` (default to \`stratum-echo\` if dark tech fits, or mention free WebGL shaders like \`dither-tide\`).`,
+              `2. Call \`get_motion3d_install_package\` to fetch the signed free MIT ZIP download link and \`npx shadcn@latest add\` command.`,
+              `3. Provide the customized headline, subcopy, CTA copy, and exact local preview command (\`npx serve ./hero\`, reminding me NOT to double-click \`index.html\`).`,
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "make_launch_video") {
+    const productName = String(args?.product_name || "LightYear").trim() || "LightYear";
+    const ratio = String(args?.aspect_ratio || "16:9") === "9:16" ? "9:16" : "16:9";
+    const suggestedSlug = ratio === "9:16" ? "vertical-velocity-sting" : "code-diff-devtool-launch";
+    return {
+      description: `Select and plan a free MIT ${ratio} HTML-to-MP4 launch video for ${productName}.`,
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              `Plan a free MIT ${ratio} product launch video for "${productName}" using Motion3D MCP:`,
+              `1. Call \`search_motion3d_skills(aspect_ratio="${ratio}", access="free")\` (e.g. \`${suggestedSlug}\`).`,
+              `2. Call \`get_motion3d_asset_detail\` and \`get_motion3d_install_package\` for the #1 pick.`,
+              `3. Draft a clean \`brand.json\` override for "${productName}" and give the 1-line zero-Python \`node scripts/render_video.mjs --check-env\` + fast 6-frame \`--qa-sheet ./out/qa.png\` + 1080p MP4 render commands (noting local MP4 exports are silent visual masters by default).`,
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
   if (name === "find_3d_website_blueprint") {
     const industry = String(args?.industry || "ai-tech");
     const style = args?.style ? ` with a "${args.style}" aesthetic` : "";
@@ -985,12 +1088,13 @@ function buildLandingHtml() {
   </div>
 
   <div class="card">
-    <h2>Available MCP Tools (Live Catalog)</h2>
+    <h2>Available MCP Tools &amp; Guided Prompts (Live Catalog · 395 Assets)</h2>
     <ul>
-      <li><strong>search_motion3d_works</strong> — Search 86+ live 3D websites, hero/scroll sections, 3D UI components &amp; WebGL2/GLSL shaders by pillar, category, industry, capability, theme, or free MIT tier.</li>
-      <li><strong>search_motion3d_skills</strong> — Search deterministic HTML-to-MP4 Visual Video Agent Skills (<code>seek(t)</code> + Playwright + FFmpeg local 1080p MP4 export) by category, aspect ratio, or free tier.</li>
+      <li><strong>search_motion3d_works</strong> — Search 91+ live 3D websites, hero/scroll sections, 3D UI components &amp; WebGL2/GLSL shaders by pillar, category, industry, capability, theme, or free MIT tier.</li>
+      <li><strong>search_motion3d_skills</strong> — Search 304+ deterministic HTML-to-MP4 Visual Video Agent Skills (<code>seek(t)</code> + zero-Python Node 22+ CDP / Playwright + FFmpeg local 1080p MP4 export; 40 Free MIT) by category, aspect ratio, or free tier.</li>
       <li><strong>get_motion3d_asset_detail</strong> — Inspect full Taxonomy v2 metadata, tech stack, palettes, file lists, and canonical live preview URLs.</li>
-      <li><strong>get_motion3d_install_package</strong> — Get signed 120s ZIP download URLs (free MIT works anonymously; Pro via optional <code>Authorization: Bearer m3d_...</code>), plus <code>npx shadcn</code> and <code>npx skills add</code> commands.</li>
+      <li><strong>get_motion3d_install_package</strong> — Get signed 120s ZIP download URLs (all 49 free MIT commercial assets + 4 MIT design skills + 3 browser tools work anonymously; Pro via optional <code>Authorization: Bearer m3d_...</code>), plus <code>npx shadcn</code> and <code>npx skills add</code> commands.</li>
+      <li><strong>Guided Prompts</strong> — <code>quickstart_demo</code> (60-second visual tour), <code>build_3d_hero</code>, <code>make_launch_video</code>, <code>find_3d_website_blueprint</code>, and <code>find_launch_video_skill</code>.</li>
     </ul>
   </div>
 

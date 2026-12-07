@@ -9,7 +9,7 @@
 [![Remote MCP](https://img.shields.io/badge/Remote_MCP-mcp.motion3d.dev-0ea5e9)](https://mcp.motion3d.dev/)
 [![npm version](https://img.shields.io/npm/v/motion3d-mcp?color=7c5cff&label=npm)](https://www.npmjs.com/package/motion3d-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](./LICENSE)
-[![Free MIT Assets](https://img.shields.io/badge/Free_MIT-48_套免_Key_商用-f59e0b)](https://motion3d.dev/zh/free/)
+[![Free MIT Assets](https://img.shields.io/badge/Free_MIT-49_套免_Key_商用-f59e0b)](https://motion3d.dev/zh/free/)
 
 [中文官网](https://motion3d.dev/zh/) · [49 套免费画廊](https://motion3d.dev/zh/free/) · [304 套视频技能](https://motion3d.dev/zh/skills/) · [4 套免费设计 Skills](https://motion3d.dev/zh/assets/agent-skills/) · [3 款免费在线 3D 工具](https://motion3d.dev/zh/tools/) · [MCP 文档](https://motion3d.dev/zh/mcp/)
 
@@ -101,9 +101,15 @@ args = ["-y", "motion3d-mcp"]
 
 ---
 
-## 第二步：装完直接复制发给 AI 的中文提示词
+## 第二步：60 秒看到第一个效果（内置快捷引导 / 抄作业提示词）
 
-不需要记任何筛选参数或英文代号，直接把产品名换成你自己的：
+- **内置 3 个新手斜杠菜单（装完直接点）：** 在 Claude Code / Cursor / Antigravity / Cherry Studio 对话框输入 `/` 即可看到：
+  - `/motion3d:quickstart_demo` — 60 秒交互式初体验，从全库最出片的 3 套永久免费王牌（`stratum-echo`、`turbine-cutaway-exploded-view`、`voxel-terrain-galaxy-reel`）里 3 选 1 立刻出图/出效果。
+  - `/motion3d:build_3d_hero` — 填一个产品名，1 分钟装好免费 3D 官网首屏并给出本地预览命令。
+  - `/motion3d:make_launch_video` — 填产品名与比例（`16:9` / `9:16`），先出 6 格预览图再按需导出 1080p MP4。
+- **终端防卡死一键自检：** 在终端直接运行 `npx -y motion3d-mcp --check`（或直接敲 `npx -y motion3d-mcp`），会立刻打印连通状态、最新目录数与接入指引，不再白屏卡死。
+
+也可以直接复制下面的人话中文提示词发给 AI（把产品名换成你自己的）：
 
 - **做 3D 官网首屏：**
   > 「帮我用 motion3d 给我的产品【星穹算力】选一套免费可商用的暗黑 3D 官网首屏，安装到 `./hero`，把标题和文案改成中文并验证本地无报错。」
