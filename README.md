@@ -11,9 +11,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](./LICENSE)
 [![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-active-0ea5e9)](https://registry.modelcontextprotocol.io/v0/servers?search=motion3d)
 [![Free MIT Assets](https://img.shields.io/badge/Free%20MIT%20Assets-49%20(Zero%20Key)-f59e0b)](https://motion3d.dev/free/)
-[![Glama Grade](https://img.shields.io/badge/Glama-Listed-6366f1)](https://glama.ai/mcp/servers/maomyu/motion3d-mcp)
+[![maomyu/motion3d-mcp MCP server](https://glama.ai/mcp/servers/maomyu/motion3d-mcp/badges/score.svg)](https://glama.ai/mcp/servers/maomyu/motion3d-mcp)
 
-[简体中文新手指南](README.zh-CN.md) · [Remote MCP](https://mcp.motion3d.dev/) · [Website](https://motion3d.dev) · [49 Free MIT Gallery](https://motion3d.dev/free/) · [304 Video Skills](https://motion3d.dev/skills/) · [4 MIT Design Skills](https://motion3d.dev/assets/agent-skills/) · [3 Free Browser 3D Tools](https://motion3d.dev/tools/) · [MCP Docs](https://motion3d.dev/mcp/)
+[简体中文新手指南](README.zh-CN.md) · [Remote MCP](https://mcp.motion3d.dev/) · [Website](https://motion3d.dev) · [49 Free MIT Gallery](https://motion3d.dev/free/) · [3D E-Commerce Hub](https://motion3d.dev/ecommerce/) · [2026 Benchmark](https://motion3d.dev/benchmarks/3d-ecommerce-performance-2026/) · [304 Video Skills](https://motion3d.dev/skills/) · [4 MIT Design Skills](https://motion3d.dev/assets/agent-skills/) · [7 Free Browser 3D Tools](https://motion3d.dev/tools/) · [MCP Docs](https://motion3d.dev/mcp/)
 
 </div>
 
@@ -184,18 +184,18 @@ Or simply paste a plain-language prompt (no parameters to memorize):
 - **Local 1080p MP4 video export (zero Python required):** **Chrome/Edge + Node.js 22+ + FFmpeg** (`brew install ffmpeg` on macOS, `winget install Gyan.FFmpeg` on Windows PowerShell).
 - Every Video Skill ships with both **`scripts/render_video.mjs`** (zero-Python Node 22+ Chrome CDP) and **`scripts/render_video.py`** (Python Playwright fallback). Local exports are **silent visual masters by default** (ideal for adding platform music in Reels/TikTok/CapCut without copyright issues).
 
-### Transparent Catalog Breakdown (`5+1` Pillars — 395 Live Assets + 3 Free Browser Tools + 4 MIT Design Skills)
+### Transparent Catalog Breakdown (`5+1` Pillars — 395 Live Assets + 7 Free Browser Tools + 4 MIT Design Skills)
 
 | Pillar | Free (MIT · Zero Key) | Full Live Catalog | Subcategories / Groups | Canonical Hub |
 |---|---:|---:|---|---|
-| **`websites`** (3D Websites) | **0** *(Pro only)* | **27** | `full-website` (7), `ecommerce-store` (11), `portfolio-studio` (3), `scroll-film` (6) — *tip: combine free hero + shaders for `$0` builds* | [motion3d.dev/templates/](https://motion3d.dev/templates/) |
+| **`websites`** (3D Websites) | **0** *(Pro only)* | **27** | `full-website` (7), `ecommerce-store` (11), `portfolio-studio` (3), `scroll-film` (6) — *tip: combine free hero + shaders for `$0` builds* | [motion3d.dev/templates/](https://motion3d.dev/templates/) · [E-Commerce Hub](https://motion3d.dev/ecommerce/) |
 | **`sections`** (Sections) | **1** | **29** | `hero-section` (16), `scroll-section` (4), `product-stage` (7), `interactive-footer` (2) | [motion3d.dev/sections/](https://motion3d.dev/sections/) |
 | **`components`** (Components) | **3** | **15** | `3d-ui` (4), `micro-interaction` (3), `navigation-layout` (2), `data-hud` (6) | [motion3d.dev/components/](https://motion3d.dev/components/) |
 | **`scenes-shaders`** (Scenes & Shaders) | **5** | **20** | `3d-scene` (7), `webgl-shader` (8), `ambient-background` (5) | [motion3d.dev/scenes-shaders/](https://motion3d.dev/scenes-shaders/) |
 | **`video-skills`** (Video Skills) | **40** *(13.16%)* | **304** | `commercial` (203: `launch-film` 61, `ui-demo` 61, `brand-ident` 38, `social-short` 43) · `editorial-craft` (101: `explainer` 46, `motion-craft` 37, `shot-pack` 18) | [motion3d.dev/skills/](https://motion3d.dev/skills/) |
-| **`assets-tools`** (Browser Tools & MIT Design Skills) | **3 Tools + 4 Skills** *(100% Free)* | **7** | [WebGL Hero Generator](https://motion3d.dev/tools/webgl-hero-generator/) · [3D Showcase Mockup](https://motion3d.dev/tools/3d-showcase-mockup/) · [VFX Flipbook Generator](https://motion3d.dev/tools/vfx-flipbook-generator/) + 4 MIT Design & 3D Craft Skills (`extract-design-md`, `threejs-60fps-craft`, `web-taste-100-audit`, `image-to-3d-hero`) | [motion3d.dev/tools/](https://motion3d.dev/tools/) · [Agent Skills](https://motion3d.dev/assets/agent-skills/) |
+| **`assets-tools`** (Browser Tools & MIT Design Skills) | **7 Tools + 4 Skills** *(100% Free)* | **11** | [GLB Viewer & Compressor](https://motion3d.dev/tools/glb-viewer-and-compressor/) · [3D Configurator Builder](https://motion3d.dev/tools/3d-product-configurator-builder/) · [Shopify & Next.js 3D Embed Generator](https://motion3d.dev/tools/shopify-3d-embed-generator/) · [3-Year TCO Calculator](https://motion3d.dev/tools/3d-ecommerce-tco-calculator/) · [WebGL Hero Generator](https://motion3d.dev/tools/webgl-hero-generator/) · [3D Showcase Mockup](https://motion3d.dev/tools/3d-showcase-mockup/) · [VFX Flipbook Generator](https://motion3d.dev/tools/vfx-flipbook-generator/) + 4 MIT Design Skills | [motion3d.dev/tools/](https://motion3d.dev/tools/) · [Agent Skills](https://motion3d.dev/assets/agent-skills/) |
 
-**Totals:** **49 permanently free MIT assets** (`9` 3D works + `40` Video Skills) + **4 free MIT design skills** + **3 free browser 3D tools** out of **395 live assets** queried dynamically from `https://motion3d.dev/api/*` (zero hardcoded lists).
+**Totals:** **49 permanently free MIT assets** (`9` 3D works + `40` Video Skills) + **4 free MIT design skills** + **7 free browser 3D tools** out of **395 live assets** queried dynamically from `https://motion3d.dev/api/*` (zero hardcoded lists). Also available via the official **`@motion3d`** Shadcn Registry (`npx shadcn@latest add @motion3d/<slug>`).
 
 ---
 
@@ -251,14 +251,15 @@ motion3d-mcp ──▶ https://motion3d.dev/api/* (live catalog + same-origin au
 ./your-project/ or .agents/skills/<slug>/  (ready-to-run Three.js / GLSL / MP4 Skill)
 ```
 
-### Available MCP Tools (4)
+### Available MCP Tools (4 Local Stdio · 4 Remote HTTP)
 
-| Tool | Purpose & Taxonomy v2 Parameters | Auth Required |
-|---|---|---|
-| `search_motion3d_works` | Search live 3D web assets by `query` (EN/ZH), `pillar` (`websites` \| `sections` \| `components` \| `scenes-shaders`), `category` (15 v2 subcategories + legacy auto-mapping), `industry` (8 verticals), `capability` (6 tags), `theme` (`dark` \| `light` \| `editorial-color`), `delivery`, `difficulty`, or `tier` (`all` \| `free` \| `featured` \| `standard`). | Optional (anonymous allowed) |
-| `search_motion3d_skills` | Search live Visual Video Agent Skills (`pillar: "video-skills"`) by `query` (EN/ZH), `skill_group` (`commercial` \| `editorial-craft`), `category` (`launch-film`, `ui-demo`, `brand-ident`, `social-short`, `explainer`, `motion-craft`, `shot-pack`), `difficulty` (`beginner` \| `intermediate` \| `advanced`), `access` (`all` \| `free` \| `pro`), `delivery`, or `aspect_ratio` (`16:9` \| `9:16` \| `1:1`). | Optional (anonymous allowed) |
-| `get_motion3d_asset_detail` | Inspect a single 3D work or Video Skill's full Taxonomy v2 metadata, tech stack, palettes, file list, canonical page & pillar URLs, and entitlement. | Optional |
-| `install_motion3d_asset` | Download and extract the official standalone ZIP (`SKILL.md`, references, `render_video.mjs` & `render_video.py`, or runnable 3D HTML/GLSL/Three.js source) into `target_dir`. | Free for all 49 free MIT assets; `MOTION3D_API_KEY` for Pro |
+| Tool | Transport | Purpose & Taxonomy v2 Parameters | Auth Required |
+|---|---|---|---|
+| `search_motion3d_works` | Stdio + HTTP | Search live 3D web assets by `query` (EN/ZH), `pillar` (`websites` \| `sections` \| `components` \| `scenes-shaders`), `category` (15 v2 subcategories + legacy auto-mapping), `industry` (8 verticals), `capability` (6 tags), `theme` (`dark` \| `light` \| `editorial-color`), `delivery`, `difficulty`, or `tier` (`all` \| `free` \| `featured` \| `standard`). | Optional (anonymous allowed) |
+| `search_motion3d_skills` | Stdio + HTTP | Search live Visual Video Agent Skills (`pillar: "video-skills"`) by `query` (EN/ZH), `skill_group` (`commercial` \| `editorial-craft`), `category` (`launch-film`, `ui-demo`, `brand-ident`, `social-short`, `explainer`, `motion-craft`, `shot-pack`), `difficulty` (`beginner` \| `intermediate` \| `advanced`), `access` (`all` \| `free` \| `pro`), `delivery`, or `aspect_ratio` (`16:9` \| `9:16` \| `1:1`). | Optional (anonymous allowed) |
+| `get_motion3d_asset_detail` | Stdio + HTTP | Inspect a single 3D work or Video Skill's full Taxonomy v2 metadata, tech stack, palettes, file list, canonical page & pillar URLs, and entitlement. | Optional |
+| `install_motion3d_asset` | Local Stdio | Download and extract the official standalone ZIP (`SKILL.md`, references, `render_video.mjs` & `render_video.py`, or runnable 3D HTML/GLSL/Three.js source) straight into `target_dir`. | Free for all 49 free MIT assets; `MOTION3D_API_KEY` for Pro |
+| `get_motion3d_install_package` | Remote HTTP (`mcp.motion3d.dev/mcp`) | Remote-safe equivalent of `install_motion3d_asset`: returns signed 120s ZIP download URLs, `npx shadcn@latest add @motion3d/<slug>` & `npx skills add` install commands, and file manifest without writing local disk. | Free for all 49 free MIT assets; `Authorization: Bearer m3d_...` for Pro |
 
 <details>
 <summary>Taxonomy v2 Filter Values Reference</summary>
@@ -308,5 +309,6 @@ MOTION3D_BASE_URL=http://127.0.0.1:8091 node ./src/index.js
 - **Agent Skills Pack (`npx skills add`)**: [maomyu/motion3d-skills](https://github.com/maomyu/motion3d-skills)
 - **Curated 3D & AI Web Showcase**: [maomyu/awesome-3d-ai-websites](https://github.com/maomyu/awesome-3d-ai-websites)
 - **Official Website (EN / 中文)**: [motion3d.dev](https://motion3d.dev) · [motion3d.dev/zh/](https://motion3d.dev/zh/)
-- **Open Shadcn Component Registry (Free 3D Blocks)**: [motion3d.dev/r/registry.json](https://motion3d.dev/r/registry.json)
+- **Official Shadcn Component Registry (`@motion3d`, Free 3D Blocks)**: `npx shadcn@latest add @motion3d/<slug>` ([ui.shadcn.com/r/registries.json](https://ui.shadcn.com/r/registries.json) · [motion3d.dev/r/registry.json](https://motion3d.dev/r/registry.json))
+- **3D E-Commerce Hub & 2026 Performance Benchmark**: [motion3d.dev/ecommerce/](https://motion3d.dev/ecommerce/) · [motion3d.dev/benchmarks/3d-ecommerce-performance-2026/](https://motion3d.dev/benchmarks/3d-ecommerce-performance-2026/)
 - **License**: [MIT](./LICENSE)

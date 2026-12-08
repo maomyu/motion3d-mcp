@@ -11,7 +11,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](./LICENSE)
 [![Free MIT Assets](https://img.shields.io/badge/Free_MIT-49_套免_Key_商用-f59e0b)](https://motion3d.dev/zh/free/)
 
-[中文官网](https://motion3d.dev/zh/) · [49 套免费画廊](https://motion3d.dev/zh/free/) · [304 套视频技能](https://motion3d.dev/zh/skills/) · [4 套免费设计 Skills](https://motion3d.dev/zh/assets/agent-skills/) · [3 款免费在线 3D 工具](https://motion3d.dev/zh/tools/) · [MCP 文档](https://motion3d.dev/zh/mcp/)
+[中文官网](https://motion3d.dev/zh/) · [49 套免费画廊](https://motion3d.dev/zh/free/) · [3D 电商方案库](https://motion3d.dev/zh/ecommerce/) · [2026 性能基准](https://motion3d.dev/zh/benchmarks/3d-ecommerce-performance-2026/) · [304 套视频技能](https://motion3d.dev/zh/skills/) · [4 套免费设计 Skills](https://motion3d.dev/zh/assets/agent-skills/) · [7 款免费在线 3D 工具](https://motion3d.dev/zh/tools/) · [MCP 文档](https://motion3d.dev/zh/mcp/)
 
 </div>
 
@@ -138,7 +138,7 @@ args = ["-y", "motion3d-mcp"]
 | **交互组件** (`components`) | **3 套免费** | **15** | 3D 控件 4 / 微交互 3 / 导航 2 / 数据看板 6 | [交互组件](https://motion3d.dev/zh/components/) |
 | **着色器与背景** (`scenes-shaders`) | **5 套免费** | **20** | 3D 场景 7 / WebGL 着色器 8 / 循环背景 5（含免费 React 原生组件 `dither-tide`） | [场景与着色器](https://motion3d.dev/zh/scenes-shaders/) |
 | **视频技能** (`video-skills`) | **40 套免费** *(13.16%)* | **304** | **商业营销 203**（发布片 61 / UI 演示 61 / 品牌片头 38 / 竖屏短视频 43）<br>**内容与镜头 101**（科普解说 46 / 动效艺术 37 / 镜头包 18） | [视频技能](https://motion3d.dev/zh/skills/) |
-| **在线工具 & MIT 设计 Skills** (`assets-tools`) | **3 款工具 + 4 套设计 Skills 全免费** | **7** | WebGL 首屏 / 3D 展台 / VFX 序列帧生成器 + `extract-design-md` / `threejs-60fps-craft` / `web-taste-100-audit` / `image-to-3d-hero` | [在线工具](https://motion3d.dev/zh/tools/) · [设计 Skills](https://motion3d.dev/zh/assets/agent-skills/) |
+| **在线工具 & MIT 设计 Skills** (`assets-tools`) | **7 款工具 + 4 套设计 Skills 全免费** | **11** | GLB 质检压缩 / 3D 商品定制器 / Shopify & Next.js 嵌入 / 3 年 TCO 计算器 + WebGL 首屏 / 3D 展台 / VFX 序列帧 + 4 套 MIT 设计 Skills | [在线工具](https://motion3d.dev/zh/tools/) · [设计 Skills](https://motion3d.dev/zh/assets/agent-skills/) |
 
 ---
 
@@ -151,7 +151,7 @@ args = ["-y", "motion3d-mcp"]
 3. **渲染视频提示缺少 FFmpeg 或 WebSocket？**
    在技能目录运行 `node scripts/render_video.mjs --check-env` 查看缺项；确认已安装 **Node.js 22+**、**Chrome/Edge** 与 **FFmpeg**（Mac `brew install ffmpeg` / Windows `winget install Gyan.FFmpeg`）。
 4. **为什么某套模板提示需要 `MOTION3D_API_KEY`？**
-   该模板属于 Pro 库（全部 27 套多区块 3D 整站均为 Pro）。提问时说明“**只要免费 MIT 模板**”即可免 Key 使用全部 49 套免费资产、4 套免费 MIT 设计 Skills 与 3 款在线工具。
+   该模板属于 Pro 库（全部 27 套多区块 3D 整站均为 Pro）。提问时说明“**只要免费 MIT 模板**”即可免 Key 使用全部 49 套免费资产、4 套免费 MIT 设计 Skills 与 7 款在线工具。
 
 ---
 
