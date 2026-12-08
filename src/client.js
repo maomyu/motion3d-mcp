@@ -42,6 +42,10 @@ export class Motion3DClient {
     this._cache = new Map();
   }
 
+  get hasApiKey() {
+    return Boolean(this.apiKey);
+  }
+
   async _cachedJson(routePath, { fresh = false } = {}) {
     const now = Date.now();
     if (!fresh && this.cacheTtlMs > 0 && this._cache.has(routePath)) {
@@ -194,6 +198,14 @@ export class Motion3DClient {
 
   async getSkillDetail(slug) {
     return this.requestJson(`/api/skills/${encodeURIComponent(slug)}`);
+  }
+
+  async getShadcnRegistry(opts = {}) {
+    return this._cachedJson("/r/registry.json", opts);
+  }
+
+  async getShadcnBlock(name) {
+    return this.requestJson(`/r/${encodeURIComponent(name)}.json`);
   }
 
   async prepareInstall(type, slug) {

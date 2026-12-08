@@ -1,0 +1,480 @@
+/**
+ * Shared zero-key Motion3D v3.0 browser tools catalog & live @motion3d Shadcn/TSL
+ * registry helpers — runtime-agnostic (zero Node-only APIs) so BOTH Local Stdio
+ * (src/index.js) and Cloudflare Worker (worker/src/worker.js) share one SSOT.
+ */
+
+export const TOOL_SUITES = ["all", "ecommerce", "webgpu-vfx"];
+export const SHADCN_BLOCK_FILTERS = ["all", "tsl", "works"];
+
+const UTF8_ENCODER = new TextEncoder();
+
+export const MOTION3D_TOOLS = [
+  {
+    slug: "neural-cloth-hero-lab",
+    name_en: "Neural Cloth & Soft-Body Hero Lab",
+    name_zh: "神经布料与软体首屏实验室（NeDO / XPBD）",
+    suite: "webgpu-vfx",
+    renderer: "webgpu-tsl",
+    fallback: "webgl2-xpbd",
+    description_en:
+      "26KB NeDO WebGPU Neural Cloth & Soft-Body Hero Lab with automatic WebGL2 XPBD fallback — sculpt tactile fabric waves, wind fields, and cursor impulses locally in your browser and export standalone 60fps HTML or React TSX hero code.",
+    description_zh:
+      "26KB NeDO WebGPU 神经布料与软体物理首屏实验室（自动降级 WebGL2 XPBD），支持实时风场与鼠标冲击波，一键导出 60fps 独立 HTML 或 React TSX 首屏源码。",
+    capabilities: ["webgpu-tsl", "soft-body-cloth", "cursor-physics", "live-controller"],
+    formats: ["HTML", "React TSX", "WebGPU TSL", "WebGL2 XPBD", "PNG", "WebM"],
+    path: "/tools/neural-cloth-hero-lab/",
+  },
+  {
+    slug: "3dgs-portal-hero-builder",
+    name_en: "3DGS Bubble Portal Hero Builder",
+    name_zh: "3DGS 气泡传送门首屏构建器",
+    suite: "webgpu-vfx",
+    renderer: "webgpu-tsl",
+    fallback: "webgl2",
+    description_en:
+      "Client-side 3D Gaussian Splatting (3DGS) Bubble Portal & Splat-Meets-Mesh Hero Builder — load local .splat / .spz / .ply scenes with zero server upload, blend refractive portal shells with Three.js meshes, and export drop-in hero code.",
+    description_zh:
+      "100% 浏览器本地运行的 3D 高斯泼溅（3DGS）气泡传送门与 Splat-Meets-Mesh 首屏构建器，支持加载本地 .splat / .spz / .ply 资产并导出可嵌入首屏源码。",
+    capabilities: ["gaussian-splatting", "webgpu-tsl", "3d-object", "cursor-physics", "live-controller"],
+    formats: ["SPLAT", "SPZ", "PLY", "GLB", "HTML", "React TSX"],
+    path: "/tools/3dgs-portal-hero-builder/",
+  },
+  {
+    slug: "glb-viewer-and-compressor",
+    name_en: "AI 3D to 1MB WebGPU Studio & GLB Compressor",
+    name_zh: "AI 3D 转 1MB WebGPU 工作室与 GLB 压缩器",
+    suite: "ecommerce",
+    renderer: "webgpu-tsl",
+    fallback: "webgl2",
+    description_en:
+      "Turn heavy AI-generated 3D meshes (Tripo / Meshy / Hunyuan / Rodin) into sub-1MB 60fps web assets locally in your browser — inspect PBR channels, audit A–D mobile grade, downscale textures to WebP/JPEG, preview in WebGPU/WebGL2, and download clean GLB 2.0 files.",
+    description_zh:
+      "浏览器本地将 AI 生成的高面数 3D 模型压缩至 1MB 级 60fps 网页可用 GLB：支持 PBR 材质检视、A–D 移动端性能评分、WebP/JPEG 贴图降采样与 WebGPU/WebGL2 影棚预览。",
+    capabilities: ["webgpu-tsl", "3d-object", "live-controller"],
+    formats: ["GLB 2.0", "WebP", "JPEG", "Mobile 60fps Audit", "JSON Report"],
+    path: "/tools/glb-viewer-and-compressor/",
+  },
+  {
+    slug: "3d-product-configurator-builder",
+    name_en: "3D Product Configurator Builder",
+    name_zh: "3D 商品材质配置器构建工具",
+    suite: "ecommerce",
+    renderer: "webgl2",
+    fallback: "webgl2",
+    description_en:
+      "Build 60fps Three.js 3D product configurators locally: swap PBR finishes, color swatches, SKU prices, and GLB meshes, then export standalone HTML, React, or Shopify Liquid with 0% transaction fees.",
+    description_zh:
+      "本地可视化搭建 60fps Three.js 3D 商品配置器：自定义 PBR 材质、色卡、SKU 价格与 GLB 模型，零抽佣导出独立 HTML、React 或 Shopify Liquid 代码。",
+    capabilities: ["3d-object", "configurator-cart", "live-controller"],
+    formats: ["GLB", "HTML", "React", "Shopify Liquid"],
+    path: "/tools/3d-product-configurator-builder/",
+  },
+  {
+    slug: "shopify-3d-embed-generator",
+    name_en: "Shopify 3D Embed Generator",
+    name_zh: "Shopify / Next.js 3D 嵌入代码生成器",
+    suite: "ecommerce",
+    renderer: "webgl2",
+    fallback: "poster-first",
+    description_en:
+      "Generate LCP-safe 3D product embed code for Shopify Liquid, Next.js App Router, and Webflow with poster-first loading, DPR <= 2 cap, and iOS Quick Look AR (USDZ) support.",
+    description_zh:
+      "生成不影响 LCP 的 Shopify Liquid / Next.js App Router / Webflow 3D 商品嵌入代码，自带海报首帧预加载、DPR 封顶与 iOS Quick Look AR 支持。",
+    capabilities: ["3d-object", "configurator-cart"],
+    formats: ["Shopify Liquid", "Next.js TSX", "Webflow HTML", "GLB", "USDZ AR"],
+    path: "/tools/shopify-3d-embed-generator/",
+  },
+  {
+    slug: "3d-ecommerce-tco-calculator",
+    name_en: "3D E-Commerce TCO Calculator",
+    name_zh: "3D 电商三年 TCO 与 ROI 计算器",
+    suite: "ecommerce",
+    renderer: "dom",
+    fallback: "none",
+    description_en:
+      "Compare 1-year and 3-year 3D configurator total cost of ownership across Threekit, Zakeke (1.5%–1.9% GMV fee), custom agencies, and 0%-fee self-hosted Three.js source ownership.",
+    description_zh:
+      "对比 Threekit、Zakeke（按 GMV 抽成 1.5%–1.9%）、定制外包与零抽佣自托管 Three.js 源码方案的 1 年及 3 年总拥有成本与 ROI。",
+    capabilities: ["configurator-cart"],
+    formats: ["Interactive ROI Model", "CSV / Markdown Summary"],
+    path: "/tools/3d-ecommerce-tco-calculator/",
+  },
+  {
+    slug: "webgl-hero-generator",
+    name_en: "WebGL & GLSL Hero Background Generator",
+    name_zh: "WebGL / GLSL 首屏背景生成器",
+    suite: "webgpu-vfx",
+    renderer: "webgl2",
+    fallback: "webgl2",
+    description_en:
+      "Zero-login browser-local WebGL2/GLSL shader generator with 6 original styles (Fluid Gradient, Dot Matrix Ripple, Glass Refraction, Dark Aurora, Particle Nebula, Noise Silk). Copy single-file 60fps HTML or export 1080p PNG & WebM loops.",
+    description_zh:
+      "免登录浏览器本地 WebGL2 / GLSL 首屏着色器生成器，内置 6 套原创风格（流体渐变、点阵涟漪、玻璃折射、暗夜极光、粒子星云、噪波丝绸），支持导出单文件 60fps HTML、1080p PNG 与 WebM 循环视频。",
+    capabilities: ["cursor-physics", "live-controller"],
+    formats: ["HTML", "GLSL", "1080p PNG", "WebM"],
+    path: "/tools/webgl-hero-generator/",
+  },
+  {
+    slug: "3d-showcase-mockup",
+    name_en: "3D Showcase Mockup Generator",
+    name_zh: "3D 景深作品展台样机生成器",
+    suite: "webgpu-vfx",
+    renderer: "webgl2",
+    fallback: "webgl2",
+    description_en:
+      "Drop 3–6 local product screenshots or logos via browser FileReader (zero upload) to build an interactive Three.js 3D depth gallery with mouse drag, wheel zoom, 3 studio themes, 1080p PNG & 6–10s WebM recording.",
+    description_zh:
+      "本地拖入 3–6 张产品截图或 Logo（零上传），生成可拖拽缩放的 Three.js 3D 景深画廊，支持 3 套影棚主题与 1080p PNG / 6–10 秒 WebM 录制。",
+    capabilities: ["3d-object", "cursor-physics", "live-controller"],
+    formats: ["PNG", "JPG", "WebP", "1080p PNG", "WebM"],
+    path: "/tools/3d-showcase-mockup/",
+  },
+  {
+    slug: "vfx-flipbook-generator",
+    name_en: "VFX 4-Layer Flipbook Generator",
+    name_zh: "4 层通道 VFX 序列帧精灵图生成器",
+    suite: "webgpu-vfx",
+    renderer: "webgl2",
+    fallback: "webgl2",
+    description_en:
+      "Procedural VFX flipbook generator built on the 4-layer white-channel methodology (Glow, Rim, Mid, Core). Switch 5 16-frame presets and export 1024x1024 transparent 4x4 PNG spritesheets, WebGL/Three.js flipbook shaders, or 5s WebM loops.",
+    description_zh:
+      "基于 4 层白通道方法论（Glow / Rim / Mid / Core）的程序化 VFX 序列帧生成器，内置 5 套 16 帧预设，一键导出 1024×1024 透明 4×4 PNG 精灵图、WebGL/Three.js 着色器或 5 秒 WebM。",
+    capabilities: ["live-controller"],
+    formats: ["1024x1024 4x4 PNG", "GLSL / Three.js Shader", "WebM"],
+    path: "/tools/vfx-flipbook-generator/",
+  },
+];
+
+export function listMotion3DTools({ suite = "all", origin = "https://motion3d.dev", withUtm = (u) => u } = {}) {
+  const normalizedSuite = TOOL_SUITES.includes(String(suite || "").toLowerCase())
+    ? String(suite).toLowerCase()
+    : "all";
+  const baseOrigin = String(origin || "https://motion3d.dev").replace(/\/+$/, "");
+
+  const filtered =
+    normalizedSuite === "all"
+      ? MOTION3D_TOOLS
+      : MOTION3D_TOOLS.filter((t) => t.suite === normalizedSuite);
+
+  const suiteCounts = {
+    "webgpu-vfx": MOTION3D_TOOLS.filter((t) => t.suite === "webgpu-vfx").length,
+    ecommerce: MOTION3D_TOOLS.filter((t) => t.suite === "ecommerce").length,
+  };
+
+  return {
+    total_tools: MOTION3D_TOOLS.length,
+    suite: normalizedSuite,
+    returned_count: filtered.length,
+    suite_counts: suiteCounts,
+    auth_required: false,
+    privacy_note:
+      "All 9 Motion3D browser 3D tools are 100% free, zero-login, and run entirely client-side in your browser with zero server uploads.",
+    hub_url: withUtm(`${baseOrigin}/tools/`, "list_tools"),
+    tools: filtered.map((t) => ({
+      slug: t.slug,
+      name_en: t.name_en,
+      name_zh: t.name_zh,
+      suite: t.suite,
+      is_free: true,
+      requires_login: false,
+      browser_local: true,
+      renderer: t.renderer,
+      fallback: t.fallback,
+      description_en: t.description_en,
+      description_zh: t.description_zh,
+      capabilities: t.capabilities,
+      formats: t.formats,
+      url: withUtm(`${baseOrigin}${t.path}`, "list_tools"),
+    })),
+  };
+}
+
+export function normalizeRegistryBlockName(rawName) {
+  let s = String(rawName || "").trim();
+  if (!s) return "";
+  s = s.replace(/^@motion3d\//i, "").replace(/\.json$/i, "").trim();
+  return s;
+}
+
+export function isTslRegistryBlock(item = {}) {
+  const meta = item.meta || {};
+  const rendererStr = String(meta.renderer || item.renderer || "").toLowerCase();
+  if (rendererStr.includes("webgpu") || /\btsl\b/.test(rendererStr)) return true;
+
+  const kindStr = String(meta.kind || meta.group || meta.blockKind || "").toLowerCase();
+  if (kindStr === "tsl" || kindStr.includes("webgpu") || kindStr.includes("tsl")) return true;
+
+  const cats = Array.isArray(item.categories) ? item.categories : [];
+  if (cats.some((c) => /webgpu|\btsl\b/i.test(String(c)))) return true;
+
+  const tech = Array.isArray(meta.techStack)
+    ? meta.techStack
+    : Array.isArray(item.tech_stack)
+      ? item.tech_stack
+      : [];
+  if (tech.some((t) => /webgpu|\btsl\b|\bwgsl\b/i.test(String(t)))) return true;
+
+  const slug = String(item.name || "").toLowerCase();
+  if (/^tsl-|webgpu|-tsl$/.test(slug)) return true;
+
+  const text = `${item.title || ""} ${item.description || ""}`;
+  if (/\bwebgpu\b|\btsl\b/i.test(text)) return true;
+
+  return false;
+}
+
+export function deriveBlockRenderer(item = {}, isTsl = isTslRegistryBlock(item)) {
+  if (isTsl) return "webgpu-tsl";
+  const meta = item.meta || {};
+  const raw = String(meta.renderer || item.renderer || "").toLowerCase();
+  if (raw.includes("webgl")) return "webgl2";
+  const tech = (
+    Array.isArray(meta.techStack)
+      ? meta.techStack
+      : Array.isArray(item.tech_stack)
+        ? item.tech_stack
+        : []
+  )
+    .map((t) => String(t).toLowerCase())
+    .join(" ");
+  if (/webgl|glsl|three\.?js/.test(tech)) return "webgl2";
+  return "dom-css";
+}
+
+export function buildBlockFallbackNotes(
+  item = {},
+  isTsl = isTslRegistryBlock(item),
+  renderer = deriveBlockRenderer(item, isTsl)
+) {
+  const meta = item.meta || {};
+  if (meta.fallbackNotes || meta.fallback_notes) {
+    return String(meta.fallbackNotes || meta.fallback_notes);
+  }
+  if (isTsl || renderer === "webgpu-tsl") {
+    return "Uses Three.js WebGPU + TSL (Three Shading Language) with automatic WebGL2 fallback when navigator.gpu is unavailable; clamps DPR <= 2 and pauses rAF on document.hidden.";
+  }
+  if (renderer === "webgl2") {
+    return "Runs natively on WebGL2 (98%+ browser coverage, zero WebGPU requirement) with DPR <= 2 clamping, ResizeObserver sizing, and automatic visibilitychange rAF pause.";
+  }
+  return "Pure React / CSS / DOM component with zero GPU context requirement — runs across 100% of modern desktop and mobile browsers.";
+}
+
+function extractComponentFiles(item = {}) {
+  const files = Array.isArray(item.files) ? item.files : [];
+  const componentFiles = files.filter(
+    (f) => f && (f.type === "registry:component" || /\.(tsx|jsx|ts)$/i.test(String(f.path || "")))
+  );
+  const chosen =
+    componentFiles.length > 0
+      ? componentFiles
+      : files.filter((f) => typeof f?.content === "string").slice(0, 1);
+  return chosen
+    .filter((f) => typeof f?.content === "string")
+    .map((f) => ({
+      path: f.path,
+      target: f.target || null,
+      type: f.type || "registry:component",
+      content: f.content,
+    }));
+}
+
+export async function fetchShadcnTslBlock({
+  client,
+  name,
+  filter = "all",
+  include_code,
+  origin = "https://motion3d.dev",
+  withUtm = (u) => u,
+}) {
+  const baseOrigin = String(origin || client?.baseUrl || "https://motion3d.dev").replace(/\/+$/, "");
+  const slug = normalizeRegistryBlockName(name);
+  const normalizedFilter = SHADCN_BLOCK_FILTERS.includes(String(filter || "").toLowerCase())
+    ? String(filter).toLowerCase()
+    : "all";
+  const shouldIncludeCode = typeof include_code === "boolean" ? include_code : Boolean(slug);
+
+  // Mode A: Fetch a specific Shadcn / TSL block by slug
+  if (slug) {
+    if (!/^[a-z0-9][a-z0-9-_]*$/i.test(slug)) {
+      return {
+        isError: true,
+        text: `Invalid Shadcn block name "${slug}". Use a valid lowercase slug (e.g. "dither-tide" or omit 'name' to list all live @motion3d blocks).`,
+      };
+    }
+
+    let item;
+    try {
+      item = await client.getShadcnBlock(slug);
+    } catch (err) {
+      if (err?.status === 404) {
+        let availableHint = "";
+        try {
+          const reg = await client.getShadcnRegistry();
+          const names = (reg?.items || []).map((x) => x.name).filter(Boolean);
+          if (names.length > 0) {
+            availableHint = ` Available @motion3d blocks (${names.length}): ${names.join(", ")}.`;
+          }
+        } catch {}
+        return {
+          isError: true,
+          text: `Shadcn block "${slug}" was not found at ${baseOrigin}/r/${slug}.json.${availableHint}`,
+        };
+      }
+      throw err;
+    }
+
+    const blockName = item.name || slug;
+    const isTsl = isTslRegistryBlock(item);
+    const renderer = deriveBlockRenderer(item, isTsl);
+    const fallbackNotes = buildBlockFallbackNotes(item, isTsl, renderer);
+    const meta = item.meta || {};
+    const techStack = Array.isArray(meta.techStack)
+      ? meta.techStack
+      : Array.isArray(item.tech_stack)
+        ? item.tech_stack
+        : [];
+    const componentFiles = shouldIncludeCode ? extractComponentFiles(item) : [];
+
+    const payload = {
+      mode: "detail",
+      name: blockName,
+      title: item.title || blockName,
+      description: item.description || "",
+      block_kind: isTsl ? "tsl" : "works",
+      is_tsl: isTsl,
+      license: meta.license || "MIT",
+      tier: meta.tier || "free",
+      is_free: true,
+      auth_required: false,
+      cli_command: `npx shadcn@latest add @motion3d/${blockName}`,
+      direct_url_cli_command: `npx shadcn@latest add ${baseOrigin}/r/${blockName}.json`,
+      registry_config_snippet: {
+        registries: {
+          "@motion3d": `${baseOrigin}/r/{name}.json`,
+        },
+      },
+      registry_item_url: `${baseOrigin}/r/${blockName}.json`,
+      page_url: withUtm(meta.url || `${baseOrigin}/works/${blockName}/`, "shadcn_block"),
+      ...(meta.livePreview ? { live_preview_url: withUtm(meta.livePreview, "shadcn_block") } : {}),
+      react_component: meta.reactComponent || null,
+      native_react_canvas: Boolean(meta.nativeReactCanvas),
+      renderer,
+      fallback_notes: fallbackNotes,
+      tech_stack: techStack,
+      categories: Array.isArray(item.categories) ? item.categories : [],
+      dependencies: Array.isArray(item.dependencies) ? item.dependencies : [],
+      docs: item.docs || null,
+      files: (Array.isArray(item.files) ? item.files : []).map((f) => ({
+        path: f.path,
+        target: f.target || null,
+        type: f.type || "registry:file",
+        ...(typeof f.content === "string" ? { bytes: UTF8_ENCODER.encode(f.content).byteLength } : {}),
+      })),
+      include_code: shouldIncludeCode,
+      ...(shouldIncludeCode && componentFiles.length > 0
+        ? {
+            tsx_component: componentFiles[0],
+            component_files: componentFiles,
+          }
+        : {}),
+    };
+
+    return { isError: false, payload };
+  }
+
+  // Mode B: List all live blocks from ${baseUrl}/r/registry.json
+  const registry = await client.getShadcnRegistry();
+  const allItems = Array.isArray(registry?.items) ? registry.items : [];
+  const classified = allItems.map((it) => {
+    const isTsl = isTslRegistryBlock(it);
+    return { item: it, isTsl };
+  });
+
+  const tslCount = classified.filter((x) => x.isTsl).length;
+  const worksCount = classified.length - tslCount;
+
+  const filteredEntries =
+    normalizedFilter === "tsl"
+      ? classified.filter((x) => x.isTsl)
+      : normalizedFilter === "works"
+        ? classified.filter((x) => !x.isTsl)
+        : classified;
+
+  const blocks = await Promise.all(
+    filteredEntries.map(async ({ item: it, isTsl }) => {
+      const meta = it.meta || {};
+      const renderer = deriveBlockRenderer(it, isTsl);
+      const fallbackNotes = buildBlockFallbackNotes(it, isTsl, renderer);
+      const techStack = Array.isArray(meta.techStack)
+        ? meta.techStack
+        : Array.isArray(it.tech_stack)
+          ? it.tech_stack
+          : [];
+
+      let tsxComponent = null;
+      if (shouldIncludeCode) {
+        let compFiles = extractComponentFiles(it);
+        if (compFiles.length === 0 && it.name) {
+          try {
+            const fullItem = await client.getShadcnBlock(it.name);
+            compFiles = extractComponentFiles(fullItem);
+          } catch {}
+        }
+        if (compFiles.length > 0) tsxComponent = compFiles[0];
+      }
+
+      return {
+        name: it.name,
+        title: it.title || it.name,
+        description: it.description || "",
+        block_kind: isTsl ? "tsl" : "works",
+        is_tsl: isTsl,
+        license: meta.license || "MIT",
+        tier: meta.tier || "free",
+        cli_command: `npx shadcn@latest add @motion3d/${it.name}`,
+        direct_url_cli_command: `npx shadcn@latest add ${baseOrigin}/r/${it.name}.json`,
+        registry_item_url: `${baseOrigin}/r/${it.name}.json`,
+        page_url: withUtm(meta.url || `${baseOrigin}/works/${it.name}/`, "shadcn_registry"),
+        react_component: meta.reactComponent || null,
+        native_react_canvas: Boolean(meta.nativeReactCanvas),
+        renderer,
+        fallback_notes: fallbackNotes,
+        tech_stack: techStack,
+        categories: Array.isArray(it.categories) ? it.categories : [],
+        file_count: Array.isArray(it.files) ? it.files.length : 0,
+        ...(shouldIncludeCode && tsxComponent ? { tsx_component: tsxComponent } : {}),
+      };
+    })
+  );
+
+  const payload = {
+    mode: "list",
+    registry_name: registry?.name || "motion3d",
+    registry_url: `${baseOrigin}/r/registry.json`,
+    homepage: withUtm(registry?.homepage || baseOrigin, "shadcn_registry"),
+    description: registry?.description || "",
+    filter: normalizedFilter,
+    include_code: shouldIncludeCode,
+    total_blocks: allItems.length,
+    counts: {
+      all: allItems.length,
+      tsl: tslCount,
+      works: worksCount,
+    },
+    returned_count: blocks.length,
+    auth_required: false,
+    license: "MIT",
+    registry_config_snippet: {
+      registries: {
+        "@motion3d": `${baseOrigin}/r/{name}.json`,
+      },
+    },
+    blocks,
+    next_step_hint:
+      "Call get_shadcn_tsl_block with { name: '<block-slug>' } to fetch the full drop-in React TSX component source, CLI command, and WebGPU/WebGL2 fallback notes.",
+  };
+
+  return { isError: false, payload };
+}

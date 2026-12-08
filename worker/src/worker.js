@@ -18,6 +18,7 @@
 
 import { rankSearchCandidates } from "../../src/search.js";
 import {
+  RENDERERS,
   SKILL_GROUP_META,
   WEB_PILLARS,
   SKILL_GROUPS,
@@ -29,10 +30,16 @@ import {
   formatSkillDetail,
   formatWorkDetail,
 } from "../../src/taxonomy.js";
+import {
+  SHADCN_BLOCK_FILTERS,
+  TOOL_SUITES,
+  fetchShadcnTslBlock,
+  listMotion3DTools,
+} from "../../src/tools-registry.js";
 
 export const SERVER_NAME = "motion3d-mcp";
 export const SERVER_TITLE = "Motion3D Remote MCP Server";
-export const SERVER_VERSION = "1.3.1";
+export const SERVER_VERSION = "2.0.0";
 export const DEFAULT_UPSTREAM_ORIGIN = "https://motion3d.dev";
 export const REMOTE_ENDPOINT_URL = "https://mcp.motion3d.dev/mcp";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -118,8 +125,16 @@ function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, apiKey = "", 
         redirect: "manual",
         headers,
       };
-      // Cache anonymous catalog GETs briefly at Cloudflare edge; never cache authenticated requests
-      if (!apiKey && sameOrigin && (parsed.pathname === "/api/catalog" || parsed.pathname === "/api/skills" || parsed.pathname === "/llms.txt")) {
+      // Cache anonymous catalog & registry GETs briefly at Cloudflare edge; never cache authenticated requests
+      if (
+        !apiKey &&
+        sameOrigin &&
+        (parsed.pathname === "/api/catalog" ||
+          parsed.pathname === "/api/skills" ||
+          parsed.pathname === "/llms.txt" ||
+          parsed.pathname === "/r/registry.json" ||
+          /^\/r\/[a-z0-9-_]+\.json$/i.test(parsed.pathname))
+      ) {
         fetchInit.cf = { cacheEverything: true, cacheTtl: 60 };
       }
 
@@ -182,6 +197,8 @@ function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, apiKey = "", 
     getSkillsCatalog: () => requestJson("/api/skills"),
     getWorkDetail: (slug) => requestJson(`/api/works/${encodeURIComponent(slug)}`),
     getSkillDetail: (slug) => requestJson(`/api/skills/${encodeURIComponent(slug)}`),
+    getShadcnRegistry: () => requestJson("/r/registry.json"),
+    getShadcnBlock: (name) => requestJson(`/r/${encodeURIComponent(name)}.json`),
     prepareInstall: (type, slug) => {
       const kind = type === "skill" ? "skill" : "work";
       return requestJson(`/api/download/${kind}/${encodeURIComponent(slug)}?format=json`);
@@ -228,12 +245,12 @@ export const TOOL_DEFINITIONS = [
     name: "search_motion3d_works",
     title: "Search 3D Websites, Sections, Components & Shaders",
     description:
-      "Search Motion3D's live Taxonomy v2 catalog of original 3D websites, drop-in hero/scroll sections, interactive 3D UI components, and WebGL2/GLSL shaders (Three.js, WebGL2, GSAP) by keyword (EN or ZH), pillar, 15 subcategories, 8 business industries, 6 capabilities, theme, delivery channel, difficulty, or tier.",
+      "Search Motion3D's live Taxonomy v2.1 catalog of original 3D websites, drop-in hero/scroll sections, interactive 3D UI components, and WebGPU/TSL & WebGL2/GLSL shaders (Three.js, WebGPU, TSL, WebGL2, GSAP) by keyword (EN or ZH), pillar, 15 subcategories, 8 business industries, 9 capabilities (incl. webgpu-tsl, soft-body-cloth, gaussian-splatting), renderer (webgpu-tsl | webgl2), theme, delivery channel, difficulty, or tier.",
     inputSchema: {
       type: "object",
       properties: {
-        query: { type: "string", description: "Free-text search across title, description, tags, capabilities, and tech stack (EN or ZH)" },
-        pillar: { type: "string", enum: WEB_PILLARS, description: "Taxonomy v2 web pillar: websites, sections, components, or scenes-shaders" },
+        query: { type: "string", description: "Free-text search across title, description, tags, capabilities, renderer, and tech stack (EN or ZH)" },
+        pillar: { type: "string", enum: WEB_PILLARS, description: "Taxonomy v2.1 web pillar: websites, sections, components, or scenes-shaders" },
         category: {
           type: "string",
           description:
@@ -246,9 +263,11 @@ export const TOOL_DEFINITIONS = [
         },
         capability: {
           type: "string",
-          description: "Capability: 3d-object, scroll-choreography, cursor-physics, configurator-cart, live-controller, audio-reactive",
+          description:
+            "Capability: 3d-object, scroll-choreography, cursor-physics, configurator-cart, live-controller, audio-reactive, webgpu-tsl, soft-body-cloth, gaussian-splatting",
         },
         interaction: { type: "string", description: "Legacy alias for capability; automatically normalized" },
+        renderer: { type: "string", enum: RENDERERS, description: "Graphics renderer filter: webgpu-tsl or webgl2" },
         theme: { type: "string", description: "Visual theme: dark, light, or editorial-color" },
         delivery: { type: "string", description: "Delivery channel: free-mit, pro, single-buy, mcp, shadcn" },
         difficulty: { type: "string", description: "Complexity tier: beginner, intermediate, advanced" },
@@ -333,6 +352,62 @@ export const TOOL_DEFINITIONS = [
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
+    },
+  },
+  {
+    name: "list_motion3d_tools",
+    title: "List 9 Free Browser-Local Motion3D 3D Tools",
+    description:
+      "List all 9 zero-login, 100% browser-local Motion3D free 3D tools — including Neural Cloth & Soft-Body Hero Lab (26KB NeDO WebGPU + WebGL2 XPBD fallback), 3DGS Bubble Portal Hero Builder, AI 3D to 1MB WebGPU Studio & GLB Compressor, 3D Product Configurator Builder, Shopify 3D Embed Generator, 3D E-Commerce TCO Calculator, WebGL Hero Generator, 3D Showcase Mockup, and VFX Flipbook Generator. Zero API key required.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        suite: {
+          type: "string",
+          enum: TOOL_SUITES,
+          default: "all",
+          description: "Tool suite filter: all (9 tools), ecommerce (4 tools), or webgpu-vfx (5 tools). Default: all",
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
+  {
+    name: "get_shadcn_tsl_block",
+    title: "List or Fetch @motion3d Shadcn & WebGPU/TSL Blocks",
+    description:
+      "List all live free MIT @motion3d Shadcn Registry blocks (20 blocks including 8 WebGPU + TSL blocks) from /r/registry.json, or fetch a specific block's exact `npx shadcn@latest add @motion3d/<name>` CLI command, tech stack, WebGPU/WebGL2 fallback notes, and full drop-in React TSX component source from /r/<name>.json. Zero API key required.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: {
+          type: "string",
+          description: "Optional block slug (e.g. 'dither-tide' or '@motion3d/tsl-neural-cloth'). Omit to list all live blocks from /r/registry.json.",
+        },
+        filter: {
+          type: "string",
+          enum: SHADCN_BLOCK_FILTERS,
+          default: "all",
+          description: "Optional filter when listing: all, tsl (WebGPU + TSL blocks), or works (3D web work blocks). Default: all",
+        },
+        include_code: {
+          type: "boolean",
+          description: "Include full React TSX component source code. Defaults to false when listing, and true when fetching a specific 'name'.",
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
       openWorldHint: true,
     },
   },
@@ -423,6 +498,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
         industry: args.industry,
         capability: args.capability,
         interaction: args.interaction,
+        renderer: args.renderer,
         theme: args.theme,
         delivery: args.delivery,
         difficulty: args.difficulty,
@@ -440,7 +516,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
             it.category_en, it.category_zh, it.legacy_category,
             d.industry, it.industry_key, it.industry_en, it.industry_zh,
             it.industry_group_en, it.industry_group_zh,
-            d.theme, d.difficulty,
+            d.renderer, d.theme, d.difficulty,
             ...d.capabilities, ...d.delivery,
             ...(it.tags || []), ...(it.tech_stack || []), ...(it.interactions || []),
           ];
@@ -466,6 +542,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
           industry: d.industry || it.industry_key || it.industry_en,
           industry_en: it.industry_group_en || it.industry_en,
           industry_zh: it.industry_group_zh || it.industry_zh,
+          renderer: d.renderer,
           theme: d.theme,
           capabilities: d.capabilities,
           delivery: d.delivery,
@@ -478,15 +555,17 @@ async function handleToolCall(client, name, rawArgs = {}) {
           price_cny: it.tier === "free" ? 0 : it.pricing?.cny,
           page_url: withMcpUtm(`${origin}/works/${it.slug}/`, "search_works"),
           live_preview_url: withMcpUtm(`${origin}${it.live_demo_url || `/preview/${it.slug}/`}`, "search_works"),
-          ...(it.tier === "free" ? { shadcn_install: `npx shadcn@latest add ${origin}/r/${it.slug}.json` } : {}),
+          ...(it.tier === "free" ? { shadcn_install: `npx shadcn@latest add @motion3d/${it.slug}` } : {}),
         };
       });
 
       const websitesCount = allItems.filter((x) => deriveWorkV2Fields(x).pillar === "websites").length;
+      const freeWorks = allItems.filter((x) => x.tier === "free");
+      const freeSampleSlugs = freeWorks.slice(0, 6).map((x) => x.slug).join(", ");
       const zeroResultHint =
         filtered.length === 0
           ? appliedFilters.pillar === "websites" && appliedFilters.tier === "free"
-            ? `No free multi-section 3D websites exist yet. All 9 permanently free MIT 3D works live under pillar='sections' (stratum-echo), pillar='components' (solaia-louvre, cairn-seal, maren-desk), and pillar='scenes-shaders' (dither-tide, halftone-swell, pelagic-glass, noctis-loom, nocturne-veil). Omit tier='free' to browse all ${websitesCount} Pro 3D websites, or omit pillar to search all 9 free MIT works.`
+            ? `No free multi-section 3D websites matched in this catalog slice. Browse all ${freeWorks.length} permanently free MIT 3D works across pillars${freeSampleSlugs ? ` (e.g. ${freeSampleSlugs})` : ""}, omit tier='free' to browse all ${websitesCount} Pro 3D websites, or call get_shadcn_tsl_block to inspect all 20 free MIT @motion3d Shadcn & WebGPU/TSL blocks.`
             : "No works matched all filters. Try removing one filter or using broader keywords."
           : undefined;
 
@@ -673,6 +752,30 @@ async function handleToolCall(client, name, rawArgs = {}) {
               ],
       };
       return { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }] };
+    }
+
+    if (name === "list_motion3d_tools") {
+      const payload = listMotion3DTools({
+        suite: args.suite || "all",
+        origin,
+        withUtm: withMcpUtm,
+      });
+      return { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }] };
+    }
+
+    if (name === "get_shadcn_tsl_block") {
+      const res = await fetchShadcnTslBlock({
+        client,
+        name: args.name,
+        filter: args.filter || "all",
+        include_code: args.include_code,
+        origin,
+        withUtm: withMcpUtm,
+      });
+      if (res.isError) {
+        return { isError: true, content: [{ type: "text", text: res.text }] };
+      }
+      return { content: [{ type: "text", text: JSON.stringify(res.payload, null, 2) }] };
     }
 
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
@@ -894,7 +997,7 @@ async function dispatchJsonRpcMessage(msg, client) {
           websiteUrl: "https://motion3d.dev/mcp/",
         },
         instructions:
-          "Motion3D Remote MCP Server provides live search and package manifests for original Three.js/WebGL2 3D websites, sections, components, shaders, and deterministic HTML-to-MP4 Video Agent Skills (https://motion3d.dev). Call search_motion3d_works or search_motion3d_skills first, inspect via get_motion3d_asset_detail, and get install commands / signed ZIP links via get_motion3d_install_package. All free MIT assets work anonymously without an API key.",
+          "Motion3D Remote MCP Server v2.0 (Motion3D v3.0) provides live search, package manifests, 9 free browser-local 3D tools, and 20 official @motion3d Shadcn/WebGPU-TSL React blocks (https://motion3d.dev). Call search_motion3d_works (supports WebGPU/TSL + WebGL2 renderer & Taxonomy v2.1 capabilities), search_motion3d_skills, get_motion3d_asset_detail, get_motion3d_install_package, list_motion3d_tools, or get_shadcn_tsl_block. All free MIT assets, Shadcn/TSL blocks, and browser tools work anonymously without an API key.",
       });
     }
 
@@ -986,7 +1089,7 @@ function buildServerCard() {
       title: SERVER_TITLE,
       version: SERVER_VERSION,
       description:
-        "Zero-install Remote Streamable HTTP MCP server for Motion3D (https://motion3d.dev) — search & install original Three.js/WebGL2 3D websites, sections, components, shaders, and deterministic HTML-to-MP4 Video Agent Skills in ChatGPT, Claude Code, Cursor, Codex, and Antigravity.",
+        "Zero-install Remote Streamable HTTP MCP server v2.0 for Motion3D v3.0 (https://motion3d.dev) — search & install 108 WebGPU/TSL & WebGL2 3D blueprints (12 free MIT), 309 HTML-to-MP4 Video Skills (41 free), 20 @motion3d Shadcn blocks (8 WebGPU+TSL), 9 free browser 3D tools, and 8 MIT design skills.",
       websiteUrl: "https://motion3d.dev/mcp/",
       repositoryUrl: "https://github.com/maomyu/motion3d-mcp",
     },
@@ -997,7 +1100,8 @@ function buildServerCard() {
     },
     authentication: {
       required: false,
-      anonymousAccess: "Full live catalog search + all permanently free MIT 3D blueprints & Video Skills",
+      anonymousAccess:
+        "Full live catalog search + 53 permanently free MIT works & Video Skills + 20 @motion3d Shadcn/TSL blocks + 9 free browser 3D tools + 8 MIT design skills",
       optionalBearer: "Authorization: Bearer m3d_... (personal API token from https://motion3d.dev for Pro assets)",
     },
     tools: TOOL_DEFINITIONS.map((t) => ({ name: t.name, title: t.title, description: t.description })),
@@ -1025,7 +1129,7 @@ function buildLandingHtml() {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Motion3D Remote MCP Server — https://mcp.motion3d.dev/mcp</title>
-<meta name="description" content="Zero-install Remote Streamable HTTP MCP server for Motion3D. Search & install live Three.js/WebGL2 3D websites, sections, components, shaders, and deterministic HTML-to-MP4 Video Agent Skills in ChatGPT, Claude Code, Cursor, Codex & Antigravity." />
+<meta name="description" content="Zero-install Remote Streamable HTTP MCP server v2.0 for Motion3D v3.0. Search 108 WebGPU/TSL & WebGL2 3D blueprints, 309 Video Skills, 20 @motion3d Shadcn blocks, and 9 free browser 3D tools in ChatGPT, Claude Code, Cursor, Codex & Antigravity." />
 <link rel="canonical" href="https://mcp.motion3d.dev/" />
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
@@ -1037,7 +1141,7 @@ function buildLandingHtml() {
     softwareVersion: SERVER_VERSION,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     description:
-      "Hosted Remote Streamable HTTP MCP server for searching and installing Motion3D Three.js/WebGL2 3D website templates, components, shaders, and HTML-to-MP4 Video Agent Skills.",
+      "Hosted Remote Streamable HTTP MCP server v2.0 for Motion3D v3.0 — WebGPU/TSL & WebGL2 3D blueprints, HTML-to-MP4 Video Agent Skills, @motion3d Shadcn blocks, and 9 browser-local 3D tools.",
   })}</script>
 <style>
   :root { color-scheme: dark; --bg:#090b10; --card:#111520; --line:#232a3d; --fg:#f2f5fc; --muted:#9aa5bf; --acc:#5eead4; }
@@ -1060,9 +1164,9 @@ function buildLandingHtml() {
 </head>
 <body>
 <main>
-  <span class="pill">Streamable HTTP MCP · v${SERVER_VERSION} · Zero-Auth Free Tier</span>
+  <span class="pill">Streamable HTTP MCP · v${SERVER_VERSION} · Motion3D v3.0 · 6 Tools · Zero-Auth Free Tier</span>
   <h1>Motion3D Remote MCP Server</h1>
-  <p class="lead">Connect <strong>ChatGPT, Claude Code, Cursor, Codex, Windsurf, or Antigravity</strong> directly to Motion3D’s live catalog of original <strong>Three.js / WebGL2 3D websites, sections, components, GLSL shaders</strong>, and <strong>deterministic HTML-to-MP4 Video Agent Skills</strong> — no local installation or API key required.</p>
+  <p class="lead">Connect <strong>ChatGPT, Claude Code, Cursor, Codex, Windsurf, or Antigravity</strong> directly to <strong>Motion3D v3.0</strong>: <strong>108 WebGPU/TSL &amp; WebGL2 3D blueprints</strong> (12 free MIT), <strong>309 deterministic HTML-to-MP4 Video Skills</strong> (41 free), <strong>20 @motion3d Shadcn Registry blocks</strong> (incl. 8 WebGPU + TSL), <strong>9 browser-local 3D tools</strong>, and <strong>8 MIT Design &amp; 3D Craft Skills</strong> — zero API key required.</p>
 
   <div class="card">
     <h2>Remote MCP Endpoint (Streamable HTTP)</h2>
@@ -1088,12 +1192,14 @@ function buildLandingHtml() {
   </div>
 
   <div class="card">
-    <h2>Available MCP Tools &amp; Guided Prompts (Live Catalog · 395 Assets)</h2>
+    <h2>Available MCP Tools &amp; Guided Prompts (Motion3D v3.0 · 6 Tools · Live Catalog)</h2>
     <ul>
-      <li><strong>search_motion3d_works</strong> — Search 91+ live 3D websites, hero/scroll sections, 3D UI components &amp; WebGL2/GLSL shaders by pillar, category, industry, capability, theme, or free MIT tier.</li>
-      <li><strong>search_motion3d_skills</strong> — Search 304+ deterministic HTML-to-MP4 Visual Video Agent Skills (<code>seek(t)</code> + zero-Python Node 22+ CDP / Playwright + FFmpeg local 1080p MP4 export; 40 Free MIT) by category, aspect ratio, or free tier.</li>
-      <li><strong>get_motion3d_asset_detail</strong> — Inspect full Taxonomy v2 metadata, tech stack, palettes, file lists, and canonical live preview URLs.</li>
-      <li><strong>get_motion3d_install_package</strong> — Get signed 120s ZIP download URLs (all 49 free MIT commercial assets + 4 MIT design skills + 3 browser tools work anonymously; Pro via optional <code>Authorization: Bearer m3d_...</code>), plus <code>npx shadcn</code> and <code>npx skills add</code> commands.</li>
+      <li><strong>search_motion3d_works</strong> — Search 108 live 3D websites, hero/scroll sections, 3D UI components &amp; WebGPU/TSL or WebGL2/GLSL shaders by pillar, category, industry, Taxonomy v2.1 capabilities (<code>webgpu-tsl</code>, <code>soft-body-cloth</code>, <code>gaussian-splatting</code>), <code>renderer</code> (<code>webgpu-tsl</code> | <code>webgl2</code>), theme, or free MIT tier (12 Free MIT).</li>
+      <li><strong>search_motion3d_skills</strong> — Search 309 deterministic HTML-to-MP4 Visual Video Agent Skills (<code>seek(t)</code> + zero-Python Node 22+ CDP / Playwright + FFmpeg local 1080p MP4 export; 41 Free MIT) by category, aspect ratio, or free tier.</li>
+      <li><strong>get_motion3d_asset_detail</strong> — Inspect full Taxonomy v2.1 metadata, renderer, tech stack, palettes, file lists, and canonical live preview URLs.</li>
+      <li><strong>get_motion3d_install_package</strong> — Get signed 120s ZIP download URLs (all 53 free MIT works &amp; video skills + 8 MIT design skills work anonymously; Pro via optional <code>Authorization: Bearer m3d_...</code>), plus <code>npx shadcn</code> and <code>npx skills add</code> commands.</li>
+      <li><strong>list_motion3d_tools</strong> — Discover all 9 zero-login, 100% browser-local Motion3D 3D tools (incl. Neural Cloth &amp; Soft-Body Hero Lab, 3DGS Bubble Portal Hero Builder, AI 3D to 1MB WebGPU Studio &amp; GLB Compressor) filtered by <code>suite</code> (<code>all</code> | <code>ecommerce</code> | <code>webgpu-vfx</code>).</li>
+      <li><strong>get_shadcn_tsl_block</strong> — List all 20 official Free MIT <code>@motion3d</code> Shadcn Registry blocks (incl. 8 WebGPU + TSL blocks) from <code>/r/registry.json</code>, or fetch any block's <code>npx shadcn@latest add @motion3d/&lt;name&gt;</code> CLI command, WebGPU/WebGL2 fallback notes, and full React TSX source.</li>
       <li><strong>Guided Prompts</strong> — <code>quickstart_demo</code> (60-second visual tour), <code>build_3d_hero</code>, <code>make_launch_video</code>, <code>find_3d_website_blueprint</code>, and <code>find_launch_video_skill</code>.</li>
     </ul>
   </div>

@@ -5,7 +5,7 @@ startCommand:
     properties:
       motion3dApiKey:
         type: string
-        description: "Optional personal MOTION3D_API_KEY to unlock Pro assets (omit for zero-key search across all 281 assets & 35 free installs)."
+        description: "Optional personal MOTION3D_API_KEY to unlock Pro assets (omit for zero-key access to all 417 live assets, 53 free MIT installs, 20 @motion3d Shadcn/TSL blocks, 9 browser 3D tools & 8 MIT design skills)."
   commandFunction: |-
     (config) => ({
       command: "npx",

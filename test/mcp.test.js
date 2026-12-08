@@ -16,6 +16,7 @@ import {
   WEB_CATEGORIES,
   INDUSTRIES,
   CAPABILITIES,
+  RENDERERS,
   ASSETS_TOOLS_SUBCATEGORIES,
   BROWSER_TOOLS,
   DESIGN_AGENT_SKILLS,
@@ -27,6 +28,13 @@ import {
   formatSkillDetail,
   computeWorkPillarCounts,
 } from "../src/taxonomy.js";
+import {
+  MOTION3D_TOOLS,
+  listMotion3DTools,
+  isTslRegistryBlock,
+  fetchShadcnTslBlock,
+} from "../src/tools-registry.js";
+import { SERVER_VERSION } from "../worker/src/worker.js";
 
 /** Builds a minimal valid ZIP buffer (supports method 0=store, 8=deflate, and custom externalAttrs). */
 function buildTestZip(entries) {
@@ -80,13 +88,19 @@ function buildTestZip(entries) {
 
 /* ==================== 1. Manifest & Version Parity ==================== */
 
-test("manifest parity: package.json, package-lock.json, server.json, and PKG_VERSION stay in sync (1.3.1)", () => {
+test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.0.0)", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(fs.readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
+  const workerPkg = JSON.parse(fs.readFileSync(new URL("../worker/package.json", import.meta.url), "utf8"));
+  const workerLock = JSON.parse(fs.readFileSync(new URL("../worker/package-lock.json", import.meta.url), "utf8"));
   const srv = JSON.parse(fs.readFileSync(new URL("../server.json", import.meta.url), "utf8"));
 
-  assert.equal(pkg.version, "1.3.1");
+  assert.equal(pkg.version, "2.0.0");
   assert.equal(PKG_VERSION, pkg.version);
+  assert.equal(SERVER_VERSION, pkg.version);
+  assert.equal(workerPkg.version, pkg.version);
+  assert.equal(workerLock.version, pkg.version);
+  assert.equal(workerLock.packages[""].version, pkg.version);
   assert.equal(srv.version, pkg.version);
   assert.equal(srv.packages[0].version, pkg.version);
   assert.equal(srv.remotes?.[0]?.type, "streamable-http");
@@ -561,6 +575,8 @@ const SAMPLE_V2_WORKS = [
     industry: "ai-tech",
     industry_key: "ai-tech",
     theme: "dark",
+    renderer: "webgl2",
+    tech_stack: ["WebGL2", "GLSL"],
     capabilities: ["cursor-physics", "live-controller"],
     interactions: ["cursor-physics", "glsl-shader"],
     delivery: ["free-mit", "shadcn", "mcp"],
@@ -577,7 +593,9 @@ const SAMPLE_V2_WORKS = [
     industry: "luxury-fashion",
     industry_key: "luxury-fashion",
     theme: "editorial-color",
-    capabilities: ["live-controller"],
+    renderer: "webgpu-tsl",
+    tech_stack: ["Three.js", "WebGPU", "TSL"],
+    capabilities: ["live-controller", "webgpu-tsl", "soft-body-cloth"],
     interactions: ["glsl-shader"],
     delivery: ["single-buy", "pro", "mcp"],
     difficulty: "beginner",
@@ -585,6 +603,120 @@ const SAMPLE_V2_WORKS = [
     title_en: "Aurora Silk Ambient Loop",
   },
 ];
+
+const SAMPLE_V21_WEBGPU_WORKS = [
+  ...SAMPLE_V2_WORKS,
+  {
+    slug: "neural-silk-drape",
+    tier: "free",
+    pillar: "sections",
+    category: "hero-section",
+    industry: "luxury-fashion",
+    theme: "dark",
+    tech_stack: ["Three.js", "WebGPU", "TSL", "WebGL2 Fallback"],
+    capabilities: ["webgpu-tsl", "soft-body-cloth", "cursor-physics"],
+    delivery: ["free-mit", "shadcn", "mcp"],
+    difficulty: "intermediate",
+    title_en: "Neural Silk Drape Hero",
+  },
+  {
+    slug: "bubble-portal-splat",
+    tier: "featured",
+    pillar: "scenes-shaders",
+    category: "3d-scene",
+    industry: "ai-tech",
+    theme: "dark",
+    renderer: "webgpu-tsl",
+    tech_stack: ["Three.js", "WebGPU", "3DGS"],
+    capabilities: ["webgpu-tsl", "gaussian-splatting", "3d-object"],
+    delivery: ["single-buy", "pro", "mcp"],
+    difficulty: "advanced",
+    title_en: "3DGS Bubble Portal Stage",
+  },
+];
+
+const SAMPLE_REGISTRY = {
+  $schema: "https://ui.shadcn.com/schema/registry.json",
+  name: "motion3d",
+  homepage: "https://motion3d.dev",
+  description: "Motion3D v3.0 open Shadcn Registry featuring 20 free MIT 3D & WebGPU/TSL blocks.",
+  items: [
+    {
+      name: "tsl-neural-cloth",
+      type: "registry:block",
+      title: "TSL Neural Cloth — WebGPU Soft-Body Hero",
+      description: "Free MIT Three.js WebGPU + TSL neural cloth hero with automatic WebGL2 XPBD fallback.",
+      categories: ["sections", "hero-section", "webgpu-tsl", "soft-body-cloth"],
+      meta: {
+        url: "https://motion3d.dev/works/tsl-neural-cloth/",
+        livePreview: "https://motion3d.dev/preview/tsl-neural-cloth/index.html",
+        reactComponent: "TslNeuralCloth",
+        nativeReactCanvas: true,
+        renderer: "webgpu-tsl",
+        techStack: ["Three.js", "WebGPU", "TSL", "WebGL2 Fallback"],
+        license: "MIT",
+        tier: "free",
+      },
+      files: [
+        { path: "motion3d/tsl-neural-cloth.tsx", type: "registry:component" },
+      ],
+    },
+    {
+      name: "dither-tide",
+      type: "registry:block",
+      title: "Dither Tide — 4-Color Ordered Dither Fluid Shader",
+      description: "Zero-dependency 60fps WebGL2 4x4 Bayer ordered-dither fluid shader.",
+      categories: ["scenes-shaders", "webgl-shader", "cursor-physics"],
+      meta: {
+        url: "https://motion3d.dev/works/dither-tide/",
+        livePreview: "https://motion3d.dev/preview/dither-tide/index.html",
+        reactComponent: "DitherTide",
+        nativeReactCanvas: true,
+        techStack: ["WebGL / GLSL", "HTML5"],
+        license: "MIT",
+        tier: "free",
+      },
+      files: [
+        { path: "motion3d/dither-tide.tsx", type: "registry:component" },
+      ],
+    },
+  ],
+};
+
+const SAMPLE_REGISTRY_BLOCKS = {
+  "tsl-neural-cloth": {
+    ...SAMPLE_REGISTRY.items[0],
+    dependencies: ["three"],
+    docs: "Install with npx shadcn@latest add @motion3d/tsl-neural-cloth.",
+    files: [
+      {
+        path: "motion3d/tsl-neural-cloth.tsx",
+        target: "components/motion3d/tsl-neural-cloth.tsx",
+        type: "registry:component",
+        content: "'use client';\nexport function TslNeuralCloth() { return <canvas data-renderer=\"webgpu-tsl\" />; }\n",
+      },
+    ],
+  },
+  "dither-tide": {
+    ...SAMPLE_REGISTRY.items[1],
+    dependencies: [],
+    docs: "Install with npx shadcn@latest add @motion3d/dither-tide.",
+    files: [
+      {
+        path: "motion3d/dither-tide.tsx",
+        target: "components/motion3d/dither-tide.tsx",
+        type: "registry:component",
+        content: "'use client';\nexport function DitherTide() { return <canvas data-renderer=\"webgl2\" />; }\n",
+      },
+      {
+        path: "public/motion3d/dither-tide/index.html",
+        target: "public/motion3d/dither-tide/index.html",
+        type: "registry:file",
+        content: "<!doctype html><html></html>",
+      },
+    ],
+  },
+};
 
 const SAMPLE_V2_SKILLS = [
   {
@@ -641,13 +773,20 @@ const SAMPLE_V2_SKILLS = [
   },
 ];
 
-test("Taxonomy v2 constants cover all 4 web pillars, 15 categories, 8 industries, 6 capabilities", () => {
+test("Taxonomy v2.1 constants cover all 4 web pillars, 15 categories, 8 industries, 9 capabilities, 2 renderers & 9 browser tools", () => {
   assert.equal(WEB_PILLARS.length, 4);
   assert.equal(WEB_CATEGORIES.length, 15);
   assert.equal(INDUSTRIES.length, 8);
-  assert.equal(CAPABILITIES.length, 6);
+  assert.equal(CAPABILITIES.length, 9);
+  assert.ok(CAPABILITIES.includes("webgpu-tsl"));
+  assert.ok(CAPABILITIES.includes("soft-body-cloth"));
+  assert.ok(CAPABILITIES.includes("gaussian-splatting"));
+  assert.deepEqual(RENDERERS, ["webgpu-tsl", "webgl2"]);
   assert.deepEqual(ASSETS_TOOLS_SUBCATEGORIES, ["browser-tools", "agent-skills-other"]);
-  assert.equal(BROWSER_TOOLS.length, 3);
+  assert.equal(BROWSER_TOOLS.length, 9);
+  assert.ok(BROWSER_TOOLS.includes("neural-cloth-hero-lab"));
+  assert.ok(BROWSER_TOOLS.includes("3dgs-portal-hero-builder"));
+  assert.ok(BROWSER_TOOLS.includes("glb-viewer-and-compressor"));
   assert.ok(BROWSER_TOOLS.includes("vfx-flipbook-generator"));
   assert.deepEqual(DESIGN_AGENT_SKILLS, [
     "extract-design-md",
@@ -673,8 +812,8 @@ test("Taxonomy v2 constants cover all 4 web pillars, 15 categories, 8 industries
     assert.ok(res.items.every((x) => x.industry === industry));
   }
   for (const capability of CAPABILITIES) {
-    const res = filterWorks(SAMPLE_V2_WORKS, { capability });
-    assert.ok(res.items.length >= 2, `capability=${capability} should match works`);
+    const res = filterWorks(SAMPLE_V21_WEBGPU_WORKS, { capability });
+    assert.ok(res.items.length >= 1, `capability=${capability} should match works`);
     assert.ok(res.items.every((x) => x.capabilities.includes(capability)));
   }
 
@@ -684,6 +823,152 @@ test("Taxonomy v2 constants cover all 4 web pillars, 15 categories, 8 industries
     components: 4,
     "scenes-shaders": 3,
   });
+});
+
+test("Taxonomy v2.1 supports WebGPU/TSL, soft-body-cloth, gaussian-splatting capabilities & renderer filtering", () => {
+  // New v2.1 capabilities + aliases
+  const clothRes = filterWorks(SAMPLE_V21_WEBGPU_WORKS, { capability: "soft-body-cloth" });
+  assert.equal(clothRes.appliedFilters.capability, "soft-body-cloth");
+  assert.equal(clothRes.items.length, 2);
+  assert.ok(clothRes.items.some((x) => x.slug === "neural-silk-drape"));
+
+  const clothAlias = filterWorks(SAMPLE_V21_WEBGPU_WORKS, { capability: "xpbd" });
+  assert.equal(clothAlias.appliedFilters.capability, "soft-body-cloth");
+  assert.equal(clothAlias.aliasMappings.capability.to, "soft-body-cloth");
+  assert.equal(clothAlias.items.length, 2);
+
+  const splatRes = filterWorks(SAMPLE_V21_WEBGPU_WORKS, { capability: "3dgs" });
+  assert.equal(splatRes.appliedFilters.capability, "gaussian-splatting");
+  assert.equal(splatRes.items.length, 1);
+  assert.equal(splatRes.items[0].slug, "bubble-portal-splat");
+
+  const tslAlias = filterWorks(SAMPLE_V21_WEBGPU_WORKS, { capability: "tsl" });
+  assert.equal(tslAlias.appliedFilters.capability, "webgpu-tsl");
+  assert.equal(tslAlias.items.length, 3);
+
+  // Renderer filtering derives from renderer, tech_stack, and capabilities
+  const webgpuWorks = filterWorks(SAMPLE_V21_WEBGPU_WORKS, { renderer: "webgpu-tsl" });
+  assert.equal(webgpuWorks.appliedFilters.renderer, "webgpu-tsl");
+  assert.deepEqual(
+    webgpuWorks.items.map((x) => x.slug).sort(),
+    ["aurora-silk-bg", "bubble-portal-splat", "neural-silk-drape"]
+  );
+
+  const webgl2Works = filterWorks(SAMPLE_V21_WEBGPU_WORKS, { renderer: "webgl2" });
+  assert.equal(webgl2Works.appliedFilters.renderer, "webgl2");
+  assert.ok(webgl2Works.items.some((x) => x.slug === "dither-tide"));
+  assert.ok(webgl2Works.items.every((x) => deriveWorkV2Fields(x).renderer === "webgl2"));
+  assert.ok(!webgl2Works.items.some((x) => x.slug === "neural-silk-drape"));
+});
+
+test("listMotion3DTools returns all 9 zero-login tools and filters cleanly by suite", () => {
+  assert.equal(MOTION3D_TOOLS.length, 9);
+  const all = listMotion3DTools({
+    suite: "all",
+    origin: "https://motion3d.dev",
+    withUtm: (u, c) => `${u}?utm_campaign=${c}`,
+  });
+  assert.equal(all.total_tools, 9);
+  assert.equal(all.returned_count, 9);
+  assert.equal(all.auth_required, false);
+  assert.equal(all.suite_counts.ecommerce, 4);
+  assert.equal(all.suite_counts["webgpu-vfx"], 5);
+  assert.ok(all.tools.every((t) => t.url.includes("utm_campaign=list_tools") && t.is_free && !t.requires_login));
+  assert.equal(all.tools[0].slug, "neural-cloth-hero-lab");
+  assert.equal(all.tools[1].slug, "3dgs-portal-hero-builder");
+  assert.equal(all.tools[2].slug, "glb-viewer-and-compressor");
+
+  const ecom = listMotion3DTools({ suite: "ecommerce" });
+  assert.equal(ecom.returned_count, 4);
+  assert.deepEqual(
+    ecom.tools.map((t) => t.slug),
+    [
+      "glb-viewer-and-compressor",
+      "3d-product-configurator-builder",
+      "shopify-3d-embed-generator",
+      "3d-ecommerce-tco-calculator",
+    ]
+  );
+
+  const vfx = listMotion3DTools({ suite: "webgpu-vfx" });
+  assert.equal(vfx.returned_count, 5);
+  assert.deepEqual(
+    vfx.tools.map((t) => t.slug),
+    [
+      "neural-cloth-hero-lab",
+      "3dgs-portal-hero-builder",
+      "webgl-hero-generator",
+      "3d-showcase-mockup",
+      "vfx-flipbook-generator",
+    ]
+  );
+});
+
+test("fetchShadcnTslBlock lists live blocks, filters tsl vs works, and fetches full React TSX source", async () => {
+  assert.equal(isTslRegistryBlock(SAMPLE_REGISTRY.items[0]), true);
+  assert.equal(isTslRegistryBlock(SAMPLE_REGISTRY.items[1]), false);
+
+  const mockClient = {
+    baseUrl: "https://motion3d.dev",
+    async getShadcnRegistry() {
+      return SAMPLE_REGISTRY;
+    },
+    async getShadcnBlock(slug) {
+      if (SAMPLE_REGISTRY_BLOCKS[slug]) return SAMPLE_REGISTRY_BLOCKS[slug];
+      const err = new Error("Not found");
+      err.status = 404;
+      throw err;
+    },
+  };
+
+  // List all (include_code defaults to false)
+  const listAll = await fetchShadcnTslBlock({ client: mockClient });
+  assert.equal(listAll.isError, false);
+  assert.equal(listAll.payload.mode, "list");
+  assert.equal(listAll.payload.include_code, false);
+  assert.equal(listAll.payload.total_blocks, 2);
+  assert.equal(listAll.payload.counts.tsl, 1);
+  assert.equal(listAll.payload.counts.works, 1);
+  assert.equal(listAll.payload.blocks[0].cli_command, "npx shadcn@latest add @motion3d/tsl-neural-cloth");
+  assert.equal(listAll.payload.blocks[0].tsx_component, undefined);
+
+  // List TSL only with explicit include_code: true
+  const listTsl = await fetchShadcnTslBlock({ client: mockClient, filter: "tsl", include_code: true });
+  assert.equal(listTsl.isError, false);
+  assert.equal(listTsl.payload.returned_count, 1);
+  assert.equal(listTsl.payload.blocks[0].name, "tsl-neural-cloth");
+  assert.ok(listTsl.payload.blocks[0].tsx_component.content.includes("TslNeuralCloth"));
+
+  // List works only
+  const listWorks = await fetchShadcnTslBlock({ client: mockClient, filter: "works" });
+  assert.equal(listWorks.payload.returned_count, 1);
+  assert.equal(listWorks.payload.blocks[0].name, "dither-tide");
+
+  // Fetch specific block by @motion3d/<name> (include_code defaults to true)
+  const detail = await fetchShadcnTslBlock({ client: mockClient, name: "@motion3d/tsl-neural-cloth" });
+  assert.equal(detail.isError, false);
+  assert.equal(detail.payload.mode, "detail");
+  assert.equal(detail.payload.include_code, true);
+  assert.equal(detail.payload.cli_command, "npx shadcn@latest add @motion3d/tsl-neural-cloth");
+  assert.equal(detail.payload.renderer, "webgpu-tsl");
+  assert.match(detail.payload.fallback_notes, /WebGL2/i);
+  assert.ok(detail.payload.tsx_component.content.includes("export function TslNeuralCloth"));
+
+  // Fetch specific block with include_code: false
+  const noCode = await fetchShadcnTslBlock({ client: mockClient, name: "dither-tide", include_code: false });
+  assert.equal(noCode.isError, false);
+  assert.equal(noCode.payload.include_code, false);
+  assert.equal(noCode.payload.tsx_component, undefined);
+
+  // Unknown block returns helpful error listing available blocks
+  const missing = await fetchShadcnTslBlock({ client: mockClient, name: "non-existent-block" });
+  assert.equal(missing.isError, true);
+  assert.match(missing.text, /tsl-neural-cloth/);
+
+  // Unsafe block name rejected
+  const unsafe = await fetchShadcnTslBlock({ client: mockClient, name: "../etc/passwd" });
+  assert.equal(unsafe.isError, true);
+  assert.match(unsafe.text, /Invalid Shadcn block name/);
 });
 
 test("Taxonomy v2 transparently auto-maps ALL legacy category, industry, capability, theme & difficulty aliases", () => {
@@ -840,7 +1125,7 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       res.end(
         JSON.stringify({
           schema_version: 2,
-          items: SAMPLE_V2_WORKS,
+          items: SAMPLE_V21_WEBGPU_WORKS,
           skills: SAMPLE_V2_SKILLS,
           authenticated: false,
           plan: "guest",
@@ -937,16 +1222,34 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       res.end(zip);
       return;
     }
+    if (urlPath === "/r/registry.json") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(SAMPLE_REGISTRY));
+      return;
+    }
+    if (urlPath.startsWith("/r/") && urlPath.endsWith(".json")) {
+      const slug = decodeURIComponent(urlPath.slice("/r/".length, -".json".length));
+      const found = SAMPLE_REGISTRY_BLOCKS[slug];
+      if (!found) {
+        res.writeHead(404, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Registry block not found" }));
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(found));
+      return;
+    }
     if (urlPath === "/stats.json") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
         JSON.stringify({
-          all_total: 395,
-          free_total: 49,
-          works_free: 9,
-          skills_free: 40,
-          tools_total: 3,
-          agent_skills_total: 4,
+          all_total: 417,
+          free_total: 53,
+          works_free: 12,
+          skills_free: 41,
+          shadcn_blocks_total: 20,
+          tools_total: 9,
+          agent_skills_total: 8,
         })
       );
       return;
@@ -1010,21 +1313,24 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
     const toolNames = list.result.tools.map((t) => t.name).sort();
     assert.deepEqual(toolNames, [
       "get_motion3d_asset_detail",
+      "get_shadcn_tsl_block",
       "install_motion3d_asset",
+      "list_motion3d_tools",
       "search_motion3d_skills",
       "search_motion3d_works",
     ]);
 
     const worksTool = list.result.tools.find((t) => t.name === "search_motion3d_works");
     assert.deepEqual(worksTool.inputSchema.properties.pillar.enum, WEB_PILLARS);
+    assert.deepEqual(worksTool.inputSchema.properties.renderer.enum, RENDERERS);
 
-    // 1) New v2 pillar="sections"
+    // 1) New v2 pillar="sections" (4 base + neural-silk-drape = 5)
     const sectionsRes = await rpc(3, "tools/call", {
       name: "search_motion3d_works",
       arguments: { pillar: "sections" },
     });
     const sectionsBody = JSON.parse(sectionsRes.result.content[0].text);
-    assert.equal(sectionsBody.matched_count, 4);
+    assert.equal(sectionsBody.matched_count, 5);
     assert.ok(sectionsBody.works.every((w) => w.pillar === "sections"));
 
     // 2) Legacy category="hero-landing"
@@ -1034,7 +1340,7 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
     });
     const heroLegacyBody = JSON.parse(heroLegacyRes.result.content[0].text);
     assert.equal(heroLegacyBody.applied_filters.pillar, "sections");
-    assert.equal(heroLegacyBody.matched_count, 4);
+    assert.equal(heroLegacyBody.matched_count, 5);
 
     // 3) Legacy industry="creative-ui" -> pillar="components"
     const creativeUiRes = await rpc(5, "tools/call", {
@@ -1133,7 +1439,57 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       assert.ok(videoPrompt.result.messages[0].content.text.includes("vertical-velocity-sting"));
       assert.ok(videoPrompt.result.messages[0].content.text.includes("./out/qa.png"));
 
-      // 9) CLI --check prints friendly onboarding banner & exits 0 without hanging
+      // 9) v2.0 New Tools over stdio JSON-RPC: renderer filter, list_motion3d_tools, get_shadcn_tsl_block
+      const webgpuRes = await rpc(15, "tools/call", {
+        name: "search_motion3d_works",
+        arguments: { renderer: "webgpu-tsl", capability: "soft-body-cloth" },
+      });
+      const webgpuBody = JSON.parse(webgpuRes.result.content[0].text);
+      assert.equal(webgpuBody.applied_filters.renderer, "webgpu-tsl");
+      assert.equal(webgpuBody.applied_filters.capability, "soft-body-cloth");
+      assert.equal(webgpuBody.matched_count, 2);
+      assert.ok(webgpuBody.works.every((w) => w.renderer === "webgpu-tsl"));
+
+      const toolsAllRes = await rpc(16, "tools/call", {
+        name: "list_motion3d_tools",
+        arguments: { suite: "all" },
+      });
+      const toolsAllBody = JSON.parse(toolsAllRes.result.content[0].text);
+      assert.equal(toolsAllBody.total_tools, 9);
+      assert.equal(toolsAllBody.returned_count, 9);
+      assert.equal(toolsAllBody.tools[0].slug, "neural-cloth-hero-lab");
+      assert.ok(toolsAllBody.tools[0].url.includes("/tools/neural-cloth-hero-lab/"));
+
+      const toolsVfxRes = await rpc(17, "tools/call", {
+        name: "list_motion3d_tools",
+        arguments: { suite: "webgpu-vfx" },
+      });
+      const toolsVfxBody = JSON.parse(toolsVfxRes.result.content[0].text);
+      assert.equal(toolsVfxBody.returned_count, 5);
+      assert.ok(toolsVfxBody.tools.some((t) => t.slug === "3dgs-portal-hero-builder"));
+
+      const shadcnListRes = await rpc(18, "tools/call", {
+        name: "get_shadcn_tsl_block",
+        arguments: { filter: "tsl" },
+      });
+      const shadcnListBody = JSON.parse(shadcnListRes.result.content[0].text);
+      assert.equal(shadcnListBody.mode, "list");
+      assert.equal(shadcnListBody.include_code, false);
+      assert.equal(shadcnListBody.returned_count, 1);
+      assert.equal(shadcnListBody.blocks[0].cli_command, "npx shadcn@latest add @motion3d/tsl-neural-cloth");
+
+      const shadcnDetailRes = await rpc(19, "tools/call", {
+        name: "get_shadcn_tsl_block",
+        arguments: { name: "tsl-neural-cloth" },
+      });
+      const shadcnDetailBody = JSON.parse(shadcnDetailRes.result.content[0].text);
+      assert.equal(shadcnDetailBody.mode, "detail");
+      assert.equal(shadcnDetailBody.include_code, true);
+      assert.equal(shadcnDetailBody.cli_command, "npx shadcn@latest add @motion3d/tsl-neural-cloth");
+      assert.ok(shadcnDetailBody.tsx_component.content.includes("TslNeuralCloth"));
+      assert.match(shadcnDetailBody.fallback_notes, /WebGL2/i);
+
+      // 10) CLI --check prints friendly onboarding banner & exits 0 without hanging
       const checkOut = await new Promise((resolve, reject) => {
         const proc = spawn(process.execPath, [entryPath, "--check"], { env, stdio: ["ignore", "pipe", "pipe"] });
         let out = "";
@@ -1144,9 +1500,10 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       assert.equal(checkOut.code, 0);
       assert.ok(checkOut.out.includes("[OK] Connected"));
       assert.ok(checkOut.out.includes("quickstart_demo"));
-      assert.ok(checkOut.out.includes("49 Free MIT"));
-      assert.ok(checkOut.out.includes("3 Browser Tools"));
-      assert.ok(checkOut.out.includes("4 MIT Design Skills"));
+      assert.ok(checkOut.out.includes("53 Free MIT"));
+      assert.ok(checkOut.out.includes("20 @motion3d Shadcn Blocks"));
+      assert.ok(checkOut.out.includes("9 Browser Tools"));
+      assert.ok(checkOut.out.includes("8 MIT Design Skills"));
     } finally {
       fs.rmSync(tmpInstallRoot, { recursive: true, force: true });
     }

@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.maomyu/motion3d-mcp",
   "title": "Motion3D MCP Server",
-  "description": "Remote HTTP & local MCP for Three.js/WebGL2 3D sites, shaders & 304+ Video Skills (49 free MIT).",
-  "version": "1.3.1",
+  "description": "Remote & local MCP for WebGPU/TSL 3D sites, 309 Video Skills, 20 Shadcn blocks & 9 3D tools.",
+  "version": "2.0.0",
   "websiteUrl": "https://motion3d.dev/mcp/",
   "repository": {
     "source": "github",
@@ -19,14 +19,14 @@
     {
       "registryType": "npm",
       "identifier": "motion3d-mcp",
-      "version": "1.3.1",
+      "version": "2.0.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "MOTION3D_API_KEY",
-          "description": "Optional personal API Token (m3d_...) from https://motion3d.dev for Pro assets. Leave empty to browse the live catalog and install all 49 permanently free MIT commercial assets.",
+          "description": "Optional personal API Token (m3d_...) from https://motion3d.dev for Pro assets. Leave empty to browse all 417+ live assets, 20 @motion3d Shadcn/TSL blocks, 9 browser 3D tools, and install all 53 permanently free MIT works & Video Skills.",
           "isRequired": false,
           "isSecret": true
         }

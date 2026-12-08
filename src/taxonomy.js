@@ -1,9 +1,10 @@
 import { normalizeQuery } from "./search.js";
 
 /**
- * Motion3D Taxonomy v2 SSOT mirror + legacy v1 alias normalization.
- * Aligned with https://motion3d.dev Taxonomy v2 (5+1 pillars, 15 web categories,
- * 8 business industries, 6 interaction capabilities, 2 video skill groups, 3 difficulties).
+ * Motion3D Taxonomy v2.1 SSOT mirror + legacy v1 alias normalization.
+ * Aligned with https://motion3d.dev Taxonomy v2.1 (5+1 pillars, 15 web categories,
+ * 8 business industries, 9 interaction/rendering capabilities, 2 renderers,
+ * 2 video skill groups, 3 difficulties, 9 browser 3D tools).
  */
 
 export const PILLAR_META = {
@@ -104,8 +105,14 @@ export const CAPABILITIES = [
   "configurator-cart",
   "live-controller",
   "audio-reactive",
+  "webgpu-tsl",
+  "soft-body-cloth",
+  "gaussian-splatting",
 ];
 export const CAPABILITY_SET = new Set(CAPABILITIES);
+
+export const RENDERERS = ["webgpu-tsl", "webgl2"];
+export const RENDERER_SET = new Set(RENDERERS);
 
 export const THEMES = ["dark", "light", "editorial-color"];
 export const THEME_SET = new Set(THEMES);
@@ -123,6 +130,12 @@ export const ASSETS_TOOLS_SUBCATEGORIES = ["browser-tools", "agent-skills-other"
 export const ASSETS_TOOLS_SUBCATEGORY_SET = new Set(ASSETS_TOOLS_SUBCATEGORIES);
 
 export const BROWSER_TOOLS = [
+  "neural-cloth-hero-lab",
+  "3dgs-portal-hero-builder",
+  "glb-viewer-and-compressor",
+  "3d-product-configurator-builder",
+  "shopify-3d-embed-generator",
+  "3d-ecommerce-tco-calculator",
   "webgl-hero-generator",
   "3d-showcase-mockup",
   "vfx-flipbook-generator",
@@ -198,6 +211,32 @@ export const LEGACY_ALIASES = {
     "micro-ui": "cursor-physics",
     "glsl-shader": "live-controller",
     "editorial-typo": "scroll-choreography",
+    webgpu: "webgpu-tsl",
+    tsl: "webgpu-tsl",
+    "three-tsl": "webgpu-tsl",
+    "webgpu-tsl": "webgpu-tsl",
+    cloth: "soft-body-cloth",
+    "soft-body": "soft-body-cloth",
+    xpbd: "soft-body-cloth",
+    nedo: "soft-body-cloth",
+    "neural-cloth": "soft-body-cloth",
+    "soft-body-cloth": "soft-body-cloth",
+    "3dgs": "gaussian-splatting",
+    splat: "gaussian-splatting",
+    "gaussian-splat": "gaussian-splatting",
+    "gaussian-splatting": "gaussian-splatting",
+  },
+  renderers: {
+    webgpu: "webgpu-tsl",
+    tsl: "webgpu-tsl",
+    "webgpu+tsl": "webgpu-tsl",
+    "webgpu/tsl": "webgpu-tsl",
+    "three-tsl": "webgpu-tsl",
+    "webgpu-tsl": "webgpu-tsl",
+    webgl: "webgl2",
+    glsl: "webgl2",
+    "webgl2-glsl": "webgl2",
+    webgl2: "webgl2",
   },
   themes: {
     dark: "dark",
@@ -231,6 +270,12 @@ export function normalizeCapability(raw) {
   const v = normalizeQuery(raw);
   if (!v || v === "all") return "";
   return LEGACY_ALIASES.capabilities[v] || v;
+}
+
+export function normalizeRenderer(raw) {
+  const v = normalizeQuery(raw);
+  if (!v || v === "all") return "";
+  return LEGACY_ALIASES.renderers[v] || v;
 }
 
 export function getPillarMeta(pillarKey) {
@@ -298,6 +343,26 @@ export function deriveWorkV2Fields(it = {}) {
       ? it.has_controller
       : capabilities.includes("live-controller");
 
+  const rawRenderer = normalizeQuery(it.renderer);
+  const techText = (it.tech_stack || []).map((t) => normalizeQuery(t)).join(" ");
+  const hasWebGpuSignal =
+    rawRenderer === "webgpu-tsl" ||
+    rawRenderer.includes("webgpu") ||
+    rawRenderer.includes("tsl") ||
+    capabilities.includes("webgpu-tsl") ||
+    /\bwebgpu\b|\btsl\b|\bwgsl\b/.test(techText);
+  const hasWebGl2Signal =
+    rawRenderer === "webgl2" ||
+    rawRenderer === "webgl" ||
+    rawRenderer.includes("webgl") ||
+    rawRenderer.includes("glsl") ||
+    /\bwebgl2?\b|\bglsl\b|three\.?js/.test(techText) ||
+    category === "webgl-shader" ||
+    category === "3d-scene" ||
+    capabilities.includes("3d-object") ||
+    (it.interactions || []).some((x) => normalizeQuery(x) === "glsl-shader");
+  const renderer = hasWebGpuSignal ? "webgpu-tsl" : hasWebGl2Signal ? "webgl2" : null;
+
   return {
     pillar,
     pillar_en: it.pillar_en || pillarMeta.en,
@@ -307,6 +372,7 @@ export function deriveWorkV2Fields(it = {}) {
     legacy_category: it.legacy_category || (LEGACY_ALIASES.categories[rawCategory] ? rawCategory : null),
     industry: industry || null,
     capabilities,
+    renderer,
     theme,
     delivery,
     difficulty,
@@ -361,6 +427,7 @@ export function resolveWorkFilters({
   industry: rawIndustry,
   capability: rawCapability,
   interaction: rawInteraction,
+  renderer: rawRenderer,
   theme: rawTheme,
   delivery: rawDelivery,
   difficulty: rawDifficulty,
@@ -376,6 +443,7 @@ export function resolveWorkFilters({
   const indIn = clean(rawIndustry);
   const capIn = clean(rawCapability);
   const ixIn = clean(rawInteraction);
+  const rendererIn = clean(rawRenderer);
   const themeIn = clean(rawTheme);
   const delivery = clean(rawDelivery);
   const diffIn = clean(rawDifficulty);
@@ -449,6 +517,11 @@ export function resolveWorkFilters({
     }
   }
 
+  const renderer = rendererIn ? normalizeRenderer(rendererIn) : "";
+  if (rendererIn && renderer !== rendererIn) {
+    aliasMappings.renderer = { from: rendererIn, to: renderer };
+  }
+
   const theme = themeIn ? normalizeTheme(themeIn) : "";
   if (themeIn && theme !== themeIn) {
     aliasMappings.theme = { from: themeIn, to: theme };
@@ -468,6 +541,7 @@ export function resolveWorkFilters({
       : capabilities.length > 1
         ? { capabilities: [...new Set(capabilities)] }
         : {}),
+    ...(renderer ? { renderer } : {}),
     ...(theme ? { theme } : {}),
     ...(delivery ? { delivery } : {}),
     ...(difficulty ? { difficulty } : {}),
@@ -482,6 +556,7 @@ export function resolveWorkFilters({
     legacyIndustryRedirected,
     capabilities: [...new Set(capabilities)],
     rawCapabilities: [...new Set(rawCapabilities)],
+    renderer,
     theme,
     delivery,
     difficulty,
@@ -553,6 +628,7 @@ export function filterWorks(allItems, rawParams = {}) {
       }
     }
 
+    if (resolved.renderer && d.renderer !== resolved.renderer) return false;
     if (resolved.theme && d.theme !== resolved.theme) return false;
     if (resolved.delivery && !d.delivery.includes(resolved.delivery)) return false;
     if (resolved.difficulty && d.difficulty !== resolved.difficulty) return false;
@@ -704,6 +780,7 @@ export function formatWorkDetail(d, origin, withUtm) {
     industry_en: d.industry_group_en || d.industry_en,
     industry_zh: d.industry_group_zh || d.industry_zh,
     theme: derived.theme,
+    renderer: derived.renderer,
     capabilities: derived.capabilities,
     interactions: d.interactions || [],
     delivery: derived.delivery,

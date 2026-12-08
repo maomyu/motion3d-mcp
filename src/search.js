@@ -27,6 +27,7 @@ const CJK_TERMS = [
   "抖音", "快手", "竖屏", "横屏", "发布", "广告", "演示", "终端", "代码", "科普",
   "解说", "动画", "片头", "转场", "镜头", "动效", "组件", "质感", "免费", "开源",
   "开发", "工具", "产品", "品牌", "交互", "星空", "星系", "海洋", "水波", "丝绸",
+  "神经布料", "高斯泼溅", "传送门", "软体", "布料", "气泡", "织物",
 ];
 // Longest terms first for greedy CJK segmentation
 const CJK_TERMS_SORTED = [...new Set(CJK_TERMS)].sort((a, b) => b.length - a.length);
@@ -48,7 +49,14 @@ const SEARCH_SYNONYMS = {
   trailer: ["launch-film", "cinematic", "launch", "film", "commercial"],
   launch: ["launch-film", "promo", "release", "devtool", "commercial"],
   producthunt: ["launch-film", "ui-demo", "launch", "promo", "commercial"],
-  shader: ["glsl", "webgl", "webgl2", "fluid", "dither", "webgl-shader", "scenes-shaders"],
+  shader: ["glsl", "webgl", "webgl2", "webgpu", "tsl", "webgpu-tsl", "fluid", "dither", "webgl-shader", "scenes-shaders"],
+  webgpu: ["webgpu-tsl", "tsl", "wgsl", "three-tsl", "shader", "scenes-shaders"],
+  tsl: ["webgpu-tsl", "webgpu", "wgsl", "shader", "scenes-shaders"],
+  cloth: ["soft-body-cloth", "nedo", "xpbd", "fabric", "silk", "soft-body", "webgpu-tsl"],
+  softbody: ["soft-body-cloth", "cloth", "xpbd", "nedo", "physics"],
+  splat: ["gaussian-splatting", "3dgs", "portal", "point-cloud", "splatting"],
+  "3dgs": ["gaussian-splatting", "splat", "portal", "point-cloud"],
+  gaussian: ["gaussian-splatting", "3dgs", "splat", "portal"],
   devtool: ["cli", "terminal", "code", "diff", "developer", "ui-demo"],
   developer: ["cli", "terminal", "code", "diff", "devtool"],
   hardware: ["exploded", "xray", "x-ray", "acoustic", "mechanical", "keycap", "turbine", "automotive-hardware"],
@@ -169,6 +177,13 @@ const SEARCH_SYNONYMS = {
   交互: ["components", "micro-interaction", "3d-ui", "cursor-physics", "interactive", "交互"],
   免费: ["free", "free-mit", "mit", "免费"],
   开源: ["free-mit", "mit", "devtool", "cli", "code-diff", "开源"],
+  布料: ["soft-body-cloth", "cloth", "nedo", "xpbd", "fabric", "silk", "布料"],
+  神经布料: ["soft-body-cloth", "webgpu-tsl", "nedo", "cloth", "xpbd"],
+  软体: ["soft-body-cloth", "cloth", "xpbd", "physics", "软体"],
+  织物: ["soft-body-cloth", "cloth", "fabric", "silk", "织物"],
+  高斯泼溅: ["gaussian-splatting", "3dgs", "splat", "portal", "高斯"],
+  传送门: ["gaussian-splatting", "3dgs", "portal", "传送门"],
+  气泡: ["gaussian-splatting", "3dgs", "portal", "bubble", "glass", "气泡"],
 };
 
 const HAS_CJK_RE = /[\u4e00-\u9fff]/;

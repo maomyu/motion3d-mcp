@@ -17,10 +17,28 @@ const FIXTURE_CATALOG = {
       category_en: "WebGL Shaders",
       industry: "ai-tech",
       theme: "dark",
+      renderer: "webgl2",
       capabilities: ["cursor-physics", "live-controller"],
       tech_stack: ["WebGL2", "GLSL"],
       tags: ["shader", "dither", "fluid"],
       one_liner_en: "60fps WebGL2 4x4 Bayer ordered-dither fluid shader.",
+      pricing: { usd: 0, cny: 0 },
+    },
+    {
+      slug: "tsl-neural-cloth",
+      title_en: "TSL Neural Cloth Hero",
+      title_zh: "TSL 神经布料首屏",
+      tier: "free",
+      pillar: "sections",
+      category: "hero-section",
+      category_en: "3D Heroes",
+      industry: "luxury-fashion",
+      theme: "dark",
+      renderer: "webgpu-tsl",
+      capabilities: ["webgpu-tsl", "soft-body-cloth", "cursor-physics"],
+      tech_stack: ["Three.js", "WebGPU", "TSL", "WebGL2 Fallback"],
+      tags: ["webgpu", "tsl", "cloth", "soft-body"],
+      one_liner_en: "26KB NeDO WebGPU + TSL neural cloth hero with WebGL2 XPBD fallback.",
       pricing: { usd: 0, cny: 0 },
     },
   ],
@@ -38,6 +56,74 @@ const FIXTURE_CATALOG = {
       tags: ["launch", "saas", "devtool", "mp4"],
     },
   ],
+};
+
+const FIXTURE_REGISTRY = {
+  name: "motion3d",
+  homepage: "https://motion3d.dev",
+  description: "Motion3D v3.0 Shadcn Registry with 20 free MIT 3D & WebGPU/TSL blocks.",
+  items: [
+    {
+      name: "tsl-neural-cloth",
+      type: "registry:block",
+      title: "TSL Neural Cloth — WebGPU Soft-Body Hero",
+      description: "Free MIT Three.js WebGPU + TSL cloth hero with WebGL2 XPBD fallback.",
+      categories: ["sections", "hero-section", "webgpu-tsl", "soft-body-cloth"],
+      meta: {
+        url: "https://motion3d.dev/works/tsl-neural-cloth/",
+        reactComponent: "TslNeuralCloth",
+        nativeReactCanvas: true,
+        renderer: "webgpu-tsl",
+        techStack: ["Three.js", "WebGPU", "TSL", "WebGL2 Fallback"],
+        license: "MIT",
+        tier: "free",
+      },
+      files: [{ path: "motion3d/tsl-neural-cloth.tsx", type: "registry:component" }],
+    },
+    {
+      name: "dither-tide",
+      type: "registry:block",
+      title: "Dither Tide — 4-Color Ordered Dither Fluid Shader",
+      description: "Zero-dependency WebGL2 Bayer ordered-dither fluid shader.",
+      categories: ["scenes-shaders", "webgl-shader", "cursor-physics"],
+      meta: {
+        url: "https://motion3d.dev/works/dither-tide/",
+        reactComponent: "DitherTide",
+        nativeReactCanvas: true,
+        techStack: ["WebGL / GLSL", "HTML5"],
+        license: "MIT",
+        tier: "free",
+      },
+      files: [{ path: "motion3d/dither-tide.tsx", type: "registry:component" }],
+    },
+  ],
+};
+
+const FIXTURE_BLOCKS = {
+  "tsl-neural-cloth": {
+    ...FIXTURE_REGISTRY.items[0],
+    dependencies: ["three"],
+    files: [
+      {
+        path: "motion3d/tsl-neural-cloth.tsx",
+        target: "components/motion3d/tsl-neural-cloth.tsx",
+        type: "registry:component",
+        content: "'use client';\nexport function TslNeuralCloth() { return <canvas data-renderer=\"webgpu-tsl\" />; }\n",
+      },
+    ],
+  },
+  "dither-tide": {
+    ...FIXTURE_REGISTRY.items[1],
+    dependencies: [],
+    files: [
+      {
+        path: "motion3d/dither-tide.tsx",
+        target: "components/motion3d/dither-tide.tsx",
+        type: "registry:component",
+        content: "'use client';\nexport function DitherTide() { return <canvas data-renderer=\"webgl2\" />; }\n",
+      },
+    ],
+  },
 };
 
 function makeFixtureFetch(recordedCalls = []) {
@@ -68,6 +154,14 @@ function makeFixtureFetch(recordedCalls = []) {
         download_url: "https://motion3d.dev/api/signed/dither-tide.zip",
       });
     }
+    if (parsed.pathname === "/r/registry.json") {
+      return Response.json(FIXTURE_REGISTRY);
+    }
+    if (parsed.pathname.startsWith("/r/") && parsed.pathname.endsWith(".json")) {
+      const slug = decodeURIComponent(parsed.pathname.slice("/r/".length, -".json".length));
+      if (FIXTURE_BLOCKS[slug]) return Response.json(FIXTURE_BLOCKS[slug]);
+      return Response.json({ error: "Block not found" }, { status: 404 });
+    }
     if (parsed.pathname === "/api/redirect-cross") {
       return new Response(null, { status: 302, headers: { location: "https://external.example.com/secret-leak-check" } });
     }
@@ -87,14 +181,16 @@ test("GET /health and /.well-known/mcp/server-card.json return valid discovery m
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
+  assert.equal(health.version, "2.0.0");
   assert.equal(health.version, SERVER_VERSION);
+  assert.equal(health.tools, 6);
   assert.equal(health.transport, "streamable-http");
 
   const cardRes = await worker.fetch(new Request("https://mcp.motion3d.dev/.well-known/mcp/server-card.json"));
   assert.equal(cardRes.status, 200);
   const card = await cardRes.json();
   assert.equal(card.transport.url, "https://mcp.motion3d.dev/mcp");
-  assert.equal(card.tools.length, 4);
+  assert.equal(card.tools.length, 6);
 });
 
 test("GET /mcp returns 405 for SSE-only Accept, HTML for browsers, JSON for application/json", async () => {
@@ -151,7 +247,14 @@ test("Streamable HTTP MCP lifecycle: initialize, notification 202, tools/list, t
   const listBody = await listRes.json();
   assert.deepEqual(
     listBody.result.tools.map((t) => t.name),
-    ["search_motion3d_works", "search_motion3d_skills", "get_motion3d_asset_detail", "get_motion3d_install_package"]
+    [
+      "search_motion3d_works",
+      "search_motion3d_skills",
+      "get_motion3d_asset_detail",
+      "get_motion3d_install_package",
+      "list_motion3d_tools",
+      "get_shadcn_tsl_block",
+    ]
   );
 
   // 4. search_motion3d_works
@@ -205,7 +308,7 @@ test("Streamable HTTP MCP lifecycle: initialize, notification 202, tools/list, t
     })
   );
   const resFree = JSON.parse((await resRead.json()).result.contents[0].text);
-  assert.equal(resFree.free_works_count, 1);
+  assert.equal(resFree.free_works_count, 2);
   assert.equal(resFree.free_skills_count, 1);
 
   // 7. prompts/list & prompts/get (including beginner quickstart prompts)
@@ -261,4 +364,67 @@ test("Bearer token is forwarded per-request ONLY without bleeding to anonymous r
 
   assert.equal(calls[0].headers.Authorization, "Bearer m3d_secret_test");
   assert.equal(calls[1].headers.Authorization, undefined);
+});
+
+test("v2.0 Worker tools: renderer filter, list_motion3d_tools, and get_shadcn_tsl_block", async () => {
+  const worker = createWorkerHandler({ fetchImpl: makeFixtureFetch() });
+
+  const callTool = async (id, name, args) => {
+    const res = await worker.fetch(
+      new Request("https://mcp.motion3d.dev/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }),
+      })
+    );
+    assert.equal(res.status, 200);
+    return res.json();
+  };
+
+  // 1. renderer="webgpu-tsl" + capability="soft-body-cloth"
+  const webgpuRpc = await callTool(1, "search_motion3d_works", {
+    renderer: "webgpu-tsl",
+    capability: "soft-body-cloth",
+  });
+  const webgpuData = JSON.parse(webgpuRpc.result.content[0].text);
+  assert.equal(webgpuData.matched_count, 1);
+  assert.equal(webgpuData.works[0].slug, "tsl-neural-cloth");
+  assert.equal(webgpuData.works[0].renderer, "webgpu-tsl");
+
+  // 2. list_motion3d_tools (all, ecommerce, webgpu-vfx)
+  const allToolsRpc = await callTool(2, "list_motion3d_tools", { suite: "all" });
+  const allTools = JSON.parse(allToolsRpc.result.content[0].text);
+  assert.equal(allTools.total_tools, 9);
+  assert.equal(allTools.returned_count, 9);
+  assert.equal(allTools.tools[0].slug, "neural-cloth-hero-lab");
+  assert.match(allTools.tools[0].url, /utm_source=mcp_remote/);
+
+  const ecomToolsRpc = await callTool(3, "list_motion3d_tools", { suite: "ecommerce" });
+  assert.equal(JSON.parse(ecomToolsRpc.result.content[0].text).returned_count, 4);
+
+  const vfxToolsRpc = await callTool(4, "list_motion3d_tools", { suite: "webgpu-vfx" });
+  assert.equal(JSON.parse(vfxToolsRpc.result.content[0].text).returned_count, 5);
+
+  // 3. get_shadcn_tsl_block listing (filter="tsl" & filter="works")
+  const tslListRpc = await callTool(5, "get_shadcn_tsl_block", { filter: "tsl" });
+  const tslList = JSON.parse(tslListRpc.result.content[0].text);
+  assert.equal(tslList.mode, "list");
+  assert.equal(tslList.include_code, false);
+  assert.equal(tslList.returned_count, 1);
+  assert.equal(tslList.blocks[0].cli_command, "npx shadcn@latest add @motion3d/tsl-neural-cloth");
+
+  const worksListRpc = await callTool(6, "get_shadcn_tsl_block", { filter: "works" });
+  const worksList = JSON.parse(worksListRpc.result.content[0].text);
+  assert.equal(worksList.returned_count, 1);
+  assert.equal(worksList.blocks[0].name, "dither-tide");
+
+  // 4. get_shadcn_tsl_block specific block fetch (include_code defaults to true)
+  const blockDetailRpc = await callTool(7, "get_shadcn_tsl_block", { name: "tsl-neural-cloth" });
+  const blockDetail = JSON.parse(blockDetailRpc.result.content[0].text);
+  assert.equal(blockDetail.mode, "detail");
+  assert.equal(blockDetail.include_code, true);
+  assert.equal(blockDetail.cli_command, "npx shadcn@latest add @motion3d/tsl-neural-cloth");
+  assert.equal(blockDetail.renderer, "webgpu-tsl");
+  assert.match(blockDetail.fallback_notes, /WebGL2/i);
+  assert.ok(blockDetail.tsx_component.content.includes("export function TslNeuralCloth"));
 });

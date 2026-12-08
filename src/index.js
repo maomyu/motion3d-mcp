@@ -2,15 +2,17 @@
 /**
  * Motion3D Official MCP (Model Context Protocol) Server
  * ----------------------------------------------------------------------------
- * Live dynamic bridge to Motion3D (https://motion3d.dev) — Taxonomy v2 (5+1):
- *  - search_motion3d_works     Search live 3D websites, sections, components & shaders
+ * Live dynamic bridge to Motion3D (https://motion3d.dev) — Taxonomy v2.1 (5+1):
+ *  - search_motion3d_works     Search live 3D websites, sections, components & shaders (WebGPU/TSL + WebGL2)
  *  - search_motion3d_skills    Search live Visual Video Agent Skills
- *  - get_motion3d_asset_detail Inspect v2 taxonomy, tech stack, palettes & entitlement
+ *  - get_motion3d_asset_detail Inspect v2.1 taxonomy, tech stack, renderer, palettes & entitlement
  *  - install_motion3d_asset    Install free or authorized Pro ZIP to local dir
+ *  - list_motion3d_tools       List all 9 zero-login browser-local Motion3D 3D tools
+ *  - get_shadcn_tsl_block      List or fetch live @motion3d Shadcn Registry & WebGPU/TSL React TSX blocks
  *
- * Every call queries the live Motion3D catalog API (zero hardcoded asset lists),
- * so newly released 3D blueprints and Video Skills are immediately discoverable
- * and installable without updating this package.
+ * Every call queries the live Motion3D catalog & registry APIs (zero hardcoded asset lists),
+ * so newly released 3D blueprints, WebGPU/TSL blocks, and Video Skills are immediately
+ * discoverable and installable without updating this package.
  */
 
 import fs from "node:fs";
@@ -22,6 +24,7 @@ import { z } from "zod";
 import { Motion3DClient, Motion3DApiError, PKG_VERSION } from "./client.js";
 import { rankSearchCandidates } from "./search.js";
 import {
+  RENDERERS,
   SKILL_GROUP_META,
   WEB_PILLARS,
   SKILL_GROUPS,
@@ -33,6 +36,12 @@ import {
   formatSkillDetail,
   formatWorkDetail,
 } from "./taxonomy.js";
+import {
+  SHADCN_BLOCK_FILTERS,
+  TOOL_SUITES,
+  fetchShadcnTslBlock,
+  listMotion3DTools,
+} from "./tools-registry.js";
 import { extractZipToDir } from "./zip.js";
 
 const client = new Motion3DClient();
@@ -101,13 +110,13 @@ const server = new McpServer({
 /* ---------------- Tool 1: search_motion3d_works ---------------- */
 server.tool(
   "search_motion3d_works",
-  "Search Motion3D's live Taxonomy v2 catalog of original 3D websites, drop-in sections, interactive components, and WebGL2/GLSL shaders (Three.js, WebGL2, GSAP) by keyword, pillar, 15 subcategories, 8 business industries, 6 capabilities, theme, delivery channel, difficulty, or tier. Transparently maps legacy v1 category/industry/interaction aliases.",
+  "Search Motion3D's live Taxonomy v2.1 catalog of original 3D websites, drop-in sections, interactive components, and WebGPU/TSL & WebGL2/GLSL shaders (Three.js, WebGPU, TSL, WebGL2, GSAP) by keyword, pillar, 15 subcategories, 8 business industries, 9 capabilities (incl. webgpu-tsl, soft-body-cloth, gaussian-splatting), renderer (webgpu-tsl | webgl2), theme, delivery channel, difficulty, or tier. Transparently maps legacy v1 category/industry/interaction aliases.",
   {
-    query: z.string().optional().describe("Free-text search across title, description, tags, capabilities, and tech stack (EN or ZH)"),
+    query: z.string().optional().describe("Free-text search across title, description, tags, capabilities, renderer, and tech stack (EN or ZH)"),
     pillar: z
       .enum(WEB_PILLARS)
       .optional()
-      .describe("Optional Taxonomy v2 web pillar: websites, sections, components, or scenes-shaders"),
+      .describe("Optional Taxonomy v2.1 web pillar: websites, sections, components, or scenes-shaders"),
     category: z
       .string()
       .optional()
@@ -124,12 +133,16 @@ server.tool(
       .string()
       .optional()
       .describe(
-        "Optional interaction capability: 3d-object, scroll-choreography, cursor-physics, configurator-cart, live-controller, audio-reactive (legacy aliases like 3d-scene, scroll-story, shop-cart, glsl-shader auto-mapped)"
+        "Optional capability: 3d-object, scroll-choreography, cursor-physics, configurator-cart, live-controller, audio-reactive, webgpu-tsl, soft-body-cloth, gaussian-splatting (legacy aliases like 3d-scene, scroll-story, shop-cart, glsl-shader, webgpu, cloth, 3dgs auto-mapped)"
       ),
     interaction: z
       .string()
       .optional()
       .describe("Legacy alias for capability (e.g. 3d-scene, scroll-story, cursor-physics, shop-cart, glsl-shader); automatically normalized"),
+    renderer: z
+      .enum(RENDERERS)
+      .optional()
+      .describe("Optional graphics renderer filter: webgpu-tsl or webgl2"),
     theme: z
       .string()
       .optional()
@@ -145,7 +158,7 @@ server.tool(
     tier: z.enum(["all", "free", "featured", "standard"]).optional().default("all").describe("Filter by access tier (default: all)"),
     limit: z.number().int().min(1).max(50).optional().default(12).describe("Maximum results to return (default: 12)"),
   },
-  async ({ query, pillar, category, industry, capability, interaction, theme, delivery, difficulty, tier, limit }) => {
+  async ({ query, pillar, category, industry, capability, interaction, renderer, theme, delivery, difficulty, tier, limit }) => {
     try {
       const cat = await client.getCatalog();
       const allItems = Array.isArray(cat.items) ? cat.items : [];
@@ -160,6 +173,7 @@ server.tool(
         industry,
         capability,
         interaction,
+        renderer,
         theme,
         delivery,
         difficulty,
@@ -186,6 +200,7 @@ server.tool(
             it.industry_zh,
             it.industry_group_en,
             it.industry_group_zh,
+            d.renderer,
             d.theme,
             d.difficulty,
             ...d.capabilities,
@@ -217,6 +232,7 @@ server.tool(
           industry: d.industry || it.industry_key || it.industry_en,
           industry_en: it.industry_group_en || it.industry_en,
           industry_zh: it.industry_group_zh || it.industry_zh,
+          renderer: d.renderer,
           theme: d.theme,
           capabilities: d.capabilities,
           interactions: it.interactions || [],
@@ -234,11 +250,13 @@ server.tool(
       });
 
       const websitesCount = allItems.filter((x) => deriveWorkV2Fields(x).pillar === "websites").length;
+      const freeWorks = allItems.filter((x) => x.tier === "free");
+      const freeSampleSlugs = freeWorks.slice(0, 6).map((x) => x.slug).join(", ");
       const zeroResultHint =
         filtered.length === 0
           ? appliedFilters.pillar === "websites" && appliedFilters.tier === "free"
-            ? `No free multi-section 3D websites exist yet. All 9 permanently free MIT 3D works live under pillar='sections' (stratum-echo), pillar='components' (solaia-louvre, cairn-seal, maren-desk), and pillar='scenes-shaders' (dither-tide, halftone-swell, pelagic-glass, noctis-loom, nocturne-veil). Omit tier='free' to browse all ${websitesCount} Pro 3D websites, or omit pillar to search all 9 free MIT works.`
-            : "No works matched all filters. Try removing one filter (e.g. pillar, tier, or theme) or using broader keywords."
+            ? `No free multi-section 3D websites matched in this catalog slice. Browse all ${freeWorks.length} permanently free MIT 3D works across pillars${freeSampleSlugs ? ` (e.g. ${freeSampleSlugs})` : ""}, omit tier='free' to browse all ${websitesCount} Pro 3D websites, or call get_shadcn_tsl_block to inspect all 20 free MIT @motion3d Shadcn & WebGPU/TSL blocks.`
+            : "No works matched all filters. Try removing one filter (e.g. pillar, renderer, tier, or theme) or using broader keywords."
           : undefined;
 
       const payload = {
@@ -401,7 +419,7 @@ server.tool(
 /* ---------------- Tool 3: get_motion3d_asset_detail ---------------- */
 server.tool(
   "get_motion3d_asset_detail",
-  "Get detailed Taxonomy v2 specifications for a single Motion3D 3D web blueprint or Visual Video Agent Skill, including pillar, category, industry, capabilities, delivery channels, difficulty, tech stack, color palettes, file list, canonical URLs, and current entitlement.",
+  "Get detailed Taxonomy v2.1 specifications for a single Motion3D 3D web blueprint or Visual Video Agent Skill, including pillar, category, industry, renderer, capabilities, delivery channels, difficulty, tech stack, color palettes, file list, canonical URLs, and current entitlement.",
   {
     slug: z.string().min(1).describe("Asset slug (from search_motion3d_works or search_motion3d_skills)"),
     type: z.enum(["auto", "work", "skill"]).optional().default("auto").describe("Asset type: auto, work, or skill (default: auto)"),
@@ -605,6 +623,77 @@ server.tool(
   }
 );
 
+/* ---------------- Tool 5: list_motion3d_tools ---------------- */
+server.tool(
+  "list_motion3d_tools",
+  "List all 9 zero-login, 100% browser-local Motion3D free 3D tools — including Neural Cloth & Soft-Body Hero Lab (26KB NeDO WebGPU + WebGL2 XPBD fallback), 3DGS Bubble Portal Hero Builder, AI 3D to 1MB WebGPU Studio & GLB Compressor, 3D Product Configurator Builder, Shopify 3D Embed Generator, 3D E-Commerce TCO Calculator, WebGL Hero Generator, 3D Showcase Mockup, and VFX Flipbook Generator. Zero API key required.",
+  {
+    suite: z
+      .enum(TOOL_SUITES)
+      .optional()
+      .default("all")
+      .describe("Optional tool suite filter: all (9 tools), ecommerce (4 tools), or webgpu-vfx (5 tools). Default: all"),
+  },
+  async ({ suite }) => {
+    try {
+      const payload = listMotion3DTools({
+        suite,
+        origin: client.baseUrl,
+        withUtm: withMcpUtm,
+      });
+      return {
+        content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+      };
+    } catch (err) {
+      return formatErrorResult(err, { action: "list_motion3d_tools" });
+    }
+  }
+);
+
+/* ---------------- Tool 6: get_shadcn_tsl_block ---------------- */
+server.tool(
+  "get_shadcn_tsl_block",
+  "List live @motion3d Shadcn Registry blocks (20 free MIT blocks including 8 WebGPU + TSL blocks) from /r/registry.json, or fetch a specific block's exact `npx shadcn@latest add @motion3d/<name>` CLI command, tech stack, WebGPU/WebGL2 fallback notes, and full drop-in React TSX component source from /r/<name>.json. Zero API key required.",
+  {
+    name: z
+      .string()
+      .optional()
+      .describe("Optional block slug (e.g. 'dither-tide' or '@motion3d/tsl-neural-cloth'). Omit to list all live blocks from /r/registry.json."),
+    filter: z
+      .enum(SHADCN_BLOCK_FILTERS)
+      .optional()
+      .default("all")
+      .describe("Optional block filter when listing: all, tsl (WebGPU + TSL blocks), or works (3D web work blocks). Default: all"),
+    include_code: z
+      .boolean()
+      .optional()
+      .describe("Include full React TSX component source code. Defaults to false when listing all blocks, and true when fetching a specific 'name'."),
+  },
+  async ({ name, filter, include_code }) => {
+    try {
+      const res = await fetchShadcnTslBlock({
+        client,
+        name,
+        filter,
+        include_code,
+        origin: client.baseUrl,
+        withUtm: withMcpUtm,
+      });
+      if (res.isError) {
+        return {
+          isError: true,
+          content: [{ type: "text", text: res.text }],
+        };
+      }
+      return {
+        content: [{ type: "text", text: JSON.stringify(res.payload, null, 2) }],
+      };
+    } catch (err) {
+      return formatErrorResult(err, { action: "get_shadcn_tsl_block" });
+    }
+  }
+);
+
 /* ---------------- Beginner-First MCP Prompts (3 Slash-Menu Guides) ---------------- */
 
 server.prompt(
@@ -736,22 +825,24 @@ async function runCliCheck() {
     reachErr = err?.name === "AbortError" ? "Request timed out (5s)" : err?.message || String(err);
   }
 
-  const allTotal = stats?.all_total ?? 395;
-  const freeTotal = stats?.free_total ?? 49;
-  const worksFree = stats?.works_free ?? 9;
-  const skillsFree = stats?.skills_free ?? 40;
-  const toolsTotal = stats?.tools_total ?? 3;
-  const agentSkillsTotal = stats?.agent_skills_total ?? 4;
+  const allTotal = stats?.all_total ?? 417;
+  const freeTotal = stats?.free_total ?? 53;
+  const worksFree = stats?.works_free ?? 12;
+  const skillsFree = stats?.skills_free ?? 41;
+  const shadcnTotal = stats?.shadcn_blocks_total ?? 20;
+  const toolsTotal = stats?.tools_total ?? 9;
+  const agentSkillsTotal = stats?.agent_skills_total ?? 8;
 
   const lines = [
     "",
-    `  Motion3D MCP Server v${PKG_VERSION}`,
+    `  Motion3D MCP Server v${PKG_VERSION} (Motion3D v3.0 · 6 MCP Tools)`,
     "  ────────────────────────────────────────────────────────────────────",
     stats
       ? `  [OK] Connected to ${client.baseUrl}`
       : `  [!] Could not reach ${statsUrl} (${reachErr}) — check your network if offline`,
-    `  Catalog:  ${allTotal} live assets · ${freeTotal} Free MIT (${worksFree} 3D Web + ${skillsFree} Video Skills) + ${toolsTotal} Browser Tools + ${agentSkillsTotal} MIT Design Skills`,
-    `  Auth:     ${client.hasApiKey ? "MOTION3D_API_KEY configured (Pro unlocked)" : `Anonymous free tier (zero API key needed for all ${freeTotal} free MIT assets + ${agentSkillsTotal} MIT design skills)`}`,
+    `  Catalog:  ${allTotal} live assets · ${freeTotal} Free MIT (${worksFree} 3D Web + ${skillsFree} Video Skills) + ${shadcnTotal} @motion3d Shadcn Blocks + ${toolsTotal} Browser Tools + ${agentSkillsTotal} MIT Design Skills`,
+    `  Auth:     ${client.hasApiKey ? "MOTION3D_API_KEY configured (Pro unlocked)" : `Anonymous free tier (zero API key needed for all ${freeTotal} free MIT assets, ${shadcnTotal} Shadcn blocks, ${toolsTotal} tools & ${agentSkillsTotal} MIT design skills)`}`,
+    `  Tools:    search_motion3d_works · search_motion3d_skills · get_motion3d_asset_detail · install_motion3d_asset · list_motion3d_tools · get_shadcn_tsl_block`,
     `  Prompts:  quickstart_demo · build_3d_hero · make_launch_video`,
     "",
     "  [!] MCP servers run automatically inside your AI app — no need to keep this terminal open.",
@@ -778,7 +869,7 @@ async function runCliCheck() {
 function printCliHelp() {
   console.log(
     [
-      `motion3d-mcp v${PKG_VERSION} — Official Motion3D MCP Server (4 tools + 3 guided prompts)`,
+      `motion3d-mcp v${PKG_VERSION} — Official Motion3D MCP Server (6 tools + 3 guided prompts)`,
       "",
       "Usage:",
       "  npx -y motion3d-mcp --check     Check connectivity & print beginner setup guide",
