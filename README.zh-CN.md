@@ -10,6 +10,7 @@
 [![npm version](https://img.shields.io/npm/v/motion3d-mcp?color=7c5cff&label=npm)](https://www.npmjs.com/package/motion3d-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](./LICENSE)
 [![Free MIT Assets](https://img.shields.io/badge/Free_MIT-49_套免_Key_商用-f59e0b)](https://motion3d.dev/zh/free/)
+[![maomyu/motion3d-mcp MCP server](https://glama.ai/mcp/servers/maomyu/motion3d-mcp/badges/score.svg)](https://glama.ai/mcp/servers/maomyu/motion3d-mcp)
 
 [中文官网](https://motion3d.dev/zh/) · [49 套免费画廊](https://motion3d.dev/zh/free/) · [3D 电商方案库](https://motion3d.dev/zh/ecommerce/) · [2026 性能基准](https://motion3d.dev/zh/benchmarks/3d-ecommerce-performance-2026/) · [304 套视频技能](https://motion3d.dev/zh/skills/) · [4 套免费设计 Skills](https://motion3d.dev/zh/assets/agent-skills/) · [7 款免费在线 3D 工具](https://motion3d.dev/zh/tools/) · [MCP 文档](https://motion3d.dev/zh/mcp/)
 
@@ -22,7 +23,7 @@
 | 你正在用的工具 | 推荐接法 | 能不能自动把源码解压到你电脑？ |
 |---|---|---|
 | **Claude Code / Cursor / Cherry Studio（DeepSeek）/ Trae / Antigravity / Codex / VS Code / Cline** | **本地 Stdio MCP**（`npx -y motion3d-mcp`） | **能** — 直接下载解压进项目文件夹 |
-| **网页版 ChatGPT（或不想装 Node）** | **远程 HTTP MCP**（`https://mcp.motion3d.dev/mcp`） | **仅检索与返回下载链接**（不能自动写盘） |
+| **网页版 ChatGPT（或不想装 Node）** | **远程 HTTP MCP**（`https://mcp.motion3d.dev/mcp`，含远程专用工具 `get_motion3d_install_package` 返回签名直链与 `npx shadcn` / `npx skills` 安装命令） | **仅检索与返回安装包元数据/直链**（不能自动写盘） |
 | **DeepSeek Harness (`dsh`) 或无 MCP 工具** | 安装 [motion3d-skills](https://github.com/maomyu/motion3d-skills/blob/main/README.zh-CN.md)（`npx skills add maomyu/motion3d-skills`） | **能** — 自带免 MCP 命令行工具 |
 
 > **下方所有配置都默认零 Key 可用**，直接原样复制粘贴即可浏览全部 395 套资产并免费安装 49 套 MIT 商用模板与 4 套免费 MIT 设计 Skills。
@@ -157,6 +158,6 @@ args = ["-y", "motion3d-mcp"]
 
 ## 相关链接
 
-- **完整英文技术文档（含 4 工具参数表与安全架构）**：[README.md](README.md)
+- **完整英文技术文档（含本地 4 工具 + 远程 HTTP `get_motion3d_install_package` 参数表与安全架构）**：[README.md](README.md)
 - **离线技能包（`npx skills add`）**：[maomyu/motion3d-skills](https://github.com/maomyu/motion3d-skills)（[中文新手指南](https://github.com/maomyu/motion3d-skills/blob/main/README.zh-CN.md)）
 - **开源协议**：[MIT](./LICENSE)
