@@ -181,16 +181,16 @@ test("GET /health and /.well-known/mcp/server-card.json return valid discovery m
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, "2.0.0");
+  assert.equal(health.version, "2.1.0");
   assert.equal(health.version, SERVER_VERSION);
-  assert.equal(health.tools, 6);
+  assert.equal(health.tools, 7);
   assert.equal(health.transport, "streamable-http");
 
   const cardRes = await worker.fetch(new Request("https://mcp.motion3d.dev/.well-known/mcp/server-card.json"));
   assert.equal(cardRes.status, 200);
   const card = await cardRes.json();
   assert.equal(card.transport.url, "https://mcp.motion3d.dev/mcp");
-  assert.equal(card.tools.length, 6);
+  assert.equal(card.tools.length, 7);
 });
 
 test("GET /mcp returns 405 for SSE-only Accept, HTML for browsers, JSON for application/json", async () => {
@@ -254,6 +254,7 @@ test("Streamable HTTP MCP lifecycle: initialize, notification 202, tools/list, t
       "get_motion3d_install_package",
       "list_motion3d_tools",
       "get_shadcn_tsl_block",
+      "get_camera_previs_script",
     ]
   );
 
@@ -391,19 +392,20 @@ test("v2.0 Worker tools: renderer filter, list_motion3d_tools, and get_shadcn_ts
   assert.equal(webgpuData.works[0].slug, "tsl-neural-cloth");
   assert.equal(webgpuData.works[0].renderer, "webgpu-tsl");
 
-  // 2. list_motion3d_tools (all, ecommerce, webgpu-vfx)
+  // 2. list_motion3d_tools (all=11, ecommerce=4, webgpu-vfx=7)
   const allToolsRpc = await callTool(2, "list_motion3d_tools", { suite: "all" });
   const allTools = JSON.parse(allToolsRpc.result.content[0].text);
-  assert.equal(allTools.total_tools, 9);
-  assert.equal(allTools.returned_count, 9);
+  assert.equal(allTools.total_tools, 11);
+  assert.equal(allTools.returned_count, 11);
   assert.equal(allTools.tools[0].slug, "neural-cloth-hero-lab");
+  assert.ok(allTools.tools.some((t) => t.slug === "3d-camera-previs"));
   assert.match(allTools.tools[0].url, /utm_source=mcp_remote/);
 
   const ecomToolsRpc = await callTool(3, "list_motion3d_tools", { suite: "ecommerce" });
   assert.equal(JSON.parse(ecomToolsRpc.result.content[0].text).returned_count, 4);
 
   const vfxToolsRpc = await callTool(4, "list_motion3d_tools", { suite: "webgpu-vfx" });
-  assert.equal(JSON.parse(vfxToolsRpc.result.content[0].text).returned_count, 5);
+  assert.equal(JSON.parse(vfxToolsRpc.result.content[0].text).returned_count, 7);
 
   // 3. get_shadcn_tsl_block listing (filter="tsl" & filter="works")
   const tslListRpc = await callTool(5, "get_shadcn_tsl_block", { filter: "tsl" });
@@ -427,4 +429,35 @@ test("v2.0 Worker tools: renderer filter, list_motion3d_tools, and get_shadcn_ts
   assert.equal(blockDetail.renderer, "webgpu-tsl");
   assert.match(blockDetail.fallback_notes, /WebGL2/i);
   assert.ok(blockDetail.tsx_component.content.includes("export function TslNeuralCloth"));
+
+  // 5. get_camera_previs_script (list + paste-ready comfyui-node script + preset default focal)
+  const previsListRpc = await callTool(8, "get_camera_previs_script", { query: "drone" });
+  const previsList = JSON.parse(previsListRpc.result.content[0].text);
+  assert.equal(previsList.mode, "list");
+  assert.equal(previsList.total_presets, 18);
+  assert.ok(previsList.presets.some((p) => p.id === "low-drone-flythrough"));
+
+  const previsScriptRpc = await callTool(9, "get_camera_previs_script", {
+    preset: "product-360-macro",
+    scene: "ecommerce-plinth",
+    pass: "depth",
+    format: "comfyui-node",
+  });
+  const previsScript = JSON.parse(previsScriptRpc.result.content[0].text);
+  assert.equal(previsScript.mode, "script");
+  assert.equal(previsScript.format, "comfyui-node");
+  assert.equal(previsScript.config.focal_mm, 50);
+  assert.equal(previsScript.config.scene, "ecommerce-plinth");
+  assert.ok(!previsScript.comfyui_threejs_script.includes("export function"));
+  assert.ok(previsScript.comfyui_threejs_script.includes("Product Studio Pedestal"));
+
+  const previsEsmRpc = await callTool(10, "get_camera_previs_script", {
+    preset: "fpv-dive-pullup",
+    scene: "canyon-monolith",
+    format: "esm",
+  });
+  const previsEsm = JSON.parse(previsEsmRpc.result.content[0].text);
+  assert.equal(previsEsm.config.focal_mm, 24);
+  assert.ok(previsEsm.comfyui_threejs_script.includes("export function createMotion3DPrevis"));
+  assert.ok(previsEsm.comfyui_threejs_script.includes("Basalt Canyon"));
 });

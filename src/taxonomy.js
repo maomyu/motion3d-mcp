@@ -4,7 +4,7 @@ import { normalizeQuery } from "./search.js";
  * Motion3D Taxonomy v2.1 SSOT mirror + legacy v1 alias normalization.
  * Aligned with https://motion3d.dev Taxonomy v2.1 (5+1 pillars, 15 web categories,
  * 8 business industries, 9 interaction/rendering capabilities, 2 renderers,
- * 2 video skill groups, 3 difficulties, 9 browser 3D tools).
+ * 2 video skill groups, 3 difficulties, 10 browser 3D tools).
  */
 
 export const PILLAR_META = {
@@ -139,6 +139,8 @@ export const BROWSER_TOOLS = [
   "webgl-hero-generator",
   "3d-showcase-mockup",
   "vfx-flipbook-generator",
+  "4k-cinema-recorder",
+  "3d-camera-previs",
 ];
 
 export const DESIGN_AGENT_SKILLS = [

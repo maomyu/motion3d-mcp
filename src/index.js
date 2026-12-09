@@ -7,8 +7,9 @@
  *  - search_motion3d_skills    Search live Visual Video Agent Skills
  *  - get_motion3d_asset_detail Inspect v2.1 taxonomy, tech stack, renderer, palettes & entitlement
  *  - install_motion3d_asset    Install free or authorized Pro ZIP to local dir
- *  - list_motion3d_tools       List all 9 zero-login browser-local Motion3D 3D tools
+ *  - list_motion3d_tools       List all 11 zero-login browser-local Motion3D 3D tools
  *  - get_shadcn_tsl_block      List or fetch live @motion3d Shadcn Registry & WebGPU/TSL React TSX blocks
+ *  - get_camera_previs_script  Search 18 cinema camera presets or fetch runnable ComfyUI Three.js r180+ scripts
  *
  * Every call queries the live Motion3D catalog & registry APIs (zero hardcoded asset lists),
  * so newly released 3D blueprints, WebGPU/TSL blocks, and Video Skills are immediately
@@ -42,6 +43,13 @@ import {
   fetchShadcnTslBlock,
   listMotion3DTools,
 } from "./tools-registry.js";
+import {
+  PREVIS_EASINGS,
+  PREVIS_FORMATS,
+  PREVIS_GROUPS,
+  PREVIS_PASSES,
+  getCameraPrevisScript,
+} from "./previs-scripts.js";
 import { extractZipToDir } from "./zip.js";
 
 const client = new Motion3DClient();
@@ -255,7 +263,7 @@ server.tool(
       const zeroResultHint =
         filtered.length === 0
           ? appliedFilters.pillar === "websites" && appliedFilters.tier === "free"
-            ? `No free multi-section 3D websites matched in this catalog slice. Browse all ${freeWorks.length} permanently free MIT 3D works across pillars${freeSampleSlugs ? ` (e.g. ${freeSampleSlugs})` : ""}, omit tier='free' to browse all ${websitesCount} Pro 3D websites, or call get_shadcn_tsl_block to inspect all 20 free MIT @motion3d Shadcn & WebGPU/TSL blocks.`
+            ? `No free multi-section 3D websites matched in this catalog slice. Browse all ${freeWorks.length} permanently free MIT 3D works across pillars${freeSampleSlugs ? ` (e.g. ${freeSampleSlugs})` : ""}, omit tier='free' to browse all ${websitesCount} Pro 3D websites, or call get_shadcn_tsl_block to inspect all 26 free MIT @motion3d Shadcn & WebGPU/TSL blocks.`
             : "No works matched all filters. Try removing one filter (e.g. pillar, renderer, tier, or theme) or using broader keywords."
           : undefined;
 
@@ -626,13 +634,13 @@ server.tool(
 /* ---------------- Tool 5: list_motion3d_tools ---------------- */
 server.tool(
   "list_motion3d_tools",
-  "List all 9 zero-login, 100% browser-local Motion3D free 3D tools — including Neural Cloth & Soft-Body Hero Lab (26KB NeDO WebGPU + WebGL2 XPBD fallback), 3DGS Bubble Portal Hero Builder, AI 3D to 1MB WebGPU Studio & GLB Compressor, 3D Product Configurator Builder, Shopify 3D Embed Generator, 3D E-Commerce TCO Calculator, WebGL Hero Generator, 3D Showcase Mockup, and VFX Flipbook Generator. Zero API key required.",
+  "List all 11 zero-login, 100% browser-local Motion3D free 3D tools — including 3D Camera Pre-vis Generator (Seedance / ComfyUI / Kling reference video + Linear Depth + Normal + ComfyUI r180+ scripts), 4K Cinema Recorder (WebCodecs VP9/H.264 + 4x/8x sub-frame motion blur), Neural Cloth & Soft-Body Hero Lab, 3DGS Bubble Portal Hero Builder, AI 3D to 1MB WebGPU Studio & GLB Compressor (with .bake radiosity), 3D Product Configurator Builder, Shopify 3D Embed Generator, 3D E-Commerce TCO Calculator, WebGL Hero Generator, 3D Showcase Mockup, and VFX Flipbook Generator. Zero API key required.",
   {
     suite: z
       .enum(TOOL_SUITES)
       .optional()
       .default("all")
-      .describe("Optional tool suite filter: all (9 tools), ecommerce (4 tools), or webgpu-vfx (5 tools). Default: all"),
+      .describe("Optional tool suite filter: all (11 tools), ecommerce (4 tools), or webgpu-vfx (7 tools). Default: all"),
   },
   async ({ suite }) => {
     try {
@@ -653,7 +661,7 @@ server.tool(
 /* ---------------- Tool 6: get_shadcn_tsl_block ---------------- */
 server.tool(
   "get_shadcn_tsl_block",
-  "List live @motion3d Shadcn Registry blocks (20 free MIT blocks including 8 WebGPU + TSL blocks) from /r/registry.json, or fetch a specific block's exact `npx shadcn@latest add @motion3d/<name>` CLI command, tech stack, WebGPU/WebGL2 fallback notes, and full drop-in React TSX component source from /r/<name>.json. Zero API key required.",
+  "List live @motion3d Shadcn Registry blocks (26 free MIT blocks including 14 WebGPU + TSL studio blocks: XeGTAO, 8-Pass Bloom, Softbox Shadow, Newton SSR, TAAU 0.5x, Motion Blur, Strand Physics, Reaction-Diffusion) from /r/registry.json, or fetch a specific block's exact `npx shadcn@latest add @motion3d/<name>` CLI command, tech stack, WebGPU/WebGL2 fallback notes, and full drop-in React TSX component source from /r/<name>.json. Zero API key required.",
   {
     name: z
       .string()
@@ -690,6 +698,70 @@ server.tool(
       };
     } catch (err) {
       return formatErrorResult(err, { action: "get_shadcn_tsl_block" });
+    }
+  }
+);
+
+/* ---------------- Tool 7: get_camera_previs_script ---------------- */
+server.tool(
+  "get_camera_previs_script",
+  "Search Motion3D's 18 collision-free cinema camera pre-vis trajectories (Low Drone Fly-Through, Over-the-Shoulder Reveal, Product 360° Macro, Hitchcock Dolly Zoom, FPV Dive, One-Take Oner, etc.) or generate a runnable ComfyUI-compatible pure Three.js r180+ camera script with anti-bleed Clean Clay, Linear Depth, or View Normal overrideMaterial passes plus Seedance / Kling prompt templates. Zero API key required.",
+  {
+    preset: z
+      .string()
+      .optional()
+      .describe("Optional camera preset id (e.g. 'low-drone-flythrough', 'shoulder-reveal', 'product-360-macro', 'hitchcock-dolly-zoom', 'fpv-dive-pullup'). Omit to search/list all 18 presets."),
+    query: z
+      .string()
+      .optional()
+      .describe("Optional search keyword (EN or ZH, e.g. 'drone', 'hitchcock', 'product', 'shoulder', 'fpv', '穿楼') when listing presets."),
+    group: z
+      .enum(PREVIS_GROUPS)
+      .optional()
+      .default("all")
+      .describe("Optional preset category: all, aerial, product, narrative, or optical."),
+    scene: z
+      .string()
+      .optional()
+      .default("shibuya-crossing")
+      .describe("Graybox scene calibration: shibuya-crossing, ecommerce-plinth, minimal-studio, or canyon-monolith."),
+    pass: z
+      .enum(PREVIS_PASSES)
+      .optional()
+      .default("clay")
+      .describe("Anti-bleed render channel: clay (recommended default), depth (linear ControlNet depth), normal (view/world normal), or wireframe (spatial grid)."),
+    duration: z.number().min(2).max(20).optional().default(8).describe("Shot duration in seconds (5, 8, or 11 recommended)."),
+    fps: z.number().int().optional().default(24).describe("Frame rate: 24 or 30 fps (default: 24)."),
+    focal_mm: z.number().min(14).max(135).optional().describe("Optional 35mm focal length override (defaults to the preset's cinematic lens: 24/35/50/85mm)."),
+    easing: z.enum(PREVIS_EASINGS).optional().default("cinema-smooth").describe("Motion easing rhythm."),
+    aspect: z.enum(["16:9", "1080p", "9:16", "1:1"]).optional().default("16:9").describe("Output aspect preset: 16:9 (1280x720), 1080p, 9:16, or 1:1."),
+    format: z.enum(PREVIS_FORMATS).optional().default("comfyui-node").describe("Output script format: comfyui-node (paste-ready JS with zero top-level export) or esm (ES module export)."),
+    normal_space: z.enum(["view", "world"]).optional().default("view").describe("Normal map coordinate space: view (ControlNet default) or world."),
+  },
+  async ({ preset, query, group, scene, pass, duration, fps, focal_mm, easing, aspect, format, normal_space }) => {
+    try {
+      const res = getCameraPrevisScript({
+        preset,
+        query,
+        group,
+        scene,
+        pass,
+        duration,
+        fps,
+        focal_mm,
+        easing,
+        aspect,
+        format,
+        normal_space,
+        origin: client.baseUrl,
+        withUtm: withMcpUtm,
+      });
+      if (res.isError) {
+        return { isError: true, content: [{ type: "text", text: res.text }] };
+      }
+      return { content: [{ type: "text", text: JSON.stringify(res.payload, null, 2) }] };
+    } catch (err) {
+      return formatErrorResult(err, { action: "get_camera_previs_script" });
     }
   }
 );
@@ -829,20 +901,20 @@ async function runCliCheck() {
   const freeTotal = stats?.free_total ?? 53;
   const worksFree = stats?.works_free ?? 12;
   const skillsFree = stats?.skills_free ?? 41;
-  const shadcnTotal = stats?.shadcn_blocks_total ?? 20;
-  const toolsTotal = stats?.tools_total ?? 9;
+  const shadcnTotal = stats?.shadcn_blocks_total ?? 26;
+  const toolsTotal = stats?.tools_total ?? 11;
   const agentSkillsTotal = stats?.agent_skills_total ?? 8;
 
   const lines = [
     "",
-    `  Motion3D MCP Server v${PKG_VERSION} (Motion3D v3.0 · 6 MCP Tools)`,
+    `  Motion3D MCP Server v${PKG_VERSION} (Motion3D v3.2 · 7 MCP Tools)`,
     "  ────────────────────────────────────────────────────────────────────",
     stats
       ? `  [OK] Connected to ${client.baseUrl}`
       : `  [!] Could not reach ${statsUrl} (${reachErr}) — check your network if offline`,
     `  Catalog:  ${allTotal} live assets · ${freeTotal} Free MIT (${worksFree} 3D Web + ${skillsFree} Video Skills) + ${shadcnTotal} @motion3d Shadcn Blocks + ${toolsTotal} Browser Tools + ${agentSkillsTotal} MIT Design Skills`,
     `  Auth:     ${client.hasApiKey ? "MOTION3D_API_KEY configured (Pro unlocked)" : `Anonymous free tier (zero API key needed for all ${freeTotal} free MIT assets, ${shadcnTotal} Shadcn blocks, ${toolsTotal} tools & ${agentSkillsTotal} MIT design skills)`}`,
-    `  Tools:    search_motion3d_works · search_motion3d_skills · get_motion3d_asset_detail · install_motion3d_asset · list_motion3d_tools · get_shadcn_tsl_block`,
+    `  Tools:    search_motion3d_works · search_motion3d_skills · get_motion3d_asset_detail · install_motion3d_asset · list_motion3d_tools · get_shadcn_tsl_block · get_camera_previs_script`,
     `  Prompts:  quickstart_demo · build_3d_hero · make_launch_video`,
     "",
     "  [!] MCP servers run automatically inside your AI app — no need to keep this terminal open.",
@@ -869,7 +941,7 @@ async function runCliCheck() {
 function printCliHelp() {
   console.log(
     [
-      `motion3d-mcp v${PKG_VERSION} — Official Motion3D MCP Server (6 tools + 3 guided prompts)`,
+      `motion3d-mcp v${PKG_VERSION} — Official Motion3D MCP Server (7 tools + 3 guided prompts)`,
       "",
       "Usage:",
       "  npx -y motion3d-mcp --check     Check connectivity & print beginner setup guide",

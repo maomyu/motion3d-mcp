@@ -2,28 +2,29 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-# Motion3D MCP Server (`motion3d-mcp` v2.0)
+# Motion3D MCP Server (`motion3d-mcp` v2.1)
 
-**Official MCP v2.0 server for Motion3D v3.0 — let Claude Code, Cursor, ChatGPT, Codex, Antigravity & DeepSeek search and install 108 WebGPU/TSL & WebGL2 3D web blueprints (12 free MIT), 309 deterministic HTML-to-MP4 Video Skills (41 free), 20 official `@motion3d` Shadcn Registry blocks (incl. 8 new Free MIT WebGPU + TSL blocks), 9 zero-login browser 3D tools, and 8 Free MIT Design & 3D Craft Agent Skills — zero login and zero API key needed to start.**
+**Official MCP v2.1 server for Motion3D v3.2 — let Claude Code, Cursor, ChatGPT, Codex, Antigravity & DeepSeek search and install 108 WebGPU/TSL & WebGL2 3D web blueprints (12 free MIT), 309 deterministic HTML-to-MP4 Video Skills (41 free), 26 official `@motion3d` Shadcn Registry blocks (incl. 14 Free MIT WebGPU + TSL blocks), 11 zero-login browser 3D tools (incl. 3D Camera Pre-vis for Seedance/ComfyUI/Kling & 4K Cinema Recorder), 18 ComfyUI Three.js r180+ camera shot scripts, and 8 Free MIT Design & 3D Craft Agent Skills — zero login and zero API key needed to start.**
 
 [![Remote MCP](https://img.shields.io/badge/Remote_MCP-mcp.motion3d.dev-0ea5e9)](https://mcp.motion3d.dev/)
 [![npm version](https://img.shields.io/npm/v/motion3d-mcp?color=7c5cff&label=npm)](https://www.npmjs.com/package/motion3d-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](./LICENSE)
 [![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-active-0ea5e9)](https://registry.modelcontextprotocol.io/v0/servers?search=motion3d)
-[![Free MIT Ecosystem](https://img.shields.io/badge/Free%20MIT-53%20Assets%20%2B%2020%20Shadcn%20%2B%209%20Tools-f59e0b)](https://motion3d.dev/free/)
+[![Free MIT Ecosystem](https://img.shields.io/badge/Free%20MIT-53%20Assets%20%2B%2026%20Shadcn%20%2B%2011%20Tools-f59e0b)](https://motion3d.dev/free/)
 [![Glama Grade](https://img.shields.io/badge/Glama-Listed-6366f1)](https://glama.ai/mcp/servers/maomyu/motion3d-mcp)
 
-[简体中文新手指南](README.zh-CN.md) · [Remote MCP](https://mcp.motion3d.dev/) · [Website](https://motion3d.dev) · [Free MIT Gallery](https://motion3d.dev/free/) · [108 3D Blueprints](https://motion3d.dev/templates/) · [309 Video Skills](https://motion3d.dev/skills/) · [20 `@motion3d` Shadcn Blocks](https://motion3d.dev/r/registry.json) · [9 Free Browser 3D Tools](https://motion3d.dev/tools/) · [8 MIT Design Skills](https://motion3d.dev/assets/agent-skills/) · [MCP Docs](https://motion3d.dev/mcp/)
+[简体中文新手指南](README.zh-CN.md) · [Remote MCP](https://mcp.motion3d.dev/) · [Website](https://motion3d.dev) · [Free MIT Gallery](https://motion3d.dev/free/) · [108 3D Blueprints](https://motion3d.dev/templates/) · [309 Video Skills](https://motion3d.dev/skills/) · [26 `@motion3d` Shadcn Blocks](https://motion3d.dev/r/registry.json) · [11 Free Browser 3D Tools](https://motion3d.dev/tools/) · [8 MIT Design Skills](https://motion3d.dev/assets/agent-skills/) · [MCP Docs](https://motion3d.dev/mcp/)
 
 </div>
 
 ---
 
-## What's New in `motion3d-mcp` v2.0 (Motion3D v3.0)
+## What's New in `motion3d-mcp` v2.1 (Motion3D v3.2)
 
-- **6 MCP Tools (both Local Stdio & Remote Cloudflare Worker `https://mcp.motion3d.dev/mcp`):**
-  - **NEW `list_motion3d_tools`** — Zero-key discovery of all **9 zero-login, 100% browser-local Motion3D 3D tools**, filterable by `suite` (`all` | `ecommerce` | `webgpu-vfx`), including **Neural Cloth & Soft-Body Hero Lab** (26KB NeDO WebGPU + WebGL2 XPBD fallback), **3DGS Bubble Portal Hero Builder**, and **AI 3D to 1MB WebGPU Studio & GLB Compressor**.
-  - **NEW `get_shadcn_tsl_block`** — Zero-key live query against `https://motion3d.dev/r/registry.json` and `/r/<name>.json` for all **20 official `@motion3d` Shadcn Registry blocks** (including **8 new Free MIT WebGPU + TSL blocks**), returning exact `npx shadcn@latest add @motion3d/<name>` CLI commands, tech stack, WebGPU/WebGL2 fallback notes, and drop-in React TSX component source.
+- **7 MCP Tools (both Local Stdio & Remote Cloudflare Worker `https://mcp.motion3d.dev/mcp`):**
+  - **NEW `get_camera_previs_script`** — Zero-key search across **18 collision-free cinema camera pre-vis trajectories** (Low Drone Fly-Through, Over-the-Shoulder Reveal, Product 360° Macro, Hitchcock Dolly Zoom, FPV Dive, One-Take Oner) returning runnable **ComfyUI-compatible pure Three.js r180+ scripts** with anti-bleed `Clean Clay`, `Linear Depth`, and `View Normal` `scene.overrideMaterial` passes + Seedance/Kling prompts.
+  - **`list_motion3d_tools`** — Zero-key discovery of all **11 zero-login, 100% browser-local Motion3D 3D tools**, filterable by `suite` (`all` | `ecommerce` | `webgpu-vfx`), including **3D Camera Pre-vis Generator**, **4K Cinema Recorder**, **Neural Cloth & Soft-Body Hero Lab**, **3DGS Bubble Portal Hero Builder**, and **AI 3D to 1MB WebGPU Studio & GLB Compressor**.
+  - **`get_shadcn_tsl_block`** — Zero-key live query against `https://motion3d.dev/r/registry.json` and `/r/<name>.json` for all **26 official `@motion3d` Shadcn Registry blocks** (including **14 Free MIT WebGPU + TSL blocks**), returning exact `npx shadcn@latest add @motion3d/<name>` CLI commands, tech stack, WebGPU/WebGL2 fallback notes, and drop-in React TSX component source.
 - **Taxonomy v2.1 & WebGPU/TSL Filtering:**
   - `search_motion3d_works` now supports **9 capabilities** (adding `webgpu-tsl`, `soft-body-cloth`, and `gaussian-splatting` alongside all 6 existing capabilities and 100% backwards-compatible legacy v1 aliases) plus a new `renderer` filter (`webgpu-tsl` | `webgl2`).
 
@@ -71,10 +72,10 @@
 | Your AI Tool | Which Mode to Pick | Auto-Extracts Files Into Your Project Folder? |
 |---|---|---|
 | **Claude Code / Cursor / Codex / Antigravity / Cherry Studio (DeepSeek) / Trae / VS Code / Cline** | **Local Stdio MCP** (`npx -y motion3d-mcp`) | **Yes** — downloads & unzips straight into `./your-folder/` |
-| **ChatGPT Web (or zero-install quick browsing)** | **Remote HTTP MCP** (`https://mcp.motion3d.dev/mcp`) | **Browse, Shadcn TSX code, 9 tools & download links** (cannot write to your disk) |
+| **ChatGPT Web (or zero-install quick browsing)** | **Remote HTTP MCP** (`https://mcp.motion3d.dev/mcp`) | **Browse, Shadcn TSX code, 11 tools, 18 ComfyUI scripts & download links** (cannot write to your disk) |
 | **DeepSeek Harness (`dsh`) or agents without MCP** | Install [motion3d-skills](https://github.com/maomyu/motion3d-skills) (`npx skills add maomyu/motion3d-skills`) | **Yes** — uses bundled zero-MCP CLI |
 
-> **All configs below work immediately with ZERO API key** to search all **417 live assets** (`108` 3D web blueprints + `309` Video Skills), install **53 permanently free MIT assets** (`12` 3D web blueprints + `41` Video Skills), pull all **20 official `@motion3d` Shadcn Registry blocks** (including **8 Free MIT WebGPU + TSL blocks**), open all **9 free browser 3D tools**, and use **8 Free MIT Design & 3D Craft Agent Skills**.
+> **All configs below work immediately with ZERO API key** to search all **417 live assets** (`108` 3D web blueprints + `309` Video Skills), install **53 permanently free MIT assets** (`12` 3D web blueprints + `41` Video Skills), pull all **26 official `@motion3d` Shadcn Registry blocks** (including **14 Free MIT WebGPU + TSL blocks**), open all **11 free browser 3D tools** (including `3D Camera Pre-vis Generator`), fetch **18 ComfyUI Three.js r180+ camera scripts**, and use **8 Free MIT Design & 3D Craft Agent Skills**.
 
 ### 1. Claude Code (1-Line Setup)
 
@@ -187,14 +188,14 @@ Or simply paste a plain-language prompt (no parameters to memorize):
 
 ---
 
-## Step 3 — Motion3D v3.0 Ecosystem & Prerequisites
+## Step 3 — Motion3D v3.2 Ecosystem & Prerequisites
 
 ### Prerequisites (Only What You Need)
 - **3D websites / WebGPU + TSL & WebGL2 React blocks:** **Node.js 18+** (zero extra installs; Shadcn blocks install with `npx shadcn@latest add @motion3d/<name>`).
 - **Local 1080p MP4 video export (zero Python required):** **Chrome/Edge + Node.js 22+ + FFmpeg** (`brew install ffmpeg` on macOS, `winget install Gyan.FFmpeg` on Windows PowerShell).
 - Every Video Skill ships with both **`scripts/render_video.mjs`** (zero-Python Node 22+ Chrome CDP) and **`scripts/render_video.py`** (Python Playwright fallback). Local exports are **silent visual masters by default** (ideal for adding platform music in Reels/TikTok/CapCut without copyright issues).
 
-### Motion3D v3.0 Live Catalog Breakdown (Zero Hardcoded Asset Lists)
+### Motion3D v3.2 Live Catalog Breakdown (Zero Hardcoded Asset Lists)
 
 | Ecosystem Pillar / Surface | Free (MIT · Zero Key) | Total Live | Highlights & Capabilities | Canonical Hub |
 |---|---:|---:|---|---|
@@ -204,7 +205,7 @@ Or simply paste a plain-language prompt (no parameters to memorize):
 | **Zero-Login Browser 3D Tools** (`list_motion3d_tools`) | **9** *(100% Free)* | **9** | **WebGPU & VFX (5):** [Neural Cloth & Soft-Body Hero Lab](https://motion3d.dev/tools/neural-cloth-hero-lab/) (26KB NeDO WebGPU + WebGL2 XPBD), [3DGS Bubble Portal Hero Builder](https://motion3d.dev/tools/3dgs-portal-hero-builder/), [WebGL Hero Generator](https://motion3d.dev/tools/webgl-hero-generator/), [3D Showcase Mockup](https://motion3d.dev/tools/3d-showcase-mockup/), [VFX Flipbook Generator](https://motion3d.dev/tools/vfx-flipbook-generator/)<br>**3D E-Commerce (4):** [AI 3D to 1MB WebGPU Studio & GLB Compressor](https://motion3d.dev/tools/glb-viewer-and-compressor/), [3D Product Configurator Builder](https://motion3d.dev/tools/3d-product-configurator-builder/), [Shopify 3D Embed Generator](https://motion3d.dev/tools/shopify-3d-embed-generator/), [3D E-Commerce TCO Calculator](https://motion3d.dev/tools/3d-ecommerce-tco-calculator/) | [motion3d.dev/tools/](https://motion3d.dev/tools/) |
 | **Design & 3D Craft Agent Skills** | **8** *(100% Free MIT)* | **8** | Reusable AI agent guardrails & craft workflows (incl. `extract-design-md`, `threejs-60fps-craft`, `web-taste-100-audit`, `image-to-3d-hero`, plus 4 new v3.0 WebGPU/3D craft skills) | [motion3d.dev/assets/agent-skills/](https://motion3d.dev/assets/agent-skills/) |
 
-**Totals:** **417 live studio blueprints & video skills** (`108` 3D web blueprints + `309` Video Skills; **53 permanently free MIT**), **20 official `@motion3d` Shadcn Registry blocks** (including **8 Free MIT WebGPU + TSL blocks**), **9 zero-login free browser 3D tools**, and **8 Free MIT Design & 3D Craft Agent Skills** — queried live at runtime from `https://motion3d.dev/api/*` and `https://motion3d.dev/r/*`.
+**Totals:** **417 live studio blueprints & video skills** (`108` 3D web blueprints + `309` Video Skills; **53 permanently free MIT**), **26 official `@motion3d` Shadcn Registry blocks** (including **14 Free MIT WebGPU + TSL blocks**), **11 zero-login free browser 3D tools** (including `3D Camera Pre-vis Generator` & `4K Cinema Recorder`), **18 ComfyUI Three.js r180+ camera scripts**, and **8 Free MIT Design & 3D Craft Agent Skills** — queried live at runtime from `https://motion3d.dev/api/*` and `https://motion3d.dev/r/*`.
 
 ---
 
@@ -235,7 +236,7 @@ Run `node scripts/render_video.mjs --check-env` inside the installed video skill
 <details>
 <summary><b>4. Why did an asset say it requires <code>MOTION3D_API_KEY</code>?</b></summary>
 
-That asset is in the Pro catalog. Ask your agent for **"free MIT assets only"** to browse and install all **53 free MIT works & Video Skills**, all **20 `@motion3d` Shadcn/TSL blocks**, all **9 browser 3D tools**, and all **8 MIT Design & 3D Craft Skills** anonymously with zero API key.
+That asset is in the Pro catalog. Ask your agent for **"free MIT assets only"** to browse and install all **53 free MIT works & Video Skills**, all **26 `@motion3d` Shadcn/TSL blocks**, all **11 browser 3D tools**, all **18 ComfyUI camera pre-vis scripts**, and all **8 MIT Design & 3D Craft Skills** anonymously with zero API key.
 </details>
 
 ---
@@ -252,15 +253,15 @@ That asset is in the Pro catalog. Ask your agent for **"free MIT assets only"** 
 
 ```text
 AI Agent (Claude Code / Cursor / Codex / Antigravity / Cherry Studio / ChatGPT)
-   │  stdio JSON-RPC or Streamable HTTP (6 tools · Taxonomy v2.1 · Motion3D v3.0)
+   │  stdio JSON-RPC or Streamable HTTP (7 tools · Taxonomy v2.1 · Motion3D v3.2)
    ▼
-motion3d-mcp v2.0 ──▶ https://motion3d.dev/api/* & /r/* (live catalog, Shadcn/TSL registry + same-origin auth)
+motion3d-mcp v2.1 ──▶ https://motion3d.dev/api/* & /r/* (live catalog, Shadcn/TSL registry + same-origin auth)
    │  safe pure-Node ZIP extraction (zip-slip / abs-path / symlink blocked)
    ▼
 ./your-project/ or .agents/skills/<slug>/  (WebGPU/TSL, Three.js, Shadcn TSX, or 1080p MP4 Skill)
 ```
 
-### Available MCP Tools (6)
+### Available MCP Tools (7)
 
 | Tool | Purpose & Taxonomy v2.1 Parameters | Auth Required |
 |---|---|---|
@@ -268,8 +269,9 @@ motion3d-mcp v2.0 ──▶ https://motion3d.dev/api/* & /r/* (live catalog, Sha
 | `search_motion3d_skills` | Search **309** live HTML-to-MP4 Visual Video Agent Skills (`pillar: "video-skills"`) by `query` (EN/ZH), `skill_group` (`commercial` \| `editorial-craft`), `category`, `difficulty`, `access` (`all` \| `free` \| `pro`), `delivery`, or `aspect_ratio` (`16:9` \| `9:16` \| `1:1`). | Optional (anonymous allowed) |
 | `get_motion3d_asset_detail` | Inspect a single 3D work or Video Skill's full Taxonomy v2.1 metadata, `renderer`, tech stack, palettes, file list, canonical page & pillar URLs, and entitlement. | Optional |
 | `install_motion3d_asset` *(Local)* / `get_motion3d_install_package` *(Remote)* | Local: download & extract standalone ZIP into `target_dir`. Remote: return signed 120s ZIP URL + CLI commands (`npx shadcn`, `npx skills add`, `curl`/`unzip`). | Free for all 53 free MIT assets; `MOTION3D_API_KEY` for Pro |
-| `list_motion3d_tools` | List all **9 zero-login, 100% browser-local Motion3D 3D tools** with descriptions, formats, capabilities, and direct URLs. Filter by `suite`: `all` (9) \| `ecommerce` (4) \| `webgpu-vfx` (5). | **Zero API key (100% Free)** |
-| `get_shadcn_tsl_block` | List live **20 `@motion3d` Shadcn Registry blocks** (incl. **8 Free MIT WebGPU + TSL blocks**) from `/r/registry.json` (`filter`: `all` \| `tsl` \| `works`), or pass `name` to fetch `/r/<name>.json` with exact `npx shadcn@latest add @motion3d/<name>` CLI command, WebGPU/WebGL2 fallback notes, and drop-in React TSX source (`include_code` defaults to `false` when listing, `true` when fetching a `name`). | **Zero API key (100% Free MIT)** |
+| `list_motion3d_tools` | List all **11 zero-login, 100% browser-local Motion3D 3D tools** with descriptions, formats, capabilities, and direct URLs. Filter by `suite`: `all` (11) \| `ecommerce` (4) \| `webgpu-vfx` (7). | **Zero API key (100% Free)** |
+| `get_shadcn_tsl_block` | List live **26 `@motion3d` Shadcn Registry blocks** (incl. **14 Free MIT WebGPU + TSL blocks**) from `/r/registry.json` (`filter`: `all` \| `tsl` \| `works`), or pass `name` to fetch `/r/<name>.json` with exact `npx shadcn@latest add @motion3d/<name>` CLI command, WebGPU/WebGL2 fallback notes, and drop-in React TSX source. | **Zero API key (100% Free MIT)** |
+| `get_camera_previs_script` | Search **18 collision-free cinema camera pre-vis trajectories** or generate a runnable **ComfyUI-compatible pure Three.js r180+ script** with anti-bleed `clay` / `depth` / `normal` passes + Seedance/Kling prompts. | **Zero API key (100% Free MIT)** |
 
 <details>
 <summary>Taxonomy v2.1 Filter Values Reference</summary>
@@ -293,7 +295,7 @@ motion3d-mcp v2.0 ──▶ https://motion3d.dev/api/* & /r/* (live catalog, Sha
 
 | Variable | Default | Description |
 |---|---|---|
-| `MOTION3D_API_KEY` | *(empty)* | Optional `m3d_...` personal API token. Omit to use all 53 free MIT assets, 20 `@motion3d` Shadcn/TSL blocks, 9 browser 3D tools, and 8 MIT design skills anonymously. |
+| `MOTION3D_API_KEY` | *(empty)* | Optional `m3d_...` personal API token. Omit to use all 53 free MIT assets, 26 `@motion3d` Shadcn/TSL blocks, 11 browser 3D tools, 18 ComfyUI camera scripts, and 8 MIT design skills anonymously. |
 | `MOTION3D_BASE_URL` | `https://motion3d.dev` | Custom API origin for local development or staging. Also accepts `MOTION3D_API_URL`. |
 
 ### Local Development & Testing
@@ -323,6 +325,6 @@ MOTION3D_BASE_URL=http://127.0.0.1:8091 node ./src/index.js
 - **Agent Skills Pack (`npx skills add`)**: [maomyu/motion3d-skills](https://github.com/maomyu/motion3d-skills)
 - **Curated 3D & AI Web Showcase**: [maomyu/awesome-3d-ai-websites](https://github.com/maomyu/awesome-3d-ai-websites)
 - **Official Website (EN / 中文)**: [motion3d.dev](https://motion3d.dev) · [motion3d.dev/zh/](https://motion3d.dev/zh/)
-- **Open `@motion3d` Shadcn Registry (20 Free 3D & WebGPU/TSL Blocks)**: [motion3d.dev/r/registry.json](https://motion3d.dev/r/registry.json)
+- **Open `@motion3d` Shadcn Registry (26 Free 3D & WebGPU/TSL Blocks)**: [motion3d.dev/r/registry.json](https://motion3d.dev/r/registry.json)
 - **9 Free Browser 3D Tools**: [motion3d.dev/tools/](https://motion3d.dev/tools/)
 - **License**: [MIT](./LICENSE)

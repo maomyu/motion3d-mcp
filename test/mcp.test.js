@@ -31,9 +31,11 @@ import {
 import {
   MOTION3D_TOOLS,
   listMotion3DTools,
+  normalizeRegistryBlockName,
   isTslRegistryBlock,
   fetchShadcnTslBlock,
 } from "../src/tools-registry.js";
+import { PREVIS_CAMERA_PRESETS, getCameraPrevisScript } from "../src/previs-scripts.js";
 import { SERVER_VERSION } from "../worker/src/worker.js";
 
 /** Builds a minimal valid ZIP buffer (supports method 0=store, 8=deflate, and custom externalAttrs). */
@@ -88,14 +90,14 @@ function buildTestZip(entries) {
 
 /* ==================== 1. Manifest & Version Parity ==================== */
 
-test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.0.0)", () => {
+test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.1.0)", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(fs.readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   const workerPkg = JSON.parse(fs.readFileSync(new URL("../worker/package.json", import.meta.url), "utf8"));
   const workerLock = JSON.parse(fs.readFileSync(new URL("../worker/package-lock.json", import.meta.url), "utf8"));
   const srv = JSON.parse(fs.readFileSync(new URL("../server.json", import.meta.url), "utf8"));
 
-  assert.equal(pkg.version, "2.0.0");
+  assert.equal(pkg.version, "2.1.0");
   assert.equal(PKG_VERSION, pkg.version);
   assert.equal(SERVER_VERSION, pkg.version);
   assert.equal(workerPkg.version, pkg.version);
@@ -639,7 +641,7 @@ const SAMPLE_REGISTRY = {
   $schema: "https://ui.shadcn.com/schema/registry.json",
   name: "motion3d",
   homepage: "https://motion3d.dev",
-  description: "Motion3D v3.0 open Shadcn Registry featuring 20 free MIT 3D & WebGPU/TSL blocks.",
+  description: "Motion3D v3.1 open Shadcn Registry featuring 26 free MIT 3D & WebGPU/TSL studio blocks.",
   items: [
     {
       name: "tsl-neural-cloth",
@@ -773,7 +775,7 @@ const SAMPLE_V2_SKILLS = [
   },
 ];
 
-test("Taxonomy v2.1 constants cover all 4 web pillars, 15 categories, 8 industries, 9 capabilities, 2 renderers & 9 browser tools", () => {
+test("Taxonomy v2.1 constants cover all 4 web pillars, 15 categories, 8 industries, 9 capabilities, 2 renderers & 11 browser tools", () => {
   assert.equal(WEB_PILLARS.length, 4);
   assert.equal(WEB_CATEGORIES.length, 15);
   assert.equal(INDUSTRIES.length, 8);
@@ -783,11 +785,13 @@ test("Taxonomy v2.1 constants cover all 4 web pillars, 15 categories, 8 industri
   assert.ok(CAPABILITIES.includes("gaussian-splatting"));
   assert.deepEqual(RENDERERS, ["webgpu-tsl", "webgl2"]);
   assert.deepEqual(ASSETS_TOOLS_SUBCATEGORIES, ["browser-tools", "agent-skills-other"]);
-  assert.equal(BROWSER_TOOLS.length, 9);
+  assert.equal(BROWSER_TOOLS.length, 11);
   assert.ok(BROWSER_TOOLS.includes("neural-cloth-hero-lab"));
   assert.ok(BROWSER_TOOLS.includes("3dgs-portal-hero-builder"));
   assert.ok(BROWSER_TOOLS.includes("glb-viewer-and-compressor"));
   assert.ok(BROWSER_TOOLS.includes("vfx-flipbook-generator"));
+  assert.ok(BROWSER_TOOLS.includes("4k-cinema-recorder"));
+  assert.ok(BROWSER_TOOLS.includes("3d-camera-previs"));
   assert.deepEqual(DESIGN_AGENT_SKILLS, [
     "extract-design-md",
     "threejs-60fps-craft",
@@ -861,18 +865,18 @@ test("Taxonomy v2.1 supports WebGPU/TSL, soft-body-cloth, gaussian-splatting cap
   assert.ok(!webgl2Works.items.some((x) => x.slug === "neural-silk-drape"));
 });
 
-test("listMotion3DTools returns all 9 zero-login tools and filters cleanly by suite", () => {
-  assert.equal(MOTION3D_TOOLS.length, 9);
+test("listMotion3DTools returns all 11 zero-login tools and filters cleanly by suite", () => {
+  assert.equal(MOTION3D_TOOLS.length, 11);
   const all = listMotion3DTools({
     suite: "all",
     origin: "https://motion3d.dev",
     withUtm: (u, c) => `${u}?utm_campaign=${c}`,
   });
-  assert.equal(all.total_tools, 9);
-  assert.equal(all.returned_count, 9);
+  assert.equal(all.total_tools, 11);
+  assert.equal(all.returned_count, 11);
   assert.equal(all.auth_required, false);
   assert.equal(all.suite_counts.ecommerce, 4);
-  assert.equal(all.suite_counts["webgpu-vfx"], 5);
+  assert.equal(all.suite_counts["webgpu-vfx"], 7);
   assert.ok(all.tools.every((t) => t.url.includes("utm_campaign=list_tools") && t.is_free && !t.requires_login));
   assert.equal(all.tools[0].slug, "neural-cloth-hero-lab");
   assert.equal(all.tools[1].slug, "3dgs-portal-hero-builder");
@@ -891,7 +895,7 @@ test("listMotion3DTools returns all 9 zero-login tools and filters cleanly by su
   );
 
   const vfx = listMotion3DTools({ suite: "webgpu-vfx" });
-  assert.equal(vfx.returned_count, 5);
+  assert.equal(vfx.returned_count, 7);
   assert.deepEqual(
     vfx.tools.map((t) => t.slug),
     [
@@ -900,13 +904,55 @@ test("listMotion3DTools returns all 9 zero-login tools and filters cleanly by su
       "webgl-hero-generator",
       "3d-showcase-mockup",
       "vfx-flipbook-generator",
+      "4k-cinema-recorder",
+      "3d-camera-previs",
     ]
   );
+});
+
+test("getCameraPrevisScript lists all 18 cinema presets, searches EN/ZH, and emits valid ComfyUI r180+ Three.js scripts", () => {
+  assert.equal(PREVIS_CAMERA_PRESETS.length, 18);
+  const listed = getCameraPrevisScript({});
+  assert.equal(listed.isError, false);
+  assert.equal(listed.payload.mode, "list");
+  assert.equal(listed.payload.total_presets, 18);
+  assert.equal(listed.payload.returned_count, 18);
+
+  const droneSearch = getCameraPrevisScript({ query: "hitchcock" });
+  assert.equal(droneSearch.payload.presets[0].id, "hitchcock-dolly-zoom");
+
+  const zhSearch = getCameraPrevisScript({ query: "穿楼" });
+  assert.equal(zhSearch.payload.presets[0].id, "low-drone-flythrough");
+
+  const generated = getCameraPrevisScript({
+    preset: "low-drone-flythrough",
+    scene: "shibuya-crossing",
+    pass: "depth",
+    duration: 11,
+    fps: 24,
+  });
+  assert.equal(generated.isError, false);
+  assert.equal(generated.payload.mode, "script");
+  assert.equal(generated.payload.config.pass, "depth");
+  assert.equal(generated.payload.config.duration_s, 11);
+  assert.ok(generated.payload.comfyui_threejs_script.includes("createMotion3DPrevis"));
+  assert.ok(generated.payload.comfyui_threejs_script.includes("scene.overrideMaterial"));
+  // Syntax-verify the generated ComfyUI Three.js module body cleanly
+  const fnBody = generated.payload.comfyui_threejs_script.replace(/export\s+function\s+createMotion3DPrevis/, "function createMotion3DPrevis") + "\nreturn createMotion3DPrevis;";
+  const factory = new Function(fnBody)();
+  assert.equal(typeof factory, "function");
+
+  const missing = getCameraPrevisScript({ preset: "non-existent-move" });
+  assert.equal(missing.isError, true);
+  assert.match(missing.text, /low-drone-flythrough/);
 });
 
 test("fetchShadcnTslBlock lists live blocks, filters tsl vs works, and fetches full React TSX source", async () => {
   assert.equal(isTslRegistryBlock(SAMPLE_REGISTRY.items[0]), true);
   assert.equal(isTslRegistryBlock(SAMPLE_REGISTRY.items[1]), false);
+  assert.equal(normalizeRegistryBlockName("@motion3d/tsl-fast-gtao"), "tsl-fast-gtao-stage");
+  assert.equal(normalizeRegistryBlockName("tsl-selective-bloom.json"), "tsl-chromatic-bloom-hero");
+  assert.equal(normalizeRegistryBlockName("@motion3d/tsl-softbox-shadow"), "tsl-softbox-shadow");
 
   const mockClient = {
     baseUrl: "https://motion3d.dev",
@@ -1247,8 +1293,8 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
           free_total: 53,
           works_free: 12,
           skills_free: 41,
-          shadcn_blocks_total: 20,
-          tools_total: 9,
+          shadcn_blocks_total: 26,
+          tools_total: 11,
           agent_skills_total: 8,
         })
       );
@@ -1312,6 +1358,7 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
     const list = await rpc(2, "tools/list");
     const toolNames = list.result.tools.map((t) => t.name).sort();
     assert.deepEqual(toolNames, [
+      "get_camera_previs_script",
       "get_motion3d_asset_detail",
       "get_shadcn_tsl_block",
       "install_motion3d_asset",
@@ -1455,8 +1502,8 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
         arguments: { suite: "all" },
       });
       const toolsAllBody = JSON.parse(toolsAllRes.result.content[0].text);
-      assert.equal(toolsAllBody.total_tools, 9);
-      assert.equal(toolsAllBody.returned_count, 9);
+      assert.equal(toolsAllBody.total_tools, 11);
+      assert.equal(toolsAllBody.returned_count, 11);
       assert.equal(toolsAllBody.tools[0].slug, "neural-cloth-hero-lab");
       assert.ok(toolsAllBody.tools[0].url.includes("/tools/neural-cloth-hero-lab/"));
 
@@ -1465,8 +1512,35 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
         arguments: { suite: "webgpu-vfx" },
       });
       const toolsVfxBody = JSON.parse(toolsVfxRes.result.content[0].text);
-      assert.equal(toolsVfxBody.returned_count, 5);
+      assert.equal(toolsVfxBody.returned_count, 7);
       assert.ok(toolsVfxBody.tools.some((t) => t.slug === "3dgs-portal-hero-builder"));
+      assert.ok(toolsVfxBody.tools.some((t) => t.slug === "4k-cinema-recorder"));
+      assert.ok(toolsVfxBody.tools.some((t) => t.slug === "3d-camera-previs"));
+
+      const previsRes = await rpc(20, "tools/call", {
+        name: "get_camera_previs_script",
+        arguments: { preset: "product-360-macro", scene: "ecommerce-plinth", pass: "clay", duration: 11, fps: 24 },
+      });
+      const previsBody = JSON.parse(previsRes.result.content[0].text);
+      assert.equal(previsBody.mode, "script");
+      assert.equal(previsBody.format, "comfyui-node");
+      assert.equal(previsBody.preset.id, "product-360-macro");
+      assert.equal(previsBody.config.focal_mm, 50);
+      assert.ok(previsBody.comfyui_threejs_script.includes("createMotion3DPrevis"));
+      assert.ok(!previsBody.comfyui_threejs_script.includes("export function"));
+      assert.ok(previsBody.comfyui_threejs_script.includes("Product Studio Pedestal"));
+      // Verify paste-ready ComfyUI node script compiles inside new Function() sandbox!
+      assert.doesNotThrow(() => new Function("THREE", "renderer", "scene", "camera", previsBody.comfyui_threejs_script));
+
+      const previsEsmRes = await rpc(21, "tools/call", {
+        name: "get_camera_previs_script",
+        arguments: { preset: "fpv-dive-pullup", scene: "canyon-monolith", pass: "depth", format: "esm" },
+      });
+      const previsEsmBody = JSON.parse(previsEsmRes.result.content[0].text);
+      assert.equal(previsEsmBody.format, "esm");
+      assert.equal(previsEsmBody.config.focal_mm, 24);
+      assert.ok(previsEsmBody.comfyui_threejs_script.includes("export function createMotion3DPrevis"));
+      assert.ok(previsEsmBody.comfyui_threejs_script.includes("Basalt Canyon"));
 
       const shadcnListRes = await rpc(18, "tools/call", {
         name: "get_shadcn_tsl_block",
@@ -1501,8 +1575,8 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       assert.ok(checkOut.out.includes("[OK] Connected"));
       assert.ok(checkOut.out.includes("quickstart_demo"));
       assert.ok(checkOut.out.includes("53 Free MIT"));
-      assert.ok(checkOut.out.includes("20 @motion3d Shadcn Blocks"));
-      assert.ok(checkOut.out.includes("9 Browser Tools"));
+      assert.ok(checkOut.out.includes("26 @motion3d Shadcn Blocks"));
+      assert.ok(checkOut.out.includes("11 Browser Tools"));
       assert.ok(checkOut.out.includes("8 MIT Design Skills"));
     } finally {
       fs.rmSync(tmpInstallRoot, { recursive: true, force: true });

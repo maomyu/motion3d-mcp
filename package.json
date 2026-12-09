@@ -1,8 +1,8 @@
 {
   "name": "motion3d-mcp",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "mcpName": "io.github.maomyu/motion3d-mcp",
-  "description": "Official Motion3D MCP server v2.0 (Remote HTTP https://mcp.motion3d.dev/mcp + local stdio) for Motion3D v3.0 — 6 MCP tools covering 108 WebGPU/TSL & WebGL2 3D blueprints (12 free MIT), 309 HTML-to-MP4 Video Skills (41 free), 20 @motion3d Shadcn Registry blocks (8 WebGPU+TSL), 9 free browser 3D tools & 8 MIT design skills.",
+  "description": "Official Motion3D MCP server (Remote HTTP https://mcp.motion3d.dev/mcp + local stdio) for Motion3D v3.2 — 7 MCP tools covering 108 WebGPU/TSL & WebGL2 3D blueprints (12 free MIT), 309 HTML-to-MP4 Video Skills (41 free), 26 @motion3d Shadcn Registry blocks (14 WebGPU+TSL), 11 free browser 3D tools (incl. 3D Camera Pre-vis for Seedance/ComfyUI & 4K Cinema Recorder), 18 ComfyUI camera shot scripts & 8 MIT design skills.",
   "type": "module",
   "main": "./src/index.js",
   "bin": {
@@ -18,7 +18,7 @@
   ],
   "scripts": {
     "start": "node ./src/index.js",
-    "check": "node --check ./src/index.js && node --check ./src/client.js && node --check ./src/search.js && node --check ./src/taxonomy.js && node --check ./src/tools-registry.js && node --check ./src/zip.js && node --check ./worker/src/worker.js",
+    "check": "node --check ./src/index.js && node --check ./src/client.js && node --check ./src/search.js && node --check ./src/taxonomy.js && node --check ./src/tools-registry.js && node --check ./src/previs-scripts.js && node --check ./src/zip.js && node --check ./worker/src/worker.js",
     "test": "node --test test/*.test.js"
   },
   "engines": {
@@ -38,6 +38,9 @@
     "shadcn",
     "gaussian-splatting",
     "soft-body-cloth",
+    "previs",
+    "comfyui",
+    "seedance",
     "video-skills",
     "agent-skills",
     "claude-code",

@@ -1,5 +1,5 @@
 /**
- * Shared zero-key Motion3D v3.0 browser tools catalog & live @motion3d Shadcn/TSL
+ * Shared zero-key Motion3D v3.1 browser tools catalog & live @motion3d Shadcn/TSL
  * registry helpers — runtime-agnostic (zero Node-only APIs) so BOTH Local Stdio
  * (src/index.js) and Cloudflare Worker (worker/src/worker.js) share one SSOT.
  */
@@ -145,6 +145,36 @@ export const MOTION3D_TOOLS = [
     formats: ["1024x1024 4x4 PNG", "GLSL / Three.js Shader", "WebM"],
     path: "/tools/vfx-flipbook-generator/",
   },
+  {
+    slug: "4k-cinema-recorder",
+    name_en: "4K Cinema Recorder (WebCodecs + Sub-Frame Motion Blur)",
+    name_zh: "浏览器 4K 电影录制器（WebCodecs + 子帧动态模糊）",
+    suite: "webgpu-vfx",
+    renderer: "webgpu-tsl",
+    fallback: "webgl2",
+    description_en:
+      "Browser-native 4K Three.js launch film exporter powered by WebCodecs (VP9 / H.264), vendored MIT webm-muxer, File System Access API disk streaming, 4x/8x sub-frame 180-degree shutter true motion blur, deterministic seek(t), and live Take Control 3D orbit.",
+    description_zh:
+      "免命令行纯浏览器 4K Three.js 发布片录制器：WebCodecs（VP9/H.264）+ 离线 MIT webm-muxer + File System Access API 磁盘直写 + 4×/8× 子帧 180° 快门真运动模糊 + Take Control 实时视角接管。",
+    capabilities: ["webgpu-tsl", "3d-object", "live-controller"],
+    formats: ["4K WebM (VP9 / H.264)", "21:9 CinemaScope", "16:9 4K", "4K PNG Still"],
+    path: "/tools/4k-cinema-recorder/",
+  },
+  {
+    slug: "3d-camera-previs",
+    name_en: "3D Camera Pre-vis Generator for AI Video (Seedance, ComfyUI & Kling)",
+    name_zh: "AI 视频 3D 精准运镜生成器（Seedance / ComfyUI / 可灵）",
+    suite: "webgpu-vfx",
+    renderer: "webgl2",
+    fallback: "webgl2",
+    description_en:
+      "Zero-login browser 3D camera pre-vis & depth map video generator for Seedance, ComfyUI, and Kling: drop any local .glb or pick 4 anti-bleed graybox scenes, apply 18 collision-free cinema moves, toggle Clean Clay / Linear Depth / View Normal / Spatial Grid, and export deterministic zero-drop 24fps MP4/WebM, 6-cam batch ZIPs, or ComfyUI Three.js r180+ scripts.",
+    description_zh:
+      "免登录纯浏览器 AI 视频 3D 精准运镜与深度图生成器：拖入本地 .glb 或选 4 套防透底灰模场景、18 套防穿模电影运镜、纯素白模/线性深度/法线四通道切换，零掉帧确定性导出 24fps MP4/WebM、6 机位 ZIP 与 ComfyUI r180+ 脚本。",
+    capabilities: ["3d-object", "live-controller"],
+    formats: ["MP4 (H.264)", "WebM (VP9)", "6-Cam Batch ZIP", "Linear Depth", "Normal Map", "ComfyUI Three.js r180+ Script"],
+    path: "/tools/3d-camera-previs/",
+  },
 ];
 
 export function listMotion3DTools({ suite = "all", origin = "https://motion3d.dev", withUtm = (u) => u } = {}) {
@@ -170,7 +200,7 @@ export function listMotion3DTools({ suite = "all", origin = "https://motion3d.de
     suite_counts: suiteCounts,
     auth_required: false,
     privacy_note:
-      "All 9 Motion3D browser 3D tools are 100% free, zero-login, and run entirely client-side in your browser with zero server uploads.",
+      `All ${MOTION3D_TOOLS.length} Motion3D browser 3D tools are 100% free, zero-login, and run entirely client-side in your browser with zero server uploads.`,
     hub_url: withUtm(`${baseOrigin}/tools/`, "list_tools"),
     tools: filtered.map((t) => ({
       slug: t.slug,
@@ -191,11 +221,18 @@ export function listMotion3DTools({ suite = "all", origin = "https://motion3d.de
   };
 }
 
+const TSL_BLOCK_ALIASES = {
+  "tsl-fast-gtao": "tsl-fast-gtao-stage",
+  "tsl-xegtao": "tsl-fast-gtao-stage",
+  "tsl-selective-bloom": "tsl-chromatic-bloom-hero",
+  "tsl-bloom-8pass": "tsl-chromatic-bloom-hero",
+};
+
 export function normalizeRegistryBlockName(rawName) {
   let s = String(rawName || "").trim();
   if (!s) return "";
   s = s.replace(/^@motion3d\//i, "").replace(/\.json$/i, "").trim();
-  return s;
+  return TSL_BLOCK_ALIASES[s.toLowerCase()] || s;
 }
 
 export function isTslRegistryBlock(item = {}) {
