@@ -1,5 +1,5 @@
 /**
- * Motion3D Hosted Remote Streamable HTTP MCP Server (Cloudflare Worker — v2.2.0)
+ * Motion3D Hosted Remote Streamable HTTP MCP Server (Cloudflare Worker — v2.2.1)
  * ----------------------------------------------------------------------------
  * Zero-install remote MCP endpoint: https://mcp.motion3d.dev/mcp
  *
@@ -53,7 +53,7 @@ import { VERIFY_FRAMEWORKS, VERIFY_RENDERERS, buildVerifyChecklist } from "../..
 
 export const SERVER_NAME = "motion3d-mcp";
 export const SERVER_TITLE = "Motion3D Remote MCP Server";
-export const SERVER_VERSION = "2.2.0";
+export const SERVER_VERSION = "2.2.1";
 export const DEFAULT_UPSTREAM_ORIGIN = "https://motion3d.dev";
 export const REMOTE_ENDPOINT_URL = "https://mcp.motion3d.dev/mcp";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -719,7 +719,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
       const zeroResultHint =
         filtered.length === 0
           ? appliedFilters.pillar === "websites" && appliedFilters.tier === "free"
-            ? `No free multi-section 3D websites matched. Try all ${freeWorks.length} free MIT 3D works (${freeSampleSlugs}), remove tier='free' to browse all ${websitesCount} Pro 3D websites (20 have open watermark-free live previews), or call get_shadcn_tsl_block for all 26 free MIT Shadcn & WebGPU/TSL blocks.`
+            ? `No free multi-section 3D websites matched those exact filters. Note that stride-carbon-runner is free MIT under websites/ecommerce-store; also try all ${freeWorks.length} free MIT 3D works (${freeSampleSlugs}), remove tier='free' to browse all ${websitesCount} 3D websites (20 flagship Pro have open watermark-free live previews), or call get_shadcn_tsl_block for all 26 free MIT Shadcn & WebGPU/TSL blocks.`
             : "No works matched all filters. Try removing one filter or using broader keywords."
           : undefined;
 

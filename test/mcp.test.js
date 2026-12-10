@@ -90,14 +90,14 @@ function buildTestZip(entries) {
 
 /* ==================== 1. Manifest & Version Parity ==================== */
 
-test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.2.0)", () => {
+test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.2.1)", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(fs.readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   const workerPkg = JSON.parse(fs.readFileSync(new URL("../worker/package.json", import.meta.url), "utf8"));
   const workerLock = JSON.parse(fs.readFileSync(new URL("../worker/package-lock.json", import.meta.url), "utf8"));
   const srv = JSON.parse(fs.readFileSync(new URL("../server.json", import.meta.url), "utf8"));
 
-  assert.equal(pkg.version, "2.2.0");
+  assert.equal(pkg.version, "2.2.1");
   assert.equal(PKG_VERSION, pkg.version);
   assert.equal(SERVER_VERSION, pkg.version);
   assert.equal(workerPkg.version, pkg.version);
@@ -641,26 +641,25 @@ const SAMPLE_REGISTRY = {
   $schema: "https://ui.shadcn.com/schema/registry.json",
   name: "motion3d",
   homepage: "https://motion3d.dev",
-  description: "Motion3D v3.1 open Shadcn Registry featuring 26 free MIT 3D & WebGPU/TSL studio blocks.",
+  description: "Motion3D v3.2 open Shadcn Registry featuring 26 free MIT 3D & WebGPU/TSL studio blocks.",
   items: [
     {
-      name: "tsl-neural-cloth",
+      name: "tsl-liquid-glass-card",
       type: "registry:block",
-      title: "TSL Neural Cloth — WebGPU Soft-Body Hero",
-      description: "Free MIT Three.js WebGPU + TSL neural cloth hero with automatic WebGL2 XPBD fallback.",
-      categories: ["sections", "hero-section", "webgpu-tsl", "soft-body-cloth"],
+      title: "TSL Liquid Glass Card — Chromatic Refractive Optical Surface",
+      description: "Free MIT Three.js WebGPU + TSL refractive liquid glass card with automatic WebGL2 fallback.",
+      categories: ["scenes-shaders", "webgpu-tsl", "webgl-shader"],
       meta: {
-        url: "https://motion3d.dev/works/tsl-neural-cloth/",
-        livePreview: "https://motion3d.dev/preview/tsl-neural-cloth/index.html",
-        reactComponent: "TslNeuralCloth",
+        url: "https://motion3d.dev/tech/webgpu-tsl/#tsl-liquid-glass-card",
+        reactComponent: "TslLiquidGlassCard",
         nativeReactCanvas: true,
         renderer: "webgpu-tsl",
-        techStack: ["Three.js", "WebGPU", "TSL", "WebGL2 Fallback"],
+        techStack: ["Three.js r187+", "WebGPU / TSL", "WebGL2 Fallback", "React / TSX"],
         license: "MIT",
         tier: "free",
       },
       files: [
-        { path: "motion3d/tsl-neural-cloth.tsx", type: "registry:component" },
+        { path: "motion3d/tsl-liquid-glass-card.tsx", type: "registry:component" },
       ],
     },
     {
@@ -671,7 +670,7 @@ const SAMPLE_REGISTRY = {
       categories: ["scenes-shaders", "webgl-shader", "cursor-physics"],
       meta: {
         url: "https://motion3d.dev/works/dither-tide/",
-        livePreview: "https://motion3d.dev/preview/dither-tide/index.html",
+        livePreview: "https://motion3d.dev/preview/dither-tide/?clean=1",
         reactComponent: "DitherTide",
         nativeReactCanvas: true,
         techStack: ["WebGL / GLSL", "HTML5"],
@@ -686,16 +685,16 @@ const SAMPLE_REGISTRY = {
 };
 
 const SAMPLE_REGISTRY_BLOCKS = {
-  "tsl-neural-cloth": {
+  "tsl-liquid-glass-card": {
     ...SAMPLE_REGISTRY.items[0],
     dependencies: ["three"],
-    docs: "Install with npx shadcn@latest add @motion3d/tsl-neural-cloth.",
+    docs: "Install with npx shadcn@latest add @motion3d/tsl-liquid-glass-card.",
     files: [
       {
-        path: "motion3d/tsl-neural-cloth.tsx",
-        target: "components/motion3d/tsl-neural-cloth.tsx",
+        path: "motion3d/tsl-liquid-glass-card.tsx",
+        target: "components/motion3d/tsl-liquid-glass-card.tsx",
         type: "registry:component",
-        content: "'use client';\nexport function TslNeuralCloth() { return <canvas data-renderer=\"webgpu-tsl\" />; }\n",
+        content: "'use client';\nexport function TslLiquidGlassCard() { return <canvas data-renderer=\"webgpu-tsl\" />; }\n",
       },
     ],
   },
@@ -954,8 +953,12 @@ test("getCameraPrevisScript lists all 18 cinema presets, searches EN/ZH, and emi
 test("fetchShadcnTslBlock lists live blocks, filters tsl vs works, and fetches full React TSX source", async () => {
   assert.equal(isTslRegistryBlock(SAMPLE_REGISTRY.items[0]), true);
   assert.equal(isTslRegistryBlock(SAMPLE_REGISTRY.items[1]), false);
+  assert.equal(normalizeRegistryBlockName("@motion3d/tsl-liquid-glass"), "tsl-liquid-glass-card");
+  assert.equal(normalizeRegistryBlockName("tsl-liquid-glass.json"), "tsl-liquid-glass-card");
   assert.equal(normalizeRegistryBlockName("@motion3d/tsl-fast-gtao"), "tsl-fast-gtao-stage");
   assert.equal(normalizeRegistryBlockName("tsl-selective-bloom.json"), "tsl-chromatic-bloom-hero");
+  assert.equal(normalizeRegistryBlockName("tsl-curl-particles"), "tsl-curl-fluid-compute");
+  assert.equal(normalizeRegistryBlockName("@motion3d/tsl-holo-foil"), "tsl-holographic-foil");
   assert.equal(normalizeRegistryBlockName("@motion3d/tsl-softbox-shadow"), "tsl-softbox-shadow");
 
   const mockClient = {
@@ -979,30 +982,31 @@ test("fetchShadcnTslBlock lists live blocks, filters tsl vs works, and fetches f
   assert.equal(listAll.payload.total_blocks, 2);
   assert.equal(listAll.payload.counts.tsl, 1);
   assert.equal(listAll.payload.counts.works, 1);
-  assert.equal(listAll.payload.blocks[0].cli_command, "npx shadcn@latest add @motion3d/tsl-neural-cloth");
+  assert.equal(listAll.payload.blocks[0].cli_command, "npx shadcn@latest add @motion3d/tsl-liquid-glass-card");
   assert.equal(listAll.payload.blocks[0].tsx_component, undefined);
 
   // List TSL only with explicit include_code: true
   const listTsl = await fetchShadcnTslBlock({ client: mockClient, filter: "tsl", include_code: true });
   assert.equal(listTsl.isError, false);
   assert.equal(listTsl.payload.returned_count, 1);
-  assert.equal(listTsl.payload.blocks[0].name, "tsl-neural-cloth");
-  assert.ok(listTsl.payload.blocks[0].tsx_component.content.includes("TslNeuralCloth"));
+  assert.equal(listTsl.payload.blocks[0].name, "tsl-liquid-glass-card");
+  assert.ok(listTsl.payload.blocks[0].tsx_component.content.includes("TslLiquidGlassCard"));
 
   // List works only
   const listWorks = await fetchShadcnTslBlock({ client: mockClient, filter: "works" });
   assert.equal(listWorks.payload.returned_count, 1);
   assert.equal(listWorks.payload.blocks[0].name, "dither-tide");
 
-  // Fetch specific block by @motion3d/<name> (include_code defaults to true)
-  const detail = await fetchShadcnTslBlock({ client: mockClient, name: "@motion3d/tsl-neural-cloth" });
+  // Fetch specific block by legacy alias @motion3d/tsl-liquid-glass -> tsl-liquid-glass-card (include_code defaults to true)
+  const detail = await fetchShadcnTslBlock({ client: mockClient, name: "@motion3d/tsl-liquid-glass" });
   assert.equal(detail.isError, false);
   assert.equal(detail.payload.mode, "detail");
+  assert.equal(detail.payload.name, "tsl-liquid-glass-card");
   assert.equal(detail.payload.include_code, true);
-  assert.equal(detail.payload.cli_command, "npx shadcn@latest add @motion3d/tsl-neural-cloth");
+  assert.equal(detail.payload.cli_command, "npx shadcn@latest add @motion3d/tsl-liquid-glass-card");
   assert.equal(detail.payload.renderer, "webgpu-tsl");
   assert.match(detail.payload.fallback_notes, /WebGL2/i);
-  assert.ok(detail.payload.tsx_component.content.includes("export function TslNeuralCloth"));
+  assert.ok(detail.payload.tsx_component.content.includes("export function TslLiquidGlassCard"));
 
   // Fetch specific block with include_code: false
   const noCode = await fetchShadcnTslBlock({ client: mockClient, name: "dither-tide", include_code: false });
@@ -1013,7 +1017,7 @@ test("fetchShadcnTslBlock lists live blocks, filters tsl vs works, and fetches f
   // Unknown block returns helpful error listing available blocks
   const missing = await fetchShadcnTslBlock({ client: mockClient, name: "non-existent-block" });
   assert.equal(missing.isError, true);
-  assert.match(missing.text, /tsl-neural-cloth/);
+  assert.match(missing.text, /tsl-liquid-glass-card/);
 
   // Unsafe block name rejected
   const unsafe = await fetchShadcnTslBlock({ client: mockClient, name: "../etc/passwd" });
@@ -1466,10 +1470,16 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       assert.equal(emptyWebsitesBody.matched_count, 0);
       assert.ok(typeof emptyWebsitesBody.hint === "string" && emptyWebsitesBody.hint.includes("stratum-echo"));
 
-      // 8) Beginner-first MCP prompts are discoverable via prompts/list & executable via prompts/get
+      // 8) All 5 shared MCP prompts are discoverable via prompts/list & executable via prompts/get
       const promptsList = await rpc(11, "prompts/list");
       const promptNames = (promptsList.result.prompts || []).map((p) => p.name).sort();
-      assert.deepEqual(promptNames, ["build_3d_hero", "make_launch_video", "quickstart_demo"]);
+      assert.deepEqual(promptNames, [
+        "build_3d_hero",
+        "find_3d_website_blueprint",
+        "find_launch_video_skill",
+        "make_launch_video",
+        "quickstart_demo",
+      ]);
 
       const quickPrompt = await rpc(12, "prompts/get", {
         name: "quickstart_demo",
@@ -1514,6 +1524,9 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       assert.equal(toolsAllBody.returned_count, 11);
       assert.equal(toolsAllBody.tools[0].slug, "neural-cloth-hero-lab");
       assert.ok(toolsAllBody.tools[0].url.includes("/tools/neural-cloth-hero-lab/"));
+      assert.ok(toolsAllBody.tools[0].formats.some((f) => /H\.264 MP4/i.test(f)));
+      const cinemaTool = toolsAllBody.tools.find((t) => t.slug === "4k-cinema-recorder");
+      assert.ok(cinemaTool && cinemaTool.formats.some((f) => /4K H\.264 MP4/i.test(f)));
 
       const toolsVfxRes = await rpc(17, "tools/call", {
         name: "list_motion3d_tools",
@@ -1558,17 +1571,18 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       assert.equal(shadcnListBody.mode, "list");
       assert.equal(shadcnListBody.include_code, false);
       assert.equal(shadcnListBody.returned_count, 1);
-      assert.equal(shadcnListBody.blocks[0].cli_command, "npx shadcn@latest add @motion3d/tsl-neural-cloth");
+      assert.equal(shadcnListBody.blocks[0].cli_command, "npx shadcn@latest add @motion3d/tsl-liquid-glass-card");
 
       const shadcnDetailRes = await rpc(19, "tools/call", {
         name: "get_shadcn_tsl_block",
-        arguments: { name: "tsl-neural-cloth" },
+        arguments: { name: "tsl-liquid-glass" },
       });
       const shadcnDetailBody = JSON.parse(shadcnDetailRes.result.content[0].text);
       assert.equal(shadcnDetailBody.mode, "detail");
+      assert.equal(shadcnDetailBody.name, "tsl-liquid-glass-card");
       assert.equal(shadcnDetailBody.include_code, true);
-      assert.equal(shadcnDetailBody.cli_command, "npx shadcn@latest add @motion3d/tsl-neural-cloth");
-      assert.ok(shadcnDetailBody.tsx_component.content.includes("TslNeuralCloth"));
+      assert.equal(shadcnDetailBody.cli_command, "npx shadcn@latest add @motion3d/tsl-liquid-glass-card");
+      assert.ok(shadcnDetailBody.tsx_component.content.includes("TslLiquidGlassCard"));
       assert.match(shadcnDetailBody.fallback_notes, /WebGL2/i);
 
       // 10) CLI --check prints friendly onboarding banner & exits 0 without hanging

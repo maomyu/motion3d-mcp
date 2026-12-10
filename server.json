@@ -3,7 +3,7 @@
   "name": "io.github.maomyu/motion3d-mcp",
   "title": "Motion3D MCP Server",
   "description": "Composable Three.js/WebGPU/TSL 3D & 4K MP4 MCP: extract files, Next/Vue plans & 26 Shadcn blocks.",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "websiteUrl": "https://motion3d.dev/studio/?mode=ai",
   "repository": {
     "source": "github",
@@ -19,7 +19,7 @@
     {
       "registryType": "npm",
       "identifier": "motion3d-mcp",
-      "version": "2.2.0",
+      "version": "2.2.1",
       "transport": {
         "type": "stdio"
       },

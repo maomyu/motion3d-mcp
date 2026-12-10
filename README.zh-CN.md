@@ -102,10 +102,14 @@ args = ["-y", "motion3d-mcp"]
 ```
 
 <details>
-<summary>🔓 已购买 Motion3D Pro / 终身版，想解锁全库 417 套资产？（点此展开填 API Key）</summary>
+<summary>🔓 已购买 Motion3D Pro / 终身版，想解锁全库 417 套资产？（点此展开激活 API Key）</summary>
 
-1. 登录 [https://motion3d.dev/zh/](https://motion3d.dev/zh/) → 左下角头像 → **API Token（MCP / CLI）** → 生成 `m3d_...` 令牌。
-2. 在上面的 `"motion3d"` 对象内补一行 `"env": { "MOTION3D_API_KEY": "m3d_你的真实令牌" }`，或在 Claude Code 运行：
+1. 登录 [https://motion3d.dev/zh/](https://motion3d.dev/zh/) → 左下角头像 → **API Token（MCP / CLI）** → 生成 `m3d_...` 令牌（或在 [motion3d.dev/zh/studio/?mode=ai](https://motion3d.dev/zh/studio/?mode=ai) 一键获取）。
+2. **推荐一行命令激活**（自动校验并安全写入 `0600` 权限 `~/.motion3d/config.json`，支持 `npx motion3d-mcp status` / `logout`）：
+   ```bash
+   npx motion3d-mcp activate m3d_你的真实令牌
+   ```
+3. 或在上面的 `"motion3d"` 对象内补一行 `"env": { "MOTION3D_API_KEY": "m3d_你的真实令牌" }`，远程 HTTP 传入 `Authorization: Bearer m3d_你的真实令牌`，或在 Claude Code 运行：
    ```bash
    claude mcp add motion3d -e MOTION3D_API_KEY=m3d_你的真实令牌 -- npx -y motion3d-mcp
    ```
@@ -115,10 +119,11 @@ args = ["-y", "motion3d-mcp"]
 
 ## 第二步：60 秒看到第一个效果（内置快捷引导 / 抄作业提示词）
 
-- **内置 3 个新手斜杠菜单（装完直接点）：** 在 Claude Code / Cursor / Antigravity / Cherry Studio 对话框输入 `/` 即可看到：
+- **内置 5 个双端同步斜杠菜单（Local Stdio 与 Remote HTTP 共享）：** 在 Claude Code / Cursor / Antigravity / Cherry Studio 对话框输入 `/` 即可看到：
   - `/motion3d:quickstart_demo` — 60 秒交互式初体验，从全库最出片的 3 套免费 MIT 方向（`stratum-echo` 3D 首屏、`tsl-liquid-glass-card` / `dither-tide` WebGPU/TSL 模块，或 `code-diff-devtool-launch` / `vertical-velocity-sting` 1080p 发布片）里 3 选 1 立刻出效果。
   - `/motion3d:build_3d_hero` — 填一个产品名与框架，按需拆取免费 3D 首屏并跑 10 秒自检。
   - `/motion3d:make_launch_video` — 填产品名与比例（`16:9` / `9:16`），先出 6 格预览图再按需导出 1080p MP4。
+  - `/motion3d:find_3d_website_blueprint` & `/motion3d:find_launch_video_skill` — 按行业与风格匹配 3D 官网蓝图或按产品类型挑选发布视频技能。*（Remote HTTP 另提供 2 个只读 MCP Resources：`motion3d://catalog/summary` 与 `motion3d://catalog/free`。）*
 - **一行 CLI 自动配置 & 10 秒自检：**
   - `npx motion3d-mcp setup <claude-code|cursor|codex|windsurf|antigravity|cline>`（支持 `--dry-run` / `--remote` / `--project`，自动备份原配置安全合并）
   - `npx motion3d-mcp activate <m3d_token>`（安全写入 `~/.motion3d/config.json` `0600` 权限，支持 `status` / `logout`）
@@ -152,8 +157,8 @@ args = ["-y", "motion3d-mcp"]
 | **3D 网页蓝图** (`websites` / `sections` / `components` / `scenes-shaders`) | **12 套免费** | **108** | 4 大 Web 支柱 · 15 子类 · 8 大行业 · **9 项 Taxonomy v2.1 能力**（新增 `webgpu-tsl`、`soft-body-cloth`、`gaussian-splatting`）· 支持 `renderer`（`webgpu-tsl` \| `webgl2`）筛选 | [3D 整站](https://motion3d.dev/zh/templates/) · [首屏与区块](https://motion3d.dev/zh/sections/) · [交互组件](https://motion3d.dev/zh/components/) · [场景与着色器](https://motion3d.dev/zh/scenes-shaders/) |
 | **HTML-to-MP4 视频技能** (`video-skills`) | **41 套免费** | **309** | 商业营销组（发布片 / UI 演示 / 品牌片头 / 竖屏短视频）与内容镜头组（科普解说 / 动效艺术 / 镜头包）· `seek(t)` 确定性 1080p MP4 导出 | [视频技能](https://motion3d.dev/zh/skills/) |
 | **官方 `@motion3d` Shadcn Registry 组件块** | **26 套全免费 MIT** | **26** | 含 **14 套免费 MIT WebGPU + TSL 影棚组件块** + 12 套原生 3D 网页组件块，支持 `get_shadcn_tsl_block` 直出 TSX 源码与 `npx shadcn@latest add @motion3d/<name>` | [registry.json](https://motion3d.dev/r/registry.json) |
-| **免登录浏览器 3D 工具** (`list_motion3d_tools`) | **11 款全免费** | **11** | **WebGPU / AI 视频 / VFX（7 款）**：[AI 视频 3D 精准运镜生成器](https://motion3d.dev/zh/tools/3d-camera-previs/)、[浏览器 4K 电影录制器](https://motion3d.dev/zh/tools/4k-cinema-recorder/)、[神经布料与软体首屏实验室](https://motion3d.dev/zh/tools/neural-cloth-hero-lab/)、[3DGS 气泡传送门首屏构建器](https://motion3d.dev/zh/tools/3dgs-portal-hero-builder/)、WebGL 首屏生成器、3D 展台样机、VFX 序列帧生成器<br>**3D 电商套件（4 款）**：[AI 3D 转 1MB WebGPU 工作室与 GLB 压缩器](https://motion3d.dev/zh/tools/glb-viewer-and-compressor/)、3D 商品配置器、Shopify 3D 嵌入生成器、3D 电商 TCO 计算器 | [在线工具](https://motion3d.dev/zh/tools/) |
-| **设计与 3D 工艺 Agent Skills** | **8 套全免费 MIT** | **8** | 可复用 AI 工程规范与 3D 工艺技能（含 `extract-design-md`、`threejs-60fps-craft`、`web-taste-100-audit`、`image-to-3d-hero` 及 4 套 v3.0 新技能） | [设计 Skills](https://motion3d.dev/zh/assets/agent-skills/) |
+| **统一工作台 `/zh/studio/` 与免登录浏览器 3D 工具** (`list_motion3d_tools`) | **11 款 + `/zh/studio/` 全免费** | **11** | 统一 **[/zh/studio/](https://motion3d.dev/zh/studio/)** 工作台（3D 官网改站、AI 视频运镜预演、3D 模型压 1MB 与两步 AI 接入 **[/zh/studio/?mode=ai](https://motion3d.dev/zh/studio/?mode=ai)**）+ **WebGPU / AI 视频 / VFX（7 款）**：[AI 视频 3D 精准运镜生成器](https://motion3d.dev/zh/tools/3d-camera-previs/)、[浏览器 4K 电影录制器（默认 H.264 MP4）](https://motion3d.dev/zh/tools/4k-cinema-recorder/)、[神经布料与软体首屏实验室](https://motion3d.dev/zh/tools/neural-cloth-hero-lab/)、[3DGS 气泡传送门首屏构建器](https://motion3d.dev/zh/tools/3dgs-portal-hero-builder/)、WebGL 首屏生成器、3D 展台样机、VFX 序列帧生成器<br>**3D 电商套件（4 款）**：[AI 3D 转 1MB WebGPU 工作室与 GLB 压缩器](https://motion3d.dev/zh/tools/glb-viewer-and-compressor/)、3D 商品配置器、Shopify 3D 嵌入生成器、3D 电商 TCO 计算器 | [统一工作台](https://motion3d.dev/zh/studio/) · [在线工具](https://motion3d.dev/zh/tools/) |
+| **设计与 3D 工艺 Agent Skills** | **8 套全免费 MIT** | **8** | 全部 8 套 MIT 工艺与流水线技能：`threejs-60fps-craft` v3.1 · `threejs-dual-cinema` v3.2（一码三端 `--pass`） · `webgpu-tsl-blocks` v3.1 · `ai-glb-to-webgpu` v3.1（含 `.bake`） · `neural-cloth-physics` v3.0 · `extract-design-md` · `web-taste-100-audit` · `image-to-3d-hero` | [设计 Skills](https://motion3d.dev/zh/assets/agent-skills/) |
 
 ---
 

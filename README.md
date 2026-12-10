@@ -28,7 +28,7 @@
   - **1-Line CLI Setup & Secure Pro Activation:**
     - `npx motion3d-mcp setup <claude-code|cursor|codex|windsurf|antigravity|cline>` (`--dry-run`, safe merge + automatic `.bak` backup)
     - `npx motion3d-mcp activate <m3d_token>` (verifies token and saves to `~/.motion3d/config.json` with mode `0600`; inspect with `status` or clear with `logout`)
-  - **Aligned with v75 Reality:** Exposes all **32 open watermark-free fullscreen live previews** (`live_preview_url` + `clean_preview_url` with `?clean=1`), Motion3D's unified **`/studio/`** workspace (with 2-step **AI Connect** at `/studio/?mode=ai`), **26 free MIT Shadcn/TSL blocks**, and **18 cinema camera previs scripts**.
+  - **Aligned with v77 Reality:** Exposes all **32 open watermark-free fullscreen live previews** (`live_preview_url` + `clean_preview_url` with `?clean=1`), Motion3D's unified **`/studio/`** workspace (with 2-step **AI Connect** at `/studio/?mode=ai`), **26 free MIT Shadcn/TSL blocks** (plus legacy slug aliases like `tsl-liquid-glass` → `tsl-liquid-glass-card`), universal CFR **H.264 MP4** browser tool metadata, and **18 cinema camera previs scripts**.
 
 ---
 
@@ -157,11 +157,15 @@ args = ["-y", "motion3d-mcp"]
 ```
 
 <details>
-<summary>🔓 Have a Motion3D Pro / Lifetime account? Click to add your personal API Token (<code>m3d_...</code>)</summary>
+<summary>🔓 Have a Motion3D Pro / Lifetime account? Click to activate your personal API Token (<code>m3d_...</code>)</summary>
 
-1. Sign in at **[https://motion3d.dev](https://motion3d.dev)** (Email or Google Sign-In).
+1. Sign in at **[https://motion3d.dev](https://motion3d.dev)** (Email or Google Sign-In) or open **[motion3d.dev/studio/?mode=ai](https://motion3d.dev/studio/?mode=ai)**.
 2. Click your **Account avatar** (bottom-left rail) → **API Token (MCP / CLI)** → **Generate API Token**.
-3. Add `"env": { "MOTION3D_API_KEY": "m3d_your_token_here" }` inside your `"motion3d"` JSON block, or for Remote HTTP pass header `Authorization: Bearer m3d_your_token_here`, or in Claude Code run:
+3. **Recommended 1-line CLI activation** (verifies token and stores it in `~/.motion3d/config.json` with mode `0600`; inspect with `npx motion3d-mcp status` or clear with `npx motion3d-mcp logout`):
+   ```bash
+   npx motion3d-mcp activate m3d_your_token_here
+   ```
+4. Or add `"env": { "MOTION3D_API_KEY": "m3d_your_token_here" }` inside your `"motion3d"` JSON block, pass header `Authorization: Bearer m3d_your_token_here` for Remote HTTP, or in Claude Code run:
    ```bash
    claude mcp add motion3d -e MOTION3D_API_KEY=m3d_your_token_here -- npx -y motion3d-mcp
    ```
@@ -171,10 +175,11 @@ args = ["-y", "motion3d-mcp"]
 
 ## Step 2 — See Your First Visual Result in 60 Seconds
 
-- **Slash-Menu Guided Prompts (Zero Typing):** In Claude Code, Cursor, Antigravity, or Cherry Studio, type `/` and pick:
+- **Slash-Menu Guided Prompts (5 Shared Prompts across Local Stdio & Remote HTTP):** In Claude Code, Cursor, Antigravity, or Cherry Studio, type `/` and pick:
   - `/motion3d:quickstart_demo` — interactive 3-option visual tour of our top 3 free MIT experiences (`stratum-echo` 3D hero, `tsl-liquid-glass-card` / `dither-tide` WebGPU/TSL block, or `code-diff-devtool-launch` / `vertical-velocity-sting` HD launch video).
   - `/motion3d:build_3d_hero` — inspect, extract & integrate a free MIT 3D hero into Next.js, Vite React, Vue 3, or HTML and verify in 10 seconds.
   - `/motion3d:make_launch_video` — generate a fast 6-frame QA storyboard (`./out/qa.png`) and optional 1080p MP4 launch video.
+  - `/motion3d:find_3d_website_blueprint` & `/motion3d:find_launch_video_skill` — industry/style 3D website matching & launch video skill discovery. *(Remote HTTP additionally exposes 2 read-only MCP Resources: `motion3d://catalog/summary` and `motion3d://catalog/free`.)*
 - **1-Line CLI Setup & Verify:**
   - `npx motion3d-mcp setup <claude-code|cursor|codex|windsurf|antigravity|cline> [--dry-run] [--remote] [--project]` — safely merges config with automatic `.bak` backup.
   - `npx motion3d-mcp activate <m3d_token>` — verifies & saves Pro token to `~/.motion3d/config.json` (`0600`); check with `status` or remove with `logout`.
@@ -209,7 +214,7 @@ Or simply paste a plain-language prompt (no parameters to memorize):
 | **HTML-to-MP4 Video Skills** (`video-skills`) | **41** | **309** | `commercial` (`launch-film`, `ui-demo`, `brand-ident`, `social-short`) & `editorial-craft` (`explainer`, `motion-craft`, `shot-pack`) · deterministic `seek(t)` + local 1080p MP4 | [motion3d.dev/skills/](https://motion3d.dev/skills/) |
 | **`@motion3d` Shadcn Registry Blocks** | **26** *(100% Free MIT)* | **26** | **14 Free MIT WebGPU + TSL studio blocks** + 12 native 3D work blocks (`npx shadcn@latest add @motion3d/<name>`) queried live from `/r/registry.json` | [motion3d.dev/r/registry.json](https://motion3d.dev/r/registry.json) |
 | **Zero-Login Browser 3D Tools & `/studio/`** (`list_motion3d_tools`) | **11** *(100% Free)* | **11** | Unified **[/studio/](https://motion3d.dev/studio/)** workbench (3D Site Remix, AI Video Camera Pre-vis, 3D 1MB Optimizer, 2-step AI Connect) + **7 WebGPU / AI Video / VFX tools** (`3D Camera Pre-vis Generator`, `4K Cinema Recorder`, `Neural Cloth Hero Lab`, `3DGS Bubble Portal`, `WebGL Hero Generator`, `3D Showcase Mockup`, `VFX Flipbook Generator`) & **4 E-Commerce tools** (`GLB 1MB Compressor`, `3D Product Configurator`, `Shopify 3D Embed`, `3D TCO Calculator`) | [motion3d.dev/studio/](https://motion3d.dev/studio/) · [motion3d.dev/tools/](https://motion3d.dev/tools/) |
-| **Design & 3D Craft Agent Skills** | **8** *(100% Free MIT)* | **8** | Reusable AI agent guardrails & craft workflows (incl. `extract-design-md`, `threejs-60fps-craft`, `web-taste-100-audit`, `image-to-3d-hero`, plus 4 new v3.0 WebGPU/3D craft skills) | [motion3d.dev/assets/agent-skills/](https://motion3d.dev/assets/agent-skills/) |
+| **Design & 3D Craft Agent Skills** | **8** *(100% Free MIT)* | **8** | All 8 MIT craft & pipeline skills: `threejs-60fps-craft` v3.1 · `threejs-dual-cinema` v3.2 · `webgpu-tsl-blocks` v3.1 · `ai-glb-to-webgpu` v3.1 (`.bake`) · `neural-cloth-physics` v3.0 · `extract-design-md` · `web-taste-100-audit` · `image-to-3d-hero` | [motion3d.dev/assets/agent-skills/](https://motion3d.dev/assets/agent-skills/) |
 
 **Totals:** **417 live studio blueprints & video skills** (`108` 3D web blueprints + `309` Video Skills; **53 permanently free MIT**), **26 official `@motion3d` Shadcn Registry blocks** (including **14 Free MIT WebGPU + TSL blocks**), **11 zero-login free browser 3D tools** (including `3D Camera Pre-vis Generator` & `4K Cinema Recorder`), **18 ComfyUI Three.js r180+ camera scripts**, and **8 Free MIT Design & 3D Craft Agent Skills** — queried live at runtime from `https://motion3d.dev/api/*` and `https://motion3d.dev/r/*`.
 
@@ -259,9 +264,9 @@ That asset is in the Pro catalog. Ask your agent for **"free MIT assets only"** 
 
 ```text
 AI Agent (Claude Code / Cursor / Codex / Windsurf / Antigravity / Cline / ChatGPT)
-   │  stdio JSON-RPC or Streamable HTTP (11 composable tools · v2.2 · v75 aligned)
+   │  stdio JSON-RPC or Streamable HTTP (11 composable tools · v2.2.1 · v77 aligned)
    ▼
-motion3d-mcp v2.2 ──▶ https://motion3d.dev/api/*, /r/* & /agent-skills-public.json
+motion3d-mcp v2.2.1 ──▶ https://motion3d.dev/api/*, /r/* & /agent-skills-public.json
    │  granular source read + cross-framework plan + safe pure-Node ZIP + 10s verify
    ▼
 ./your-project/ (Next.js / Vite React / Vue 3 / HTML) or .agents/skills/<slug>/

@@ -1,5 +1,5 @@
 /**
- * Shared zero-key Motion3D v75 / v3.2 Studio & browser tools catalog + live
+ * Shared zero-key Motion3D v77 / v3.2 Studio & browser tools catalog + live
  * @motion3d Shadcn/TSL registry helpers — runtime-agnostic (zero Node-only APIs)
  * so BOTH Local Stdio (src/index.js) and Cloudflare Worker (worker/src/worker.js)
  * share one SSOT.
@@ -21,11 +21,11 @@ export const MOTION3D_TOOLS = [
     renderer: "webgpu-tsl",
     fallback: "webgl2-xpbd",
     description_en:
-      "26KB NeDO WebGPU Neural Cloth & Soft-Body Hero Lab with automatic WebGL2 XPBD fallback — sculpt tactile fabric waves, wind fields, and cursor impulses locally in your browser and export standalone 60fps HTML or React TSX hero code.",
+      "26KB NeDO WebGPU Neural Cloth & Soft-Body Hero Lab with automatic WebGL2 XPBD fallback — sculpt tactile fabric waves, wind fields, and cursor impulses locally in your browser and export standalone 60fps HTML, React TSX, 1080p PNG, or 5s 24fps H.264 MP4 (WebM fallback).",
     description_zh:
-      "26KB NeDO WebGPU 神经布料与软体物理首屏实验室（自动降级 WebGL2 XPBD），支持实时风场与鼠标冲击波，一键导出 60fps 独立 HTML 或 React TSX 首屏源码。",
+      "26KB NeDO WebGPU 神经布料与软体物理首屏实验室（自动降级 WebGL2 XPBD），支持实时风场与鼠标冲击波，一键导出 60fps 独立 HTML、React TSX、1080p PNG 或 5 秒真 CFR H.264 MP4（备选 WebM）。",
     capabilities: ["webgpu-tsl", "soft-body-cloth", "cursor-physics", "live-controller"],
-    formats: ["HTML", "React TSX", "WebGPU TSL", "WebGL2 XPBD", "PNG", "WebM"],
+    formats: ["HTML", "React TSX", "WebGPU TSL", "WebGL2 XPBD", "1080p PNG", "5s H.264 MP4 (WebM fallback)"],
     path: "/tools/neural-cloth-hero-lab/",
   },
   {
@@ -51,11 +51,11 @@ export const MOTION3D_TOOLS = [
     renderer: "webgpu-tsl",
     fallback: "webgl2",
     description_en:
-      "Turn heavy AI-generated 3D meshes (Tripo / Meshy / Hunyuan / Rodin) into sub-1MB 60fps web assets locally in your browser — inspect PBR channels, audit A–D mobile grade, downscale textures to WebP/JPEG, preview in WebGPU/WebGL2, and download clean GLB 2.0 files.",
+      "Turn heavy AI-generated 3D meshes (Tripo / Meshy / Hunyuan / Rodin) into sub-1MB 60fps web assets locally in your browser — inspect PBR channels, audit A–D mobile grade, downscale textures to WebP/JPEG, bake rigid-body .bake studio radiosity, record 6s CFR 24fps H.264 MP4 (WebM fallback), preview in WebGPU/WebGL2, and download clean GLB 2.0 files.",
     description_zh:
-      "浏览器本地将 AI 生成的高面数 3D 模型压缩至 1MB 级 60fps 网页可用 GLB：支持 PBR 材质检视、A–D 移动端性能评分、WebP/JPEG 贴图降采样与 WebGPU/WebGL2 影棚预览。",
+      "浏览器本地将 AI 生成的高面数 3D 模型压缩至 1MB 级 60fps 网页可用 GLB：支持 PBR 材质检视、A–D 移动端性能评分、WebP/JPEG 贴图降采样、刚体 .bake 间接光烘焙、6 秒真 CFR 24fps H.264 MP4 转台录制（备选 WebM）与 WebGPU/WebGL2 影棚预览。",
     capabilities: ["webgpu-tsl", "3d-object", "live-controller"],
-    formats: ["GLB 2.0", "WebP", "JPEG", "Mobile 60fps Audit", "JSON Report"],
+    formats: ["GLB 2.0", ".bake Radiosity", "WebP", "JPEG", "6s CFR 24fps H.264 MP4 (WebM fallback)", "Mobile 60fps Audit", "JSON Report"],
     path: "/tools/glb-viewer-and-compressor/",
   },
   {
@@ -111,11 +111,11 @@ export const MOTION3D_TOOLS = [
     renderer: "webgl2",
     fallback: "webgl2",
     description_en:
-      "Zero-login browser-local WebGL2/GLSL shader generator with 6 original styles (Fluid Gradient, Dot Matrix Ripple, Glass Refraction, Dark Aurora, Particle Nebula, Noise Silk). Copy single-file 60fps HTML or export 1080p PNG & WebM loops.",
+      "Zero-login browser-local WebGL2/GLSL shader generator with 6 original styles (Fluid Gradient, Dot Matrix Ripple, Glass Refraction, Dark Aurora, Particle Nebula, Noise Silk). Copy single-file 60fps HTML or export 1080p PNG & 5s CFR 24fps H.264 MP4 loops (WebM fallback).",
     description_zh:
-      "免登录浏览器本地 WebGL2 / GLSL 首屏着色器生成器，内置 6 套原创风格（流体渐变、点阵涟漪、玻璃折射、暗夜极光、粒子星云、噪波丝绸），支持导出单文件 60fps HTML、1080p PNG 与 WebM 循环视频。",
+      "免登录浏览器本地 WebGL2 / GLSL 首屏着色器生成器，内置 6 套原创风格（流体渐变、点阵涟漪、玻璃折射、暗夜极光、粒子星云、噪波丝绸），支持导出单文件 60fps HTML、1080p PNG 与 5 秒真 CFR H.264 MP4 循环视频（备选 WebM）。",
     capabilities: ["cursor-physics", "live-controller"],
-    formats: ["HTML", "GLSL", "1080p PNG", "WebM"],
+    formats: ["HTML", "GLSL", "1080p PNG", "5s H.264 MP4 (WebM fallback)"],
     path: "/tools/webgl-hero-generator/",
   },
   {
@@ -126,11 +126,11 @@ export const MOTION3D_TOOLS = [
     renderer: "webgl2",
     fallback: "webgl2",
     description_en:
-      "Drop 3–6 local product screenshots or logos via browser FileReader (zero upload) to build an interactive Three.js 3D depth gallery with mouse drag, wheel zoom, 3 studio themes, 1080p PNG & 6–10s WebM recording.",
+      "Drop 3–6 local product screenshots or logos via browser FileReader (zero upload) to build an interactive Three.js 3D depth gallery with mouse drag, wheel zoom, 3 studio themes, 1080p PNG & 6–10s CFR 24fps H.264 MP4 recording (WebM fallback).",
     description_zh:
-      "本地拖入 3–6 张产品截图或 Logo（零上传），生成可拖拽缩放的 Three.js 3D 景深画廊，支持 3 套影棚主题与 1080p PNG / 6–10 秒 WebM 录制。",
+      "本地拖入 3–6 张产品截图或 Logo（零上传），生成可拖拽缩放的 Three.js 3D 景深画廊，支持 3 套影棚主题与 1080p PNG / 6–10 秒真 CFR H.264 MP4 录制（备选 WebM）。",
     capabilities: ["3d-object", "cursor-physics", "live-controller"],
-    formats: ["PNG", "JPG", "WebP", "1080p PNG", "WebM"],
+    formats: ["PNG", "JPG", "WebP", "1080p PNG", "6–10s H.264 MP4 (WebM fallback)"],
     path: "/tools/3d-showcase-mockup/",
   },
   {
@@ -156,11 +156,11 @@ export const MOTION3D_TOOLS = [
     renderer: "webgpu-tsl",
     fallback: "webgl2",
     description_en:
-      "Browser-native 4K Three.js launch film exporter powered by WebCodecs (VP9 / H.264), vendored MIT webm-muxer, File System Access API disk streaming, 4x/8x sub-frame 180-degree shutter true motion blur, deterministic seek(t), and live Take Control 3D orbit.",
+      "Browser-native 4K Three.js launch film exporter powered by WebCodecs defaulting to Universal CFR H.264 MP4 (+faststart, with WebM VP9 fallback via vendored MIT webm-muxer), File System Access API disk streaming, 4x/8x sub-frame 180-degree shutter true motion blur, deterministic seek(t), and live Take Control 3D orbit.",
     description_zh:
-      "免命令行纯浏览器 4K Three.js 发布片录制器：WebCodecs（VP9/H.264）+ 离线 MIT webm-muxer + File System Access API 磁盘直写 + 4×/8× 子帧 180° 快门真运动模糊 + Take Control 实时视角接管。",
+      "免命令行纯浏览器 4K Three.js 发布片录制器：WebCodecs 默认导出通用真 CFR H.264 MP4（备选离线 MIT webm-muxer WebM VP9）+ File System Access API 磁盘直写 + 4×/8× 子帧 180° 快门真运动模糊 + Take Control 实时视角接管。",
     capabilities: ["webgpu-tsl", "3d-object", "live-controller"],
-    formats: ["4K WebM (VP9 / H.264)", "21:9 CinemaScope", "16:9 4K", "4K PNG Still"],
+    formats: ["4K H.264 MP4 (Universal CFR)", "4K WebM (VP9 fallback)", "21:9 CinemaScope", "16:9 4K", "4K PNG Still"],
     path: "/tools/4k-cinema-recorder/",
   },
   {
@@ -248,10 +248,13 @@ export function listMotion3DTools({ suite = "all", origin = "https://motion3d.de
 }
 
 const TSL_BLOCK_ALIASES = {
+  "tsl-liquid-glass": "tsl-liquid-glass-card",
   "tsl-fast-gtao": "tsl-fast-gtao-stage",
   "tsl-xegtao": "tsl-fast-gtao-stage",
   "tsl-selective-bloom": "tsl-chromatic-bloom-hero",
   "tsl-bloom-8pass": "tsl-chromatic-bloom-hero",
+  "tsl-curl-particles": "tsl-curl-fluid-compute",
+  "tsl-holo-foil": "tsl-holographic-foil",
 };
 
 export function normalizeRegistryBlockName(rawName) {

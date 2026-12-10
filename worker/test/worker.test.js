@@ -25,9 +25,9 @@ const FIXTURE_CATALOG = {
       pricing: { usd: 0, cny: 0 },
     },
     {
-      slug: "tsl-neural-cloth",
-      title_en: "TSL Neural Cloth Hero",
-      title_zh: "TSL 神经布料首屏",
+      slug: "neural-silk-hero",
+      title_en: "VELOUR SILK — Real-Time WebGPU Neural Cloth Hero",
+      title_zh: "VELOUR SILK 实时 WebGPU 神经布料首屏",
       tier: "free",
       pillar: "sections",
       category: "hero-section",
@@ -61,24 +61,24 @@ const FIXTURE_CATALOG = {
 const FIXTURE_REGISTRY = {
   name: "motion3d",
   homepage: "https://motion3d.dev",
-  description: "Motion3D v3.0 Shadcn Registry with 20 free MIT 3D & WebGPU/TSL blocks.",
+  description: "Motion3D v3.2 Shadcn Registry with 26 free MIT 3D & WebGPU/TSL blocks.",
   items: [
     {
-      name: "tsl-neural-cloth",
+      name: "tsl-liquid-glass-card",
       type: "registry:block",
-      title: "TSL Neural Cloth — WebGPU Soft-Body Hero",
-      description: "Free MIT Three.js WebGPU + TSL cloth hero with WebGL2 XPBD fallback.",
-      categories: ["sections", "hero-section", "webgpu-tsl", "soft-body-cloth"],
+      title: "TSL Liquid Glass Card — Chromatic Refractive Optical Surface",
+      description: "Free MIT Three.js WebGPU + TSL refractive liquid glass card with WebGL2 fallback.",
+      categories: ["scenes-shaders", "webgpu-tsl", "webgl-shader"],
       meta: {
-        url: "https://motion3d.dev/works/tsl-neural-cloth/",
-        reactComponent: "TslNeuralCloth",
+        url: "https://motion3d.dev/tech/webgpu-tsl/#tsl-liquid-glass-card",
+        reactComponent: "TslLiquidGlassCard",
         nativeReactCanvas: true,
         renderer: "webgpu-tsl",
-        techStack: ["Three.js", "WebGPU", "TSL", "WebGL2 Fallback"],
+        techStack: ["Three.js r187+", "WebGPU / TSL", "WebGL2 Fallback", "React / TSX"],
         license: "MIT",
         tier: "free",
       },
-      files: [{ path: "motion3d/tsl-neural-cloth.tsx", type: "registry:component" }],
+      files: [{ path: "motion3d/tsl-liquid-glass-card.tsx", type: "registry:component" }],
     },
     {
       name: "dither-tide",
@@ -100,15 +100,15 @@ const FIXTURE_REGISTRY = {
 };
 
 const FIXTURE_BLOCKS = {
-  "tsl-neural-cloth": {
+  "tsl-liquid-glass-card": {
     ...FIXTURE_REGISTRY.items[0],
     dependencies: ["three"],
     files: [
       {
-        path: "motion3d/tsl-neural-cloth.tsx",
-        target: "components/motion3d/tsl-neural-cloth.tsx",
+        path: "motion3d/tsl-liquid-glass-card.tsx",
+        target: "components/motion3d/tsl-liquid-glass-card.tsx",
         type: "registry:component",
-        content: "'use client';\nexport function TslNeuralCloth() { return <canvas data-renderer=\"webgpu-tsl\" />; }\n",
+        content: "'use client';\nexport function TslLiquidGlassCard() { return <canvas data-renderer=\"webgpu-tsl\" />; }\n",
       },
     ],
   },
@@ -181,7 +181,7 @@ test("GET /health and /.well-known/mcp/server-card.json return valid discovery m
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, "2.2.0");
+  assert.equal(health.version, "2.2.1");
   assert.equal(health.version, SERVER_VERSION);
   assert.equal(health.tools, 11);
   assert.equal(health.open_live_previews, 32);
@@ -394,7 +394,7 @@ test("v2.0 Worker tools: renderer filter, list_motion3d_tools, and get_shadcn_ts
   });
   const webgpuData = JSON.parse(webgpuRpc.result.content[0].text);
   assert.equal(webgpuData.matched_count, 1);
-  assert.equal(webgpuData.works[0].slug, "tsl-neural-cloth");
+  assert.equal(webgpuData.works[0].slug, "neural-silk-hero");
   assert.equal(webgpuData.works[0].renderer, "webgpu-tsl");
 
   // 2. list_motion3d_tools (all=11, ecommerce=4, webgpu-vfx=7)
@@ -403,6 +403,7 @@ test("v2.0 Worker tools: renderer filter, list_motion3d_tools, and get_shadcn_ts
   assert.equal(allTools.total_tools, 11);
   assert.equal(allTools.returned_count, 11);
   assert.equal(allTools.tools[0].slug, "neural-cloth-hero-lab");
+  assert.ok(allTools.tools[0].formats.some((f) => /H\.264 MP4/i.test(f)));
   assert.ok(allTools.tools.some((t) => t.slug === "3d-camera-previs"));
   assert.match(allTools.tools[0].url, /utm_source=mcp_remote/);
 
@@ -418,22 +419,23 @@ test("v2.0 Worker tools: renderer filter, list_motion3d_tools, and get_shadcn_ts
   assert.equal(tslList.mode, "list");
   assert.equal(tslList.include_code, false);
   assert.equal(tslList.returned_count, 1);
-  assert.equal(tslList.blocks[0].cli_command, "npx shadcn@latest add @motion3d/tsl-neural-cloth");
+  assert.equal(tslList.blocks[0].cli_command, "npx shadcn@latest add @motion3d/tsl-liquid-glass-card");
 
   const worksListRpc = await callTool(6, "get_shadcn_tsl_block", { filter: "works" });
   const worksList = JSON.parse(worksListRpc.result.content[0].text);
   assert.equal(worksList.returned_count, 1);
   assert.equal(worksList.blocks[0].name, "dither-tide");
 
-  // 4. get_shadcn_tsl_block specific block fetch (include_code defaults to true)
-  const blockDetailRpc = await callTool(7, "get_shadcn_tsl_block", { name: "tsl-neural-cloth" });
+  // 4. get_shadcn_tsl_block legacy alias resolution (tsl-liquid-glass -> tsl-liquid-glass-card, include_code defaults to true)
+  const blockDetailRpc = await callTool(7, "get_shadcn_tsl_block", { name: "tsl-liquid-glass" });
   const blockDetail = JSON.parse(blockDetailRpc.result.content[0].text);
   assert.equal(blockDetail.mode, "detail");
+  assert.equal(blockDetail.name, "tsl-liquid-glass-card");
   assert.equal(blockDetail.include_code, true);
-  assert.equal(blockDetail.cli_command, "npx shadcn@latest add @motion3d/tsl-neural-cloth");
+  assert.equal(blockDetail.cli_command, "npx shadcn@latest add @motion3d/tsl-liquid-glass-card");
   assert.equal(blockDetail.renderer, "webgpu-tsl");
   assert.match(blockDetail.fallback_notes, /WebGL2/i);
-  assert.ok(blockDetail.tsx_component.content.includes("export function TslNeuralCloth"));
+  assert.ok(blockDetail.tsx_component.content.includes("export function TslLiquidGlassCard"));
 
   // 5. get_camera_previs_script (list + paste-ready comfyui-node script + preset default focal)
   const previsListRpc = await callTool(8, "get_camera_previs_script", { query: "drone" });

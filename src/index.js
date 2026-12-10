@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Motion3D Official MCP (Model Context Protocol) Server & CLI (v2.2.0)
+ * Motion3D Official MCP (Model Context Protocol) Server & CLI (v2.2.1)
  * ----------------------------------------------------------------------------
- * Dual-runtime bridge to Motion3D (https://motion3d.dev) — aligned with v75:
+ * Dual-runtime bridge to Motion3D (https://motion3d.dev) — aligned with v77:
  *  - search_motion3d_works     Search 108 3D websites, sections, components & shaders (32 open previews)
  *  - search_motion3d_skills    Search 309 deterministic HTML-to-MP4 Video Skills (41 free MIT)
  *  - get_motion3d_asset_detail Inspect specs, palettes, open watermark-free preview URLs & entitlement
@@ -284,7 +284,7 @@ server.tool(
       const zeroResultHint =
         filtered.length === 0
           ? appliedFilters.pillar === "websites" && appliedFilters.tier === "free"
-            ? `No free multi-section 3D websites matched. Try all ${freeWorks.length} free MIT 3D works (${freeSampleSlugs}), remove tier='free' to browse all ${websitesCount} Pro 3D websites (20 have open watermark-free live previews), or call get_shadcn_tsl_block for all 26 free MIT Shadcn & WebGPU/TSL blocks.`
+            ? `No free multi-section 3D websites matched those exact filters. Note that stride-carbon-runner is free MIT under websites/ecommerce-store; also try all ${freeWorks.length} free MIT 3D works (${freeSampleSlugs}), remove tier='free' to browse all ${websitesCount} 3D websites (20 flagship Pro have open watermark-free live previews), or call get_shadcn_tsl_block for all 26 free MIT Shadcn & WebGPU/TSL blocks.`
             : "No works matched all filters. Try removing one filter or using broader keywords."
           : undefined;
 
@@ -937,7 +937,7 @@ server.tool(
   }
 );
 
-/* ---------------- Beginner-First MCP Prompts (3 Slash-Menu Guides) ---------------- */
+/* ---------------- Beginner-First & Discovery MCP Prompts (5 Shared Prompts) ---------------- */
 
 server.prompt(
   "quickstart_demo",
@@ -1036,6 +1036,66 @@ server.prompt(
               `4. Run \`node scripts/render_video.mjs --check-env\` and render a fast 6-frame visual QA sheet at \`./out/qa.png\` first.`,
               `5. Show me \`./out/qa.png\` and ask before exporting the full 1080p MP4.`,
             ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+);
+
+server.prompt(
+  "find_3d_website_blueprint",
+  "Find and compare the best Motion3D Three.js / WebGPU / WebGL2 3D websites or sections for a target industry and visual style.",
+  {
+    industry: z
+      .string()
+      .min(1)
+      .describe("Target industry (e.g. ai-tech, saas-fintech, ecommerce-dtc, luxury-fashion, studio-portfolio)"),
+    style: z
+      .string()
+      .optional()
+      .describe("Desired visual mood or interaction (e.g. dark obsidian glass, light editorial, scroll 3D product stage)"),
+  },
+  ({ industry, style }) => {
+    const cleanInd = String(industry || "ai-tech").trim();
+    const stylePart = style?.trim() ? ` with a "${style.trim()}" aesthetic` : "";
+    return {
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: `Use search_motion3d_works to find the top Motion3D 3D works for industry="${cleanInd}"${stylePart}. Compare the top 3 matches (sharing their watermark-free clean_preview_url when open) and outline extraction steps with list_asset_files and compose_motion3d_plan.`,
+          },
+        },
+      ],
+    };
+  }
+);
+
+server.prompt(
+  "find_launch_video_skill",
+  "Select a deterministic HTML-to-MP4 Video Agent Skill for a product launch, UI demo, or social short.",
+  {
+    product_type: z
+      .string()
+      .min(1)
+      .describe("What you are promoting (e.g. developer CLI, SaaS dashboard, hardware device, AI agent)"),
+    aspect_ratio: z
+      .enum(["16:9", "9:16", "1:1"])
+      .optional()
+      .describe("Target aspect ratio: 16:9, 9:16, or 1:1 (default: 16:9)"),
+  },
+  ({ product_type, aspect_ratio }) => {
+    const prod = String(product_type || "developer tool").trim();
+    const ratio = aspect_ratio || "16:9";
+    return {
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: `Use search_motion3d_skills to find the best deterministic HTML-to-MP4 Video Skills for "${prod}" in aspect_ratio="${ratio}". Return the top 3 candidates (highlighting free MIT options), inspect the #1 pick with list_asset_files and read_asset_file(path="SKILL.md"), and provide local render steps.`,
           },
         },
       ],

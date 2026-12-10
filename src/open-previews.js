@@ -1,5 +1,5 @@
 /**
- * Motion3D v75 Open Watermark-Free Live Previews SSOT (32 total: 12 Free MIT + 20 Flagship Pro).
+ * Motion3D v77 Open Watermark-Free Live Previews SSOT (32 total: 12 Free MIT + 20 Flagship Pro).
  * Mirrors kinoform-deploy/netlify/edge-functions/preview-gate.ts exactly.
  * Runtime-agnostic (shared by Local Stdio MCP and Cloudflare Worker).
  */
@@ -58,7 +58,7 @@ export function isOpenLivePreview(slug) {
 }
 
 /**
- * Computes accurate v75 preview URLs for a 3D work:
+ * Computes accurate v77 preview URLs for a 3D work:
  * - For all 32 open watermark-free previews (12 Free MIT + 20 flagship Pro):
  *   returns real fullscreen `/preview/<slug>/` AND clean share `/preview/<slug>/?clean=1`.
  * - For the remaining locked Pro works (whose `/preview/<slug>/` is edge-gated 403):
