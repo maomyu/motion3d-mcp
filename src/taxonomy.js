@@ -1,10 +1,11 @@
 import { normalizeQuery } from "./search.js";
+import { getOpenPreviewInfo } from "./open-previews.js";
 
 /**
  * Motion3D Taxonomy v2.1 SSOT mirror + legacy v1 alias normalization.
  * Aligned with https://motion3d.dev Taxonomy v2.1 (5+1 pillars, 15 web categories,
  * 8 business industries, 9 interaction/rendering capabilities, 2 renderers,
- * 2 video skill groups, 3 difficulties, 10 browser 3D tools).
+ * 2 video skill groups, 3 difficulties, 11 browser 3D tools, 8 MIT craft skills).
  */
 
 export const PILLAR_META = {
@@ -148,6 +149,10 @@ export const DESIGN_AGENT_SKILLS = [
   "threejs-60fps-craft",
   "web-taste-100-audit",
   "image-to-3d-hero",
+  "threejs-dual-cinema",
+  "webgpu-tsl-blocks",
+  "ai-glb-to-webgpu",
+  "neural-cloth-physics",
 ];
 
 export const SKILL_GROUP_META = {
@@ -763,6 +768,7 @@ export function computeWorkPillarCounts(allItems) {
 export function formatWorkDetail(d, origin, withUtm) {
   const derived = deriveWorkV2Fields(d);
   const isFree = d.tier === "free";
+  const preview = getOpenPreviewInfo(d.slug, origin, withUtm, "work_detail");
   return {
     type: "work",
     slug: d.slug,
@@ -802,9 +808,14 @@ export function formatWorkDetail(d, origin, withUtm) {
     },
     entitlement: d.entitlement || null,
     page_url: withUtm(`${origin}/works/${d.slug}/`, "work_detail"),
-    live_preview_url: withUtm(`${origin}${d.live_demo_url || `/preview/${d.slug}/`}`, "work_detail"),
+    has_open_live_preview: preview.has_open_live_preview,
+    preview_access: preview.preview_access,
+    live_preview_url: preview.live_preview_url,
+    clean_preview_url: preview.clean_preview_url,
     upgrade_url: withUtm(`${origin}/plans/`, "work_detail"),
-    install_hint: `Call install_motion3d_asset with { slug: "${d.slug}", type: "work" } to download and extract the standalone 3D source bundle.`,
+    install_hint: isFree
+      ? `Inspect specific files with list_asset_files / read_asset_file, generate a framework integration plan with compose_motion3d_plan, or install the full package with install_motion3d_asset({ slug: "${d.slug}", type: "work" }).`
+      : `Preview live first${preview.clean_preview_url ? ` (${preview.clean_preview_url})` : ""}, then authenticate via \`npx motion3d-mcp activate <m3d_token>\` to inspect/read source files or install the standalone 3D package.`,
   };
 }
 
@@ -852,6 +863,8 @@ export function formatSkillDetail(d, origin, withUtm) {
     entitlement: d.entitlement || null,
     page_url: withUtm(`${origin}/skills/${d.slug}/`, "skill_detail"),
     upgrade_url: withUtm(`${origin}/plans/`, "skill_detail"),
-    install_hint: `Call install_motion3d_asset with { slug: "${d.slug}", type: "skill" } to download and extract into .agents/skills/${d.slug}/`,
+    install_hint: isFree
+      ? `Inspect SKILL.md / shot-grammar.md / design-tokens.json directly via list_asset_files + read_asset_file, or install the full Video Skill with install_motion3d_asset({ slug: "${d.slug}", type: "skill" }).`
+      : `Authenticate with Pro membership (\`npx motion3d-mcp activate <m3d_token>\`) to inspect source files or install into .agents/skills/${d.slug}/`,
   };
 }

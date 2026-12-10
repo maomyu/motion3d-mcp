@@ -2,9 +2,9 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.maomyu/motion3d-mcp",
   "title": "Motion3D MCP Server",
-  "description": "MCP for WebGPU/TSL 3D sites, 309 Video Skills, 26 Shadcn blocks, 11 3D tools & ComfyUI scripts.",
-  "version": "2.1.0",
-  "websiteUrl": "https://motion3d.dev/mcp/",
+  "description": "Composable Three.js/WebGPU/TSL 3D & 4K MP4 MCP: extract files, Next/Vue plans & 26 Shadcn blocks.",
+  "version": "2.2.0",
+  "websiteUrl": "https://motion3d.dev/studio/?mode=ai",
   "repository": {
     "source": "github",
     "url": "https://github.com/maomyu/motion3d-mcp"
@@ -19,14 +19,14 @@
     {
       "registryType": "npm",
       "identifier": "motion3d-mcp",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "MOTION3D_API_KEY",
-          "description": "Optional personal API Token (m3d_...) from https://motion3d.dev for Pro assets. Leave empty to browse all 417+ live assets, 26 @motion3d Shadcn/TSL blocks (14 WebGPU+TSL), 11 browser 3D tools, 18 ComfyUI camera pre-vis scripts, and install all 53 permanently free MIT works & Video Skills.",
+          "description": "Optional Pro API Token (m3d_...) or run `npx motion3d-mcp activate <token>` (0600 local config). Leave empty for zero-key access to 53 free MIT works & Video Skills, 26 @motion3d Shadcn/TSL blocks, 32 open watermark-free 3D previews, 18 camera previs scripts & 11 browser tools.",
           "isRequired": false,
           "isSecret": true
         }

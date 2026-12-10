@@ -2,9 +2,9 @@
 
 [English](README.md) · **简体中文**
 
-# Motion3D 官方 MCP Server（`motion3d-mcp` v2.1）
+# Motion3D 官方 MCP Server（`motion3d-mcp` v2.2）
 
-**面向 Motion3D v3.2 生态的官方 MCP（7 大工具 · 支持本地 Stdio 与远程 HTTP）—— 让 Claude Code、Cursor、ChatGPT、Codex、Antigravity 和 DeepSeek（Cherry Studio / Chatbox）免登录、零 API Key 直接检索 108 套 WebGPU/TSL & WebGL2 3D 网页蓝图（12 套免费 MIT）、309 套 HTML-to-MP4 视频技能（41 套免费）、26 套官方 `@motion3d` Shadcn Registry 组件块（含 14 套免费 MIT WebGPU + TSL 组件块）、11 款免登录浏览器本地 3D 工具（含 AI 视频 3D 运镜生成器）、18 套 ComfyUI r180+ 镜头脚本与 8 套免费 MIT 设计与 3D 工艺 Agent Skills。**
+**面向自由拆件、跨框架集成与零门槛上手的官方 MCP（11 大工具 · 本地 Stdio + 远程 HTTP `https://mcp.motion3d.dev/mcp`）—— 让 Claude Code、Cursor、Codex、Windsurf、Antigravity 和 ChatGPT 免登录、零 API Key 直接按文件拆读 Three.js / WebGPU / TSL 源码、生成 Next.js / Vite React / Vue 3 / HTML 防坑集成方案、先发 32 套无水印全屏实机预览链接（`?clean=1`）给用户验货、拉取 26 套免费 MIT `@motion3d` Shadcn/TSL 区块、制作 309 套确定性 1080p/4K MP4 视频，并做 10 秒轻量自检。**
 
 [![Remote MCP](https://img.shields.io/badge/Remote_MCP-mcp.motion3d.dev-0ea5e9)](https://mcp.motion3d.dev/)
 [![npm version](https://img.shields.io/npm/v/motion3d-mcp?color=7c5cff&label=npm)](https://www.npmjs.com/package/motion3d-mcp)
@@ -17,14 +17,15 @@
 
 ---
 
-## `motion3d-mcp` 核心能力（Motion3D v3.2 · 7 大工具）
+## `motion3d-mcp` v2.2 核心升级（11 大工具 · 自由拆件 + 跨框架 + 轻量自检）
 
-- **零 Key 核心 MCP 工具（本地 Stdio 与远程 Cloudflare Worker `https://mcp.motion3d.dev/mcp` 同步上线，共 7 大工具）：**
-  - **`list_motion3d_tools`** — 按套件（`all` / `ecommerce` / `webgpu-vfx`）一键列出全部 **11 款免登录、100% 浏览器本地运行的 3D 工具**，包含 **3D Camera Pre-vis Generator**（AI 视频 3D 精准运镜生成器）、**4K Cinema Recorder**、**Neural Cloth & Soft-Body Hero Lab**、**3DGS Bubble Portal Hero Builder** 以及 **AI 3D to 1MB WebGPU Studio & GLB Compressor**。
-  - **`get_camera_previs_script`** — 检索 18 套防穿模电影运镜并直出可粘贴进 ComfyUI 节点的纯 Three.js r180+ 脚本（支持 `clay` / `depth` / `normal` / `wireframe` 通道）与 Seedance / 可灵提示词。
-  - **`get_shadcn_tsl_block`** — 实时拉取 `https://motion3d.dev/r/registry.json` 与 `/r/<name>.json`，浏览全部 **26 套官方免费 MIT `@motion3d` Shadcn Registry 组件块**（含 **14 套免费 WebGPU + TSL 影棚组件块**），支持按 `filter`（`all` / `tsl` / `works`）筛选，并直接返回 `npx shadcn@latest add @motion3d/<name>` 命令、技术栈、WebGPU/WebGL2 降级说明及完整 React TSX 组件源码。
-- **Taxonomy v2.1 与 WebGPU/TSL 渲染器筛选：**
-  - `search_motion3d_works` 扩展至 **9 项能力标签**（新增 `webgpu-tsl`、`soft-body-cloth`、`gaussian-splatting`，100% 兼容原有 6 项能力与全部 v1 别名），并新增 `renderer` 参数（`webgpu-tsl` | `webgl2`）。
+- **按需直读源码（`list_asset_files` + `read_asset_file`）**：像拆乐高一样只读你要的单个 3D 场景、GLSL/TSL 着色器、React 区块或 `SKILL.md`，不必整包下载 ZIP；免费资产免 Key 直读，Pro 资产严格鉴权 0 字节泄露。
+- **跨框架防坑组合（`compose_motion3d_plan`）**：传入 1–6 个资产 + 目标框架（`nextjs-app-router` / `vite-react` / `vue3` / `vanilla-html`），自动给出 `three@0.187.0` 依赖、安全可替换业务槽位、`'use client'` / `ssr: false` / StrictMode 防坑模板、100% WebGL/WebGPU `dispose()` 清理清单、WebGPU→WebGL2 降级与可选纯 MIT `animejs@^5.0.1`（`animejs/adapters/three`）确定性时钟配方。
+- **10 秒轻量自检（`get_verify_checklist` + `npx motion3d-mcp verify <dir>`）**：毫秒级静态扫描漏 `'use client'`、SSR 报错、漏 `dispose()`、移动端未限 DPR、外部 CDN 残留、Compute Shader 缺 WebGL2 降级与非 MIT 包误引，并支持可选无头画布防白屏 / 视频 `seek(t)` 确定性抽检。
+- **一行零门槛接入与 Pro 激活**：
+  - `npx motion3d-mcp setup <claude-code|cursor|codex|windsurf|antigravity|cline>`（支持 `--dry-run`，自动备份原配置安全合并）
+  - `npx motion3d-mcp activate <m3d_token>`（安全写入 `~/.motion3d/config.json` `0600` 权限，支持 `status` / `logout`，绝不明文打印完整 Token）
+  - 官网 `/studio/?mode=ai` 提供两步复制式「AI 接入」面板，30 秒选好框架、填完产品名直接拷走大白话指令。
 
 ---
 
@@ -115,10 +116,14 @@ args = ["-y", "motion3d-mcp"]
 ## 第二步：60 秒看到第一个效果（内置快捷引导 / 抄作业提示词）
 
 - **内置 3 个新手斜杠菜单（装完直接点）：** 在 Claude Code / Cursor / Antigravity / Cherry Studio 对话框输入 `/` 即可看到：
-  - `/motion3d:quickstart_demo` — 60 秒交互式初体验，从全库最出片的 3 套永久免费王牌（`stratum-echo`、`turbine-cutaway-exploded-view`、`voxel-terrain-galaxy-reel`）里 3 选 1 立刻出图/出效果。
-  - `/motion3d:build_3d_hero` — 填一个产品名，1 分钟装好免费 3D 官网首屏并给出本地预览命令。
+  - `/motion3d:quickstart_demo` — 60 秒交互式初体验，从全库最出片的 3 套免费 MIT 方向（`stratum-echo` 3D 首屏、`tsl-liquid-glass-card` / `dither-tide` WebGPU/TSL 模块，或 `code-diff-devtool-launch` / `vertical-velocity-sting` 1080p 发布片）里 3 选 1 立刻出效果。
+  - `/motion3d:build_3d_hero` — 填一个产品名与框架，按需拆取免费 3D 首屏并跑 10 秒自检。
   - `/motion3d:make_launch_video` — 填产品名与比例（`16:9` / `9:16`），先出 6 格预览图再按需导出 1080p MP4。
-- **终端防卡死一键自检：** 在终端直接运行 `npx -y motion3d-mcp --check`（或直接敲 `npx -y motion3d-mcp`），会立刻打印连通状态、最新目录数与接入指引，不再白屏卡死。
+- **一行 CLI 自动配置 & 10 秒自检：**
+  - `npx motion3d-mcp setup <claude-code|cursor|codex|windsurf|antigravity|cline>`（支持 `--dry-run` / `--remote` / `--project`，自动备份原配置安全合并）
+  - `npx motion3d-mcp activate <m3d_token>`（安全写入 `~/.motion3d/config.json` `0600` 权限，支持 `status` / `logout`）
+  - `npx motion3d-mcp verify ./src --framework nextjs-app-router --json`（毫秒级静态检查 + 可选无头防白屏/视频确定性核验）
+  - 可视化两步接入面板：[motion3d.dev/zh/studio/?mode=ai](https://motion3d.dev/zh/studio/?mode=ai)
 
 也可以直接复制下面的人话中文提示词发给 AI（把产品名换成你自己的）：
 
@@ -167,6 +172,6 @@ args = ["-y", "motion3d-mcp"]
 
 ## 相关链接
 
-- **完整英文技术文档（含 7 工具参数表与安全架构）**：[README.md](README.md)
+- **完整英文技术文档（含 11 大工具参数表与安全架构）**：[README.md](README.md)
 - **离线技能包（`npx skills add`）**：[maomyu/motion3d-skills](https://github.com/maomyu/motion3d-skills)（[中文新手指南](https://github.com/maomyu/motion3d-skills/blob/main/README.zh-CN.md)）
 - **开源协议**：[MIT](./LICENSE)

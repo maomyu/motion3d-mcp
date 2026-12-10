@@ -1,8 +1,11 @@
 /**
- * Shared zero-key Motion3D v3.1 browser tools catalog & live @motion3d Shadcn/TSL
- * registry helpers — runtime-agnostic (zero Node-only APIs) so BOTH Local Stdio
- * (src/index.js) and Cloudflare Worker (worker/src/worker.js) share one SSOT.
+ * Shared zero-key Motion3D v75 / v3.2 Studio & browser tools catalog + live
+ * @motion3d Shadcn/TSL registry helpers — runtime-agnostic (zero Node-only APIs)
+ * so BOTH Local Stdio (src/index.js) and Cloudflare Worker (worker/src/worker.js)
+ * share one SSOT.
  */
+
+import { getOpenPreviewInfo, OPEN_PREVIEW_COUNTS } from "./open-previews.js";
 
 export const TOOL_SUITES = ["all", "ecommerce", "webgpu-vfx"];
 export const SHADCN_BLOCK_FILTERS = ["all", "tsl", "works"];
@@ -194,13 +197,36 @@ export function listMotion3DTools({ suite = "all", origin = "https://motion3d.de
   };
 
   return {
+    studio_url: withUtm(`${baseOrigin}/studio/`, "list_tools"),
+    studio_ai_connect_url: withUtm(`${baseOrigin}/studio/?mode=ai`, "list_tools"),
+    flagship_studio_workflows: [
+      {
+        mode: "remix",
+        name_en: "3D Site Remix (32 Open Watermark-Free Previews)",
+        name_zh: "3D 官网改站（32 套无水印实机预览）",
+        url: withUtm(`${baseOrigin}/studio/?mode=remix`, "list_tools"),
+      },
+      {
+        mode: "camera",
+        name_en: "AI Video 3D Camera Pre-vis (18 Moves -> 24fps MP4 / Depth / Normal)",
+        name_zh: "AI 视频 3D 运镜导演（18 种防穿模运镜直出 MP4 / 深度图）",
+        url: withUtm(`${baseOrigin}/studio/?mode=camera`, "list_tools"),
+      },
+      {
+        mode: "optimizer",
+        name_en: "3D 1MB Optimizer (Compress 40MB AI GLB -> <1MB 60fps WebGPU)",
+        name_zh: "3D 模型一键压 1MB（AI 生成大模型压至 60fps 网页可用）",
+        url: withUtm(`${baseOrigin}/studio/?mode=optimizer`, "list_tools"),
+      },
+    ],
+    open_live_previews: OPEN_PREVIEW_COUNTS,
     total_tools: MOTION3D_TOOLS.length,
     suite: normalizedSuite,
     returned_count: filtered.length,
     suite_counts: suiteCounts,
     auth_required: false,
     privacy_note:
-      `All ${MOTION3D_TOOLS.length} Motion3D browser 3D tools are 100% free, zero-login, and run entirely client-side in your browser with zero server uploads.`,
+      `All ${MOTION3D_TOOLS.length} browser 3D tools and the unified /studio/ workspace are 100% free, require zero login, and run locally in your browser with zero file uploads.`,
     hub_url: withUtm(`${baseOrigin}/tools/`, "list_tools"),
     tools: filtered.map((t) => ({
       slug: t.slug,
@@ -394,7 +420,17 @@ export async function fetchShadcnTslBlock({
       },
       registry_item_url: `${baseOrigin}/r/${blockName}.json`,
       page_url: withUtm(meta.url || `${baseOrigin}/works/${blockName}/`, "shadcn_block"),
-      ...(meta.livePreview ? { live_preview_url: withUtm(meta.livePreview, "shadcn_block") } : {}),
+      ...(() => {
+        const openPrev = getOpenPreviewInfo(blockName, baseOrigin, withUtm, "shadcn_block");
+        if (openPrev.has_open_live_preview) {
+          return {
+            has_open_live_preview: true,
+            live_preview_url: openPrev.live_preview_url,
+            clean_preview_url: openPrev.clean_preview_url,
+          };
+        }
+        return meta.livePreview ? { live_preview_url: withUtm(meta.livePreview, "shadcn_block") } : {};
+      })(),
       react_component: meta.reactComponent || null,
       native_react_canvas: Boolean(meta.nativeReactCanvas),
       renderer,

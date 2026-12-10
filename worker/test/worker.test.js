@@ -181,16 +181,17 @@ test("GET /health and /.well-known/mcp/server-card.json return valid discovery m
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, "2.1.0");
+  assert.equal(health.version, "2.2.0");
   assert.equal(health.version, SERVER_VERSION);
-  assert.equal(health.tools, 7);
+  assert.equal(health.tools, 11);
+  assert.equal(health.open_live_previews, 32);
   assert.equal(health.transport, "streamable-http");
 
   const cardRes = await worker.fetch(new Request("https://mcp.motion3d.dev/.well-known/mcp/server-card.json"));
   assert.equal(cardRes.status, 200);
   const card = await cardRes.json();
   assert.equal(card.transport.url, "https://mcp.motion3d.dev/mcp");
-  assert.equal(card.tools.length, 7);
+  assert.equal(card.tools.length, 11);
 });
 
 test("GET /mcp returns 405 for SSE-only Accept, HTML for browsers, JSON for application/json", async () => {
@@ -251,6 +252,10 @@ test("Streamable HTTP MCP lifecycle: initialize, notification 202, tools/list, t
       "search_motion3d_works",
       "search_motion3d_skills",
       "get_motion3d_asset_detail",
+      "list_asset_files",
+      "read_asset_file",
+      "compose_motion3d_plan",
+      "get_verify_checklist",
       "get_motion3d_install_package",
       "list_motion3d_tools",
       "get_shadcn_tsl_block",
@@ -340,8 +345,8 @@ test("Streamable HTTP MCP lifecycle: initialize, notification 202, tools/list, t
   );
   const quickText = (await quickPromptRes.json()).result.messages[0].content.text;
   assert.ok(quickText.includes("stratum-echo"));
-  assert.ok(quickText.includes("turbine-cutaway-exploded-view"));
-  assert.ok(quickText.includes("voxel-terrain-galaxy-reel"));
+  assert.ok(quickText.includes("tsl-liquid-glass-card"));
+  assert.ok(quickText.includes("code-diff-devtool-launch"));
 });
 
 test("Bearer token is forwarded per-request ONLY without bleeding to anonymous requests", async () => {

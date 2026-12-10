@@ -90,14 +90,14 @@ function buildTestZip(entries) {
 
 /* ==================== 1. Manifest & Version Parity ==================== */
 
-test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.1.0)", () => {
+test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.2.0)", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(fs.readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   const workerPkg = JSON.parse(fs.readFileSync(new URL("../worker/package.json", import.meta.url), "utf8"));
   const workerLock = JSON.parse(fs.readFileSync(new URL("../worker/package-lock.json", import.meta.url), "utf8"));
   const srv = JSON.parse(fs.readFileSync(new URL("../server.json", import.meta.url), "utf8"));
 
-  assert.equal(pkg.version, "2.1.0");
+  assert.equal(pkg.version, "2.2.0");
   assert.equal(PKG_VERSION, pkg.version);
   assert.equal(SERVER_VERSION, pkg.version);
   assert.equal(workerPkg.version, pkg.version);
@@ -797,6 +797,10 @@ test("Taxonomy v2.1 constants cover all 4 web pillars, 15 categories, 8 industri
     "threejs-60fps-craft",
     "web-taste-100-audit",
     "image-to-3d-hero",
+    "threejs-dual-cinema",
+    "webgpu-tsl-blocks",
+    "ai-glb-to-webgpu",
+    "neural-cloth-physics",
   ]);
 
   // Every pillar, category, industry, and capability filters cleanly
@@ -1358,11 +1362,15 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
     const list = await rpc(2, "tools/list");
     const toolNames = list.result.tools.map((t) => t.name).sort();
     assert.deepEqual(toolNames, [
+      "compose_motion3d_plan",
       "get_camera_previs_script",
       "get_motion3d_asset_detail",
       "get_shadcn_tsl_block",
+      "get_verify_checklist",
       "install_motion3d_asset",
+      "list_asset_files",
       "list_motion3d_tools",
+      "read_asset_file",
       "search_motion3d_skills",
       "search_motion3d_works",
     ]);
@@ -1447,7 +1455,7 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       assert.equal(workInstallBody.ok, true);
       assert.equal(workInstallBody.installed, true);
       assert.ok(workInstallBody.quick_commands.serve_local.includes("npx serve"));
-      assert.ok(workInstallBody.next_steps.some((s) => s.includes("React / Next.js")));
+      assert.ok(workInstallBody.next_steps.some((s) => s.includes("Next.js")));
 
       // 7) Conflicting filter (pillar="websites", tier="free") returns helpful zero-result hint
       const emptyWebsitesRes = await rpc(10, "tools/call", {
@@ -1469,15 +1477,15 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       });
       assert.ok(quickPrompt.result.messages[0].content.text.includes("Simplified Chinese"));
       assert.ok(quickPrompt.result.messages[0].content.text.includes("stratum-echo"));
-      assert.ok(quickPrompt.result.messages[0].content.text.includes("turbine-cutaway-exploded-view"));
-      assert.ok(quickPrompt.result.messages[0].content.text.includes("voxel-terrain-galaxy-reel"));
+      assert.ok(quickPrompt.result.messages[0].content.text.includes("tsl-liquid-glass-card"));
+      assert.ok(quickPrompt.result.messages[0].content.text.includes("code-diff-devtool-launch"));
 
       const heroPrompt = await rpc(13, "prompts/get", {
         name: "build_3d_hero",
-        arguments: { product_name: "星穹算力", target_dir: "./hero" },
+        arguments: { product_name: "星穹算力", framework: "nextjs-app-router" },
       });
       assert.ok(heroPrompt.result.messages[0].content.text.includes("星穹算力"));
-      assert.ok(heroPrompt.result.messages[0].content.text.includes("npx serve"));
+      assert.ok(heroPrompt.result.messages[0].content.text.includes("compose_motion3d_plan"));
 
       const videoPrompt = await rpc(14, "prompts/get", {
         name: "make_launch_video",
@@ -1573,11 +1581,12 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       });
       assert.equal(checkOut.code, 0);
       assert.ok(checkOut.out.includes("[OK] Connected"));
-      assert.ok(checkOut.out.includes("quickstart_demo"));
+      assert.ok(checkOut.out.includes("11 MCP Tools"));
       assert.ok(checkOut.out.includes("53 Free MIT"));
-      assert.ok(checkOut.out.includes("26 @motion3d Shadcn Blocks"));
+      assert.ok(checkOut.out.includes("26 Shadcn/TSL Blocks"));
+      assert.ok(checkOut.out.includes("32 Open Previews"));
       assert.ok(checkOut.out.includes("11 Browser Tools"));
-      assert.ok(checkOut.out.includes("8 MIT Design Skills"));
+      assert.ok(checkOut.out.includes("8 MIT Craft Skills"));
     } finally {
       fs.rmSync(tmpInstallRoot, { recursive: true, force: true });
     }
