@@ -219,6 +219,19 @@ function makeFixtureApiServer() {
       return;
     }
 
+    if (u.pathname.startsWith("/api/v2/assets/")) {
+      const [, , , , type, slug]=u.pathname.split("/");
+      const live=slug==="chronos-atelier-film"?"https://motion3d.dev/preview/"+slug+"/":null;
+      res.end(JSON.stringify({type,slug,tier:"featured",title:{en:slug,zh:slug},version:"1.0.0",
+        modules:[],slots:[],palette:[],live_preview_url:live,clean_preview_url:live?live+"?clean=1":null}));
+      return;
+    }
+    if (u.pathname === "/api/v2/me/entitlements") {
+      const type=u.searchParams.get("type"), slug=u.searchParams.get("slug"),pro=auth.user?.plan==="pro";
+      res.end(JSON.stringify({policy_version:3,asset:{type,slug,policy_version:3,may_read_now:pro,may_claim_now:false,
+        entitlement_basis:pro?"membership":"none",reason:pro?"MEMBER_CLAIMED":type==="work"?"UPGRADE_OR_BUY":"MEMBERSHIP_REQUIRED"}}));
+      return;
+    }
     if (u.pathname === "/api/auth/me") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ user: auth.user }));
@@ -271,9 +284,10 @@ function makeFixtureApiServer() {
           english_production_prompt: isPro ? "FULL PROMPT" : `TEASER_${PRO_SECRET_MARKER}`,
           code_files: proWorkFiles.map((f) => ({ ...f, content: isPro ? f.content : null })),
           entitlement: {
+            type:"work",slug:item.slug,policy_version:3,may_read_now:isPro,may_claim_now:false,entitlement_basis:isPro?"membership":"none",
             already_unlocked: isPro,
             can_unlock: isPro,
-            reason: isPro ? "PRO_ACTIVE" : "UPGRADE_OR_BUY",
+            reason: isPro ? "MEMBER_CLAIMED" : "UPGRADE_OR_BUY",
             message_en: isPro ? "Unlocked" : "Upgrade to Pro or buy single work.",
           },
           user: auth.user,
@@ -461,10 +475,10 @@ test("Pillar 1: free assets inspect/paginate cleanly, while Pro works & Pro skil
         ["pro-cinema-hardware-film", "skill"],
       ]) {
         const listRes = await listAssetFiles({ client: c, slug, type, origin: baseUrl });
-        assert.equal(listRes.isError, true, `${label} listAssetFiles(${slug}, ${type}) must fail closed`);
+        assert.equal(listRes.isError, label==="forged_token", `${label} listAssetFiles(${slug}, ${type}) must fail closed`);
         assert.equal(listRes.text.includes(PRO_SECRET_MARKER), false, `PRO work leaked under ${label}`);
         assert.equal(listRes.text.includes(PRO_SKILL_SECRET_MARKER), false, `PRO skill leaked under ${label}`);
-        assert.ok(listRes.text.includes("npx motion3d-mcp activate"));
+        if (label!=="forged_token") assert.equal(listRes.payload.source_bytes,0);
 
         const readRes = await readAssetFile({
           client: c,
@@ -473,7 +487,7 @@ test("Pillar 1: free assets inspect/paginate cleanly, while Pro works & Pro skil
           path: type === "skill" ? "SKILL.md" : "main.js",
           origin: baseUrl,
         });
-        assert.equal(readRes.isError, true, `${label} readAssetFile(${slug}, ${type}) must fail closed`);
+        assert.equal(readRes.isError, label==="forged_token", `${label} readAssetFile(${slug}, ${type}) must fail closed`);
         assert.equal(readRes.text.includes(PRO_SECRET_MARKER), false);
         assert.equal(readRes.text.includes(PRO_SKILL_SECRET_MARKER), false);
       }
@@ -481,13 +495,13 @@ test("Pillar 1: free assets inspect/paginate cleanly, while Pro works & Pro skil
 
     // Open-preview Pro work error includes helpful clean_preview_url, while locked Pro work does NOT
     const openProErr = await listAssetFiles({ client: anonClient, slug: "chronos-atelier-film", type: "work", origin: baseUrl });
-    const openErrObj = JSON.parse(openProErr.text);
-    assert.equal(openErrObj.error_code, "AUTH_REQUIRED");
-    assert.equal(openErrObj.clean_preview_url, `${baseUrl}/preview/chronos-atelier-film/?clean=1`);
+    const openErrObj = openProErr.payload;
+    assert.equal(openErrObj.entitlement.reason, "LOGIN_REQUIRED");
+    assert.equal(openErrObj.asset.clean_preview_url, "https://motion3d.dev/preview/chronos-atelier-film/?clean=1");
 
     const lockedProErr = await listAssetFiles({ client: anonClient, slug: "locked-pro-vault", type: "work", origin: baseUrl });
-    const lockedErrObj = JSON.parse(lockedProErr.text);
-    assert.equal(lockedErrObj.clean_preview_url, null);
+    const lockedErrObj = lockedProErr.payload;
+    assert.equal(lockedErrObj.asset.clean_preview_url, null);
 
     // Valid Pro token succeeds!
     const proRead = await readAssetFile({
@@ -692,21 +706,21 @@ test("Pillar 3 CLI: setup preserves existing servers + creates backup, activate 
     assert.equal(cfgMode, "0600");
 
     // 4) status shows masked token only, and env overrides config
-    const stCfg = await runCli(["status", "--json"]);
+    const stCfg = await runCli(["status", "--offline", "--json"]);
     assert.equal(stCfg.code, 0);
     assert.equal(stCfg.stdout.includes(VALID_PRO_TOKEN), false);
     const stCfgJson = JSON.parse(stCfg.stdout);
     assert.equal(stCfgJson.authenticated, true);
     assert.ok(stCfgJson.auth_source.startsWith("config:"));
 
-    const stEnv = await runCli(["status", "--json"], { MOTION3D_API_KEY: "m3d_env_override_token_5566" });
+    const stEnv = await runCli(["status", "--offline", "--json"], { MOTION3D_API_KEY: "m3d_env_override_token_5566" });
     assert.equal(stEnv.stdout.includes("m3d_env_override_token_5566"), false);
     assert.equal(JSON.parse(stEnv.stdout).auth_source, "env:MOTION3D_API_KEY");
 
     // 5) logout clears saved credentials
     const outRes = await runCli(["logout", "--json"]);
     assert.equal(outRes.code, 0);
-    assert.equal(fs.existsSync(path.join(tmpDir, "config.json")), false);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(tmpDir, "config.json"))).apiKey, undefined);
 
     // 6) verify CLI static check
     const projDir = path.join(tmpDir, "sample-next");
@@ -757,18 +771,13 @@ test("Worker tools use strictly flat JSON schemas (zero oneOf/anyOf/$ref) and en
 
     // Anonymous Pro work read -> 0 leak
     const blocked = await call("read_asset_file", { slug: "chronos-atelier-film", path: "main.js", type: "work" });
-    assert.equal(blocked.result.isError, true);
+    assert.equal(blocked.result.isError, false);
+    assert.equal(blocked.result.structuredContent.source_bytes,0);
     assert.equal(blocked.result.content[0].text.includes(PRO_SECRET_MARKER), false);
 
-    // Authorized Pro work read -> succeeds
-    const allowed = await call(
-      "read_asset_file",
-      { slug: "chronos-atelier-film", path: "main.js", type: "work" },
-      `Bearer ${VALID_PRO_TOKEN}`
-    );
-    assert.ok(!allowed.result.isError);
-    assert.ok(allowed.result.content[0].text.includes(PRO_SECRET_MARKER));
-    assert.ok(allowed.result.structuredContent?.content?.includes(PRO_SECRET_MARKER));
+    // Authenticated HTTP reads use the v3 service assertion, exercised in worker/test/auth.test.js.
+    const invalid=await call("read_asset_file",{slug:"chronos-atelier-film",path:"main.js"}, "Bearer invalid");
+    assert.equal(invalid.error,"invalid_token");
 
     // Free compose + verify over Worker
     const plan = await call("compose_motion3d_plan", {
@@ -994,7 +1003,7 @@ test("V2 CLI Regressions: subcommand --help exits 0, status env override isolate
       JSON.stringify({ apiKey: VALID_PRO_TOKEN, plan: "pro", emailMasked: "pr***@motion3d.dev" }),
       { mode: 0o600 }
     );
-    const stEnv = await runCli(["status", "--json"], { MOTION3D_API_KEY: "m3d_other_env_key_12345678" });
+    const stEnv = await runCli(["status", "--offline", "--json"], { MOTION3D_API_KEY: "m3d_other_env_key_12345678" });
     const stObj = JSON.parse(stEnv.stdout);
     assert.equal(stObj.auth_source, "env:MOTION3D_API_KEY");
     assert.equal(stObj.plan, "env-configured");
@@ -1020,6 +1029,7 @@ window.__KINO_RENDER__.seek(0);
     const t0 = performance.now();
     const vidOk = await runCli(["verify", skillDir, "--video-skill", "references/starter-template.html", "--json"]);
     const elapsed = performance.now() - t0;
+    assert.ok(vidOk.stdout, "Verifier returned no report: "+vidOk.stderr);
     const vidJson = JSON.parse(vidOk.stdout);
     if (vidJson.runtime_smoke?.available) {
       assert.equal(vidOk.code, 0, `Deterministic video skill should pass: ${vidOk.stdout}`);

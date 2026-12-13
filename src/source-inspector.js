@@ -1,3 +1,4 @@
+import { buildLockedPreviewCard, normalizePalette, paletteText, decisionFor } from "./conversion-ux.js";
 /**
  * Motion3D Pillar 1 — Granular Source Inspect & Extract (`list_asset_files`, `read_asset_file`)
  * ----------------------------------------------------------------------------
@@ -276,7 +277,7 @@ function buildEditableSlotSummary(assetType, slug, meta = {}, fileEntries = []) 
       {
         slot: "palette_and_css_tokens",
         where: cssFile,
-        description: `Color tokens & typography variables${Array.isArray(meta.palette) && meta.palette.length ? ` (current palette: ${meta.palette.slice(0, 5).join(", ")})` : ""}.`,
+        description: `Color tokens & typography variables${Array.isArray(meta.palette) && meta.palette.length ? ` (current palette: ${paletteText(meta.palette)})` : ""}.`,
       },
       {
         slot: "scene_accent_and_assets",
@@ -404,68 +405,6 @@ async function resolveInspectTarget(client, rawSlug, requestedType = "auto", { o
     ? String(requestedType || "auto").toLowerCase()
     : "auto";
 
-  // Explicitly requested Shadcn/TSL block: check registry & ensure it is NOT a gated Pro work masquerade
-  if (reqType === "block") {
-    try {
-      const blockItem = await client.getShadcnBlock(slug);
-      if (blockItem && Array.isArray(blockItem.files)) {
-        return { kind: "block", slug: blockItem.name || slug, isFree: true, blockItem };
-      }
-    } catch (err) {
-      if (err?.code === "INVALID_API_KEY" || err?.status === 401 || err?.status === 403) {
-        return {
-          error: buildProGateError({
-            slug,
-            type: "work",
-            code: err.code || "INVALID_API_KEY",
-            message: err.message || "Authentication failed (INVALID_API_KEY).",
-            origin: baseOrigin,
-            withUtm,
-            campaign: "auth_retry",
-          }),
-        };
-      }
-      if (err?.status !== 404) throw err;
-    }
-    // Check if caller passed a Pro work slug with type="block" -> return Pro gate cleanly
-    let cat = {};
-    try {
-      cat = await client.getCatalog();
-    } catch (err) {
-      if (err?.code === "INVALID_API_KEY" || err?.status === 401 || err?.status === 403) {
-        return {
-          error: buildProGateError({
-            slug,
-            type: "work",
-            code: err.code || "INVALID_API_KEY",
-            message: err.message || "Authentication failed (INVALID_API_KEY).",
-            origin: baseOrigin,
-            withUtm,
-            campaign: "auth_retry",
-          }),
-        };
-      }
-    }
-    const proWork = (cat.items || []).find((w) => String(w.slug || "").toLowerCase() === slug && w.tier !== "free");
-    if (proWork) {
-      return { kind: "work", slug: proWork.slug, isFree: false, catalogItem: proWork };
-    }
-    return {
-      error: {
-        isError: true,
-        text: JSON.stringify(
-          {
-            ok: false,
-            error_code: "NOT_FOUND",
-            message: `Shadcn/TSL block "${slug}" not found in /r/registry.json. Call get_shadcn_tsl_block() to list all 26 free MIT blocks.`,
-          },
-          null,
-          2
-        ),
-      },
-    };
-  }
-
   let cat;
   try {
     cat = await client.getCatalog();
@@ -488,6 +427,16 @@ async function resolveInspectTarget(client, rawSlug, requestedType = "auto", { o
 
   const workItem = (cat.items || []).find((w) => String(w.slug || "").toLowerCase() === slug);
   const skillItem = (cat.skills || []).find((s) => String(s.slug || "").toLowerCase() === slug);
+  if (reqType === "block" && (workItem && workItem.tier !== "free" || skillItem && skillItem.tier !== "free" && skillItem.access_level !== "free")) {
+    return { kind:workItem?"work":"skill", slug, isFree:false, catalogItem:workItem||skillItem };
+  }
+  if (reqType === "block") {
+    try {
+      const blockItem=await client.getShadcnBlock(slug);
+      if (Array.isArray(blockItem?.files)) return {kind:"block",slug,isFree:true,blockItem};
+    } catch(e){if (e.status !== 404) throw e;}
+    return {error:{isError:true,text:"Block not found in public registry"}};
+  }
   let agentSkillItem = null;
   if (!workItem && !skillItem) {
     const agentSkills = await fetchAgentSkillsList(client, cat);
@@ -539,7 +488,7 @@ async function resolveInspectTarget(client, rawSlug, requestedType = "auto", { o
   }
 
   // Auto resolution order: TSL/Shadcn block if prefixed `tsl-`, then work, then video skill, then agent skill, then any Shadcn block
-  if (/^tsl-/i.test(slug)) {
+  if (!workItem && !skillItem && /^tsl-/i.test(slug)) {
     try {
       const blockItem = await client.getShadcnBlock(slug);
       if (blockItem && Array.isArray(blockItem.files)) {
@@ -590,127 +539,69 @@ async function resolveInspectTarget(client, rawSlug, requestedType = "auto", { o
  * Guarantees 0 bytes of Pro source or Pro teaser leak under missing, invalid, expired,
  * or free-tier tokens.
  */
-async function loadAuthorizedDetail({ client, target, needContent, origin, withUtm }) {
+async function loadAuthorizedDetail({ client, target, needContent }) {
   const { kind, slug, isFree } = target;
 
-  // Non-free Pro work or Pro Video Skill: fail closed immediately if no API key configured
-  if (!isFree && !client.hasApiKey) {
-    const code = kind === "skill" ? "MEMBERSHIP_REQUIRED" : "AUTH_REQUIRED";
-    const msg =
-      kind === "skill"
-        ? `"${slug}" is a Pro Video Skill. Authenticate with a valid Pro API Token (\`npx motion3d-mcp activate <m3d_token>\` or \`Authorization: Bearer m3d_...\`) to inspect or extract its source files.`
-        : `"${slug}" is a Pro 3D work. Authenticate with a valid Pro/unlocked API Token (\`npx motion3d-mcp activate <m3d_token>\` or \`Authorization: Bearer m3d_...\`) to inspect or extract its source files.`;
-    return { error: buildProGateError({ slug, type: kind, code, message: msg, origin, withUtm }) };
-  }
-
-  let detail;
-  try {
-    detail = kind === "skill" ? await client.getSkillDetail(slug) : await client.getWorkDetail(slug);
-  } catch (err) {
-    if (err?.code === "INVALID_API_KEY" || err?.status === 401 || err?.status === 403) {
-      return {
-        error: buildProGateError({
-          slug,
-          type: kind,
-          code: err.code || "INVALID_API_KEY",
-          message: err.message || "Authentication failed. Rotate or re-activate your Motion3D API Token.",
-          origin,
-          withUtm,
-          campaign: "auth_retry",
-        }),
-      };
-    }
-    throw err;
-  }
-
-  const confirmedFree =
-    kind === "skill"
-      ? detail.access_level === "free" || detail.tier === "free"
-      : detail.tier === "free";
-
-  if (confirmedFree) {
+  const getDetail = () => kind === "skill" ? client.getSkillDetail(slug) : client.getWorkDetail(slug);
+  if (isFree) {
+    const detail = await getDetail();
+    if (detail.tier !== "free" && !(kind === "skill" && detail.access_level === "free")) throw Error("Free asset classification changed");
     return { detail, isFree: true, unlocked: true };
   }
-
-  // Strictly check upstream entitlement flags for Pro assets
-  const unlocked = Boolean(
-    detail.prompt_unlocked === true ||
-      detail.skill_unlocked === true ||
-      detail.entitlement?.already_unlocked === true
-  );
-  const canUnlock = Boolean(detail.entitlement?.can_unlock === true);
-
-  if (!unlocked && !canUnlock) {
-    const code =
-      detail.entitlement?.reason ||
-      (kind === "skill" ? "MEMBERSHIP_REQUIRED" : "UPGRADE_OR_BUY");
-    const msg =
-      detail.entitlement?.message_en ||
-      (kind === "skill"
-        ? `Your account does not have an active Pro membership required to access Pro Video Skill "${slug}".`
-        : `Your account does not have Pro membership or single-buy unlock for "${slug}".`);
-    return { error: buildProGateError({ slug, type: kind, code, message: msg, origin, withUtm }) };
-  }
-
-  // If caller needs source content of an entitled-but-not-yet-unlocked Pro asset, unlock via upstream gate
-  if (needContent && !unlocked && canUnlock) {
-    if (typeof client.unlockAsset !== "function") {
-      return {
-        error: buildProGateError({
-          slug,
-          type: kind,
-          code: "AUTH_REQUIRED",
-          message: `Unlock "${slug}" first before reading source files.`,
-          origin,
-          withUtm,
-        }),
-      };
+  let detail;
+  const getDecision = async () => {
+    if (!client.hasApiKey) return { type:kind, slug, may_read_now:false, may_claim_now:false,
+      entitlement_basis:"none", reason:"LOGIN_REQUIRED", policy_version:3 };
+    if (client.canInspectAccount) {
+      const account = await client.getAccount(kind, slug);
+      return decisionFor(account.asset, kind, slug, account.quota);
     }
+    detail = await getDetail();
+    return decisionFor(detail.entitlement, kind, slug, detail.quota);
+  };
+  let decision = await getDecision();
+  if (decision.may_claim_now && decision.entitlement_basis === "membership" && !needContent) {
+    const payload={state:"claim_available",fulfillment:"not_delivered",installed:false,source_bytes:0,entitlement:decision};
+    const text="Your membership can claim this asset. Read a file or install the package to claim it.";
+    return {error:{isError:false,structuredContent:payload,payload,content:[{type:"text",text}],text}};
+  }
+  if (decision.may_claim_now && decision.entitlement_basis === "membership" && needContent) {
     try {
-      const unlockRes = await client.unlockAsset(kind, slug);
-      if (!unlockRes || !unlockRes.ok) {
-        return {
-          error: buildProGateError({
-            slug,
-            type: kind,
-            code: unlockRes?.reason || "AUTH_REQUIRED",
-            message: unlockRes?.error_en || unlockRes?.error || `Not entitled to unlock "${slug}".`,
-            origin,
-            withUtm,
-          }),
-        };
-      }
-      return {
-        detail: {
-          ...detail,
-          prompt_unlocked: kind === "work",
-          skill_unlocked: kind === "skill",
-          code_files: Array.isArray(unlockRes.code_files) ? unlockRes.code_files : detail.code_files,
-          download_url: unlockRes.download_url || null,
-        },
-        isFree: false,
-        unlocked: true,
-      };
-    } catch (err) {
-      return {
-        error: buildProGateError({
-          slug,
-          type: kind,
-          code: err?.code || "MEMBERSHIP_REQUIRED",
-          message: err?.message || `Authorization required to read "${slug}".`,
-          origin,
-          withUtm,
-        }),
-      };
+      await client.unlockAsset(kind, slug);
+    } catch (error) {
+      if (error.code !== "QUOTA_EXCEEDED") throw error;
+      // Another claim may have consumed the last slot since the eligibility check.
+      decision = decisionFor({...decision, may_read_now:false, may_claim_now:false, reason:"QUOTA_EXCEEDED"},
+        kind, slug, error.payload?.quota ?? error.payload);
     }
+    if (decision.may_claim_now) decision = await getDecision();
   }
-
-  return { detail, isFree: false, unlocked, canUnlock };
+  // If the account changed after the initial read, the decision on this detail wins.
+  if (decision.may_read_now && !detail && needContent !== "install") {
+    detail=await getDetail();
+    decision=decisionFor(detail.entitlement,kind,slug,detail.quota);
+  }
+  if (!(decision.may_read_now && (decision.entitlement_basis === "membership" ||
+      (kind === "work" && decision.entitlement_basis === "single_buy")))) {
+    const asset = await client.getPublicAsset(kind, slug);
+    if (asset.type !== kind || asset.slug !== slug || asset.tier === "free") throw Error("Invalid public asset");
+    const card = buildLockedPreviewCard({asset, entitlement:decision, lang:client.lang, journeyId:client.journeyId || client.newJourney?.()});
+    return { error: { ...card, payload:card.structuredContent, text:card.content[0].text } };
+  }
+  return { detail: detail || {}, isFree:false, unlocked:true };
 }
 
 /**
  * Tool handler: `list_asset_files`
  */
+export async function installGate(client, type, slug) {
+  const target = await resolveInspectTarget(client, slug, type, { origin:client.baseUrl });
+  if (target.error) return { isError:true, content:[{type:"text", text:target.error.text}] };
+  if (target.isFree) return null;
+  const auth = await loadAuthorizedDetail({client,target,needContent:"install"});
+  return auth.error || null;
+}
+
 export async function listAssetFiles({
   client,
   slug,
@@ -785,7 +676,7 @@ export async function listAssetFiles({
             lines: null,
             readable: true,
           }));
-      } catch {}
+      } catch (err) { if (err.status !== 404) throw err; }
     }
     if (files.length === 0) {
       files = (Array.isArray(item.files) ? item.files : [])
@@ -876,6 +767,7 @@ export async function listAssetFiles({
     total_zip_files: detail.zip_info?.file_count ?? files.length,
     file_count: files.length,
     files,
+    palette: normalizePalette(detail.palette),
     editable_slots: buildEditableSlotSummary(target.kind, target.slug, detail, files),
     page_url: withUtm(`${baseOrigin}/${target.kind === "skill" ? "skills" : "works"}/${target.slug}/`, "list_files"),
     ...(previewInfo?.has_open_live_preview
@@ -917,7 +809,9 @@ function sliceFileContent(fullText, startLineRaw, endLineRaw) {
       break;
     }
     if (picked.length === 0 && lineBytes > MAX_BYTES_PER_READ) {
-      picked.push(lineStr.slice(0, MAX_BYTES_PER_READ));
+      const buffer = new Uint8Array(MAX_BYTES_PER_READ);
+      const { written } = UTF8_ENCODER.encodeInto(lineStr, buffer);
+      picked.push(new TextDecoder().decode(buffer.subarray(0, written)));
       byteCount = UTF8_ENCODER.encode(picked[0]).byteLength;
       actualEnd = ln;
       byteCapped = true;
@@ -1134,6 +1028,7 @@ export async function readAssetFile({
           withUtm,
         });
       }
+      throw err;
     }
   }
 

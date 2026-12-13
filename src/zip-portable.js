@@ -35,7 +35,7 @@ function assertSafeEntryPath(rawPath) {
   return normalized;
 }
 
-async function inflateRawBytes(compData) {
+async function inflateRawBytes(compData, limit) {
   if (typeof DecompressionStream !== "function") {
     throw new Error("DecompressionStream('deflate-raw') is not available in this runtime");
   }
@@ -55,8 +55,12 @@ async function inflateRawBytes(compData) {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      chunks.push(value);
       total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        throw Error("ZIP inflated byte limit exceeded");
+      }
+      chunks.push(value);
     }
     await writePromise;
   } finally {
@@ -77,7 +81,7 @@ async function inflateRawBytes(compData) {
  * Parses ZIP entries in memory with optional single shared top-folder stripping.
  * Returns [{ name, bytes, data: Uint8Array }] — safe for both Node and Workers.
  */
-export async function parseZipEntriesAsync(rawBuffer, { stripTopFolder = true, maxUncompressedBytes = 2_000_000 } = {}) {
+export async function parseZipEntriesAsync(rawBuffer, { stripTopFolder = true, maxUncompressedBytes = 2_000_000, maxEntries = 4096 } = {}) {
   const bytes = toUint8Array(rawBuffer);
   if (bytes.byteLength < 22) {
     throw new Error("Invalid ZIP archive (buffer too small)");
@@ -97,6 +101,7 @@ export async function parseZipEntriesAsync(rawBuffer, { stripTopFolder = true, m
   }
 
   const totalEntries = view.getUint16(eocdOffset + 10, true);
+  if (totalEntries > maxEntries) throw Error("ZIP entry limit exceeded");
   const cdOffset = view.getUint32(eocdOffset + 16, true);
   const rawEntries = [];
 
@@ -163,9 +168,10 @@ export async function parseZipEntriesAsync(rawBuffer, { stripTopFolder = true, m
         throw new Error(`Corrupted ZIP entry data for ${rel}`);
       }
       const compData = bytes.subarray(dataStart, dataStart + e.compSize);
-      if (e.method === 0) return new Uint8Array(compData);
-      if (e.method === 8) return inflateRawBytes(compData);
-      throw new Error(`Unsupported ZIP compression method ${e.method} in ${rel}`);
+      if (e.method !== 0 && e.method !== 8) throw Error("Unsupported ZIP compression method");
+      const data = e.method === 0 ? compData : await inflateRawBytes(compData, Math.min(maxUncompressedBytes, e.uncompSize));
+      if (data.length !== e.uncompSize || data.length > maxUncompressedBytes) throw Error("ZIP expanded size mismatch");
+      return data;
     };
 
     out.push({

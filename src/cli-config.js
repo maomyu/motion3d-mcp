@@ -1,3 +1,4 @@
+import { withConfigLock, atomicConfig, withoutCredentials, clearCredentials } from "./oauth-cli.js";
 /**
  * Motion3D CLI Onboarding & Pro Credential Commands
  * ----------------------------------------------------------------------------
@@ -489,25 +490,10 @@ export async function runActivateCommand(argv = []) {
   }
 
   const cfgPath = getConfigFilePath();
-  const cfgDir = path.dirname(cfgPath);
-  fs.mkdirSync(cfgDir, { recursive: true, mode: 0o700 });
-  try {
-    fs.chmodSync(cfgDir, 0o700);
-  } catch {}
-
-  const record = {
-    schemaVersion: 1,
-    apiKey: rawToken,
-    baseUrl: client.baseUrl,
-    verified,
-    plan,
-    ...(emailMasked ? { emailMasked } : {}),
-    activatedAt: new Date().toISOString(),
-  };
-
-  fs.writeFileSync(cfgPath, `${JSON.stringify(record, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
-  fs.chmodSync(cfgPath, 0o600);
-
+  await withConfigLock(cfgPath,()=>atomicConfig({
+    ...withoutCredentials(readStoredAuthConfig()), schemaVersion:2, auth_mode:"legacy", apiKey:rawToken,
+    baseUrl:client.baseUrl, verified, plan, activatedAt:new Date().toISOString(),
+  },cfgPath));
   const st = fs.statSync(cfgPath);
   const modeOctal = (st.mode & 0o777).toString(8).padStart(4, "0");
 
@@ -566,14 +552,30 @@ export async function runStatusCommand(argv = []) {
   const masked = maskToken(resolved.apiKey);
   const usingEnvOverride = resolved.source === "env:MOTION3D_API_KEY";
 
+  const configured=Boolean(resolved.apiKey) || resolved.source==="oauth";
+  let online="anonymous",entitlements=null;
+  if (configured) {
+    online="unchecked";
+    if (!argv.includes("--offline")) {
+      try {
+        const scoped=await new Motion3DClient().forCall();
+        const data=scoped.oauth?(await scoped.remoteTool("get_account_entitlements",{})).structuredContent:await scoped.getAccount();
+        if(!data || data.policy_version!==3) throw Error("Account check failed");
+        online="verified";
+        entitlements={plan:data.plan,membership_ends_at:data.membership_ends_at,remaining:data.trial?.remaining,resets_at:data.trial?.resets_at};
+      } catch(e){online=e.status===401?"invalid":"unavailable";}
+    }
+  }
   const payload = {
     ok: true,
     version: PKG_VERSION,
-    authenticated: Boolean(resolved.apiKey),
+    authenticated: configured,
+    local_credentials: configured ? (resolved.source==="oauth"?"oauth":"legacy") : "none",
+    online_identity:online, entitlements,
     auth_source: resolved.source,
     token_masked: masked,
-    plan: usingEnvOverride ? "env-configured" : stored?.plan || (resolved.apiKey ? "configured" : "anonymous-free"),
-    account: usingEnvOverride ? null : stored?.emailMasked || null,
+    plan: entitlements?.plan || (usingEnvOverride ? "env-configured" : stored?.plan || (configured ? "configured" : "anonymous-free")),
+    account: null,
     config_path: cfgPath,
     config_exists: cfgExists,
     file_mode: fileMode,
@@ -589,8 +591,9 @@ export async function runStatusCommand(argv = []) {
     console.log("");
     console.log(`  Motion3D MCP Status (v${PKG_VERSION})`);
     console.log("  ────────────────────────────────────────────────────────────────────");
-    console.log(`  Auth:     ${payload.authenticated ? `Active (${payload.token_masked})` : "Anonymous Free Tier (zero key required for all free MIT assets)"}`);
-    console.log(`  Source:   ${payload.auth_source}`);
+    console.log(`  Auth:     ${payload.authenticated ? `Configured (${payload.local_credentials})` : "Anonymous Free Tier (zero key required for all free MIT assets)"}`);
+    console.log(`  Source:   ${payload.auth_source} · Online identity: ${online}`);
+    if (entitlements) console.log(`  Trial:    ${entitlements.remaining} left · reset ${entitlements.resets_at}`);
     console.log(`  Plan:     ${payload.plan}${payload.account ? ` (${payload.account})` : ""}`);
     console.log(`  Config:   ${cfgPath} (${cfgExists ? `exists, mode ${fileMode}` : "not created"})`);
     console.log(`  Endpoint: ${payload.base_url}`);
@@ -612,15 +615,18 @@ export async function runLogoutCommand(argv = []) {
   const jsonOut = argv.includes("--json");
   const cfgPath = getConfigFilePath();
   const existed = fs.existsSync(cfgPath);
-  if (existed) {
-    fs.unlinkSync(cfgPath);
-  }
+  // null | "revoked" | "not_found" | "unknown" — see revocationStatus() in oauth-cli.js.
+  const status = existed ? await clearCredentials(cfgPath) : null;
+  const unknown = status === "unknown";
   const envStillSet = Boolean(String(process.env.MOTION3D_API_KEY || "").trim());
 
   const payload = {
-    ok: true,
+    ok: !unknown,
     logged_out: true,
-    removed_config: existed,
+    refresh_revoked: status === null ? null : status === "revoked",
+    revocation_status: status === null ? "not_applicable" : status,
+    ...(status === "not_found" ? { server_active_family: false } : {}),
+    removed_config: existed && !fs.existsSync(cfgPath),
     config_path: cfgPath,
     env_var_still_set: envStillSet,
     ...(envStillSet ? { note: "MOTION3D_API_KEY is still set in your shell environment; unset it to switch fully to anonymous mode." } : {}),
@@ -631,11 +637,14 @@ export async function runLogoutCommand(argv = []) {
   } else {
     console.log("");
     console.log(existed ? `  [OK] Removed saved Motion3D credentials at ${cfgPath}.` : `  [OK] No saved credentials found at ${cfgPath}.`);
+    if (status === "revoked") console.log("  The server confirmed this sign-in session was revoked.");
+    if (status === "not_found") console.log("  The server found no active sign-in session for this credential; nothing was left to revoke.");
+    if (unknown) console.log("  The server could not confirm session revocation. Check your account sessions.");
     if (envStillSet) {
       console.log("  [!] Note: MOTION3D_API_KEY is still set in your current shell environment.");
     }
     console.log("");
   }
 
-  return 0;
+  return unknown ? 1 : 0;
 }

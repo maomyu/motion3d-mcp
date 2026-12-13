@@ -901,7 +901,7 @@ export async function composeMotion3DPlan({
         clean_preview_url: previewInfo.clean_preview_url,
         extract_via: isFree
           ? `list_asset_files({ slug: "${work.slug}", type: "work" }) -> read_asset_file(...)`
-          : `Requires Pro activation (npx motion3d-mcp activate <m3d_token>) before list_asset_files / read_asset_file`,
+          : `Call list_asset_files or read_asset_file for the public outline, purchase and trial options.`,
       });
     } else if (skill) {
       const isFree = skill.access_level === "free" || skill.tier === "free";
@@ -918,7 +918,7 @@ export async function composeMotion3DPlan({
         page_url: withUtm(`${baseOrigin}/skills/${skill.slug}/`, "compose"),
         extract_via: isFree
           ? `list_asset_files({ slug: "${skill.slug}", type: "skill" }) -> read_asset_file(path="SKILL.md" / "references/design-tokens.json")`
-          : `Requires Pro membership (npx motion3d-mcp activate <m3d_token>)`,
+          : `Call list_asset_files or read_asset_file for the public outline and membership options.`,
       });
     } else if (agentSkill) {
       resolvedAssets.push({
@@ -1042,7 +1042,7 @@ export async function composeMotion3DPlan({
     ...(hasProAsset
       ? {
           pro_auth_note:
-            "One or more selected assets require Pro authorization to inspect/extract source. Activate once via `npx motion3d-mcp activate <m3d_token>` (0600 local config) or pass `Authorization: Bearer m3d_...`.",
+            "Call list_asset_files or read_asset_file without a token for a public preview card. Sign in to read entitled source.",
         }
       : {}),
     dependencies_and_budget: {

@@ -446,7 +446,7 @@ export async function fetchShadcnTslBlock({
         path: f.path,
         target: f.target || null,
         type: f.type || "registry:file",
-        ...(typeof f.content === "string" ? { bytes: UTF8_ENCODER.encode(f.content).byteLength } : {}),
+        ...(typeof f.content === "string" ? { bytes: UTF8_ENCODER.encode(f.content).byteLength } : Number.isSafeInteger(f.bytes) ? { bytes: f.bytes } : {}),
       })),
       include_code: shouldIncludeCode,
       ...(shouldIncludeCode && componentFiles.length > 0

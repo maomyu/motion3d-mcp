@@ -1,0 +1,556 @@
+{
+  "assets": [
+    {
+      "type": "work",
+      "slug": "chronos-atelier-film",
+      "tier": "featured",
+      "title": {
+        "en": "VALMONT Calibre V-09 — Dual-Output Haute Horlogerie Store",
+        "zh": "VALMONT Calibre V-09 日内瓦飞行陀飞轮双端微距大片与高定电商"
+      },
+      "version": "1.0.0",
+      "palette": [
+        {
+          "hex": "#06070A",
+          "name": "Geneva Darkroom Obsidian"
+        },
+        {
+          "hex": "#DBA07A",
+          "name": "18K Rose Gold Case"
+        },
+        {
+          "hex": "#D8B57C",
+          "name": "Haute Horlogerie Gold"
+        },
+        {
+          "hex": "#D4234A",
+          "name": "Synthetic Ruby Chaton"
+        }
+      ],
+      "modules": [
+        {
+          "id": "composition",
+          "label": {
+            "en": "Composition",
+            "zh": "构图"
+          }
+        }
+      ],
+      "slots": [
+        {
+          "id": "accent-color",
+          "label": {
+            "en": "Accent color",
+            "zh": "强调色"
+          }
+        }
+      ],
+      "page_url": "https://motion3d.dev/works/chronos-atelier-film/",
+      "live_preview_url": "https://motion3d.dev/preview/chronos-atelier-film/",
+      "clean_preview_url": "https://motion3d.dev/preview/chronos-atelier-film/?clean=1",
+      "membership_url": "https://motion3d.dev/plans/",
+      "offer": {
+        "sku_key": "single_49",
+        "usd_minor": 720,
+        "cny_minor": 4990,
+        "buy_url": "https://motion3d.dev/buy/work/chronos-atelier-film/"
+      },
+      "trial_url": "https://motion3d.dev/studio/?mode=ai&slug=chronos-atelier-film&intent=trial",
+      "trial_unit": {
+        "slug": "chronos-atelier-film",
+        "slice_id": "dial-color-note",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "type": "work",
+      "slug": "stratum-echo",
+      "tier": "free",
+      "title": {
+        "en": "Stratum — Abyssal 3D Bathymetric Crystal Hero",
+        "zh": "Stratum 深海声呐 3D 晶格地形与线框遥测首屏"
+      },
+      "version": "1.0.0",
+      "palette": [
+        {
+          "hex": "#01131F",
+          "name": "Abyssal Obsidian Void"
+        },
+        {
+          "hex": "#115F78",
+          "name": "Volumetric Caustic Teal"
+        },
+        {
+          "hex": "#002C48",
+          "name": "Deep Bathymetric Navy"
+        },
+        {
+          "hex": "#4CB8C8",
+          "name": "Glacial Aqua Crystal"
+        }
+      ],
+      "modules": [
+        {
+          "id": "composition",
+          "label": {
+            "en": "Composition",
+            "zh": "构图"
+          }
+        }
+      ],
+      "slots": [
+        {
+          "id": "accent-color",
+          "label": {
+            "en": "Accent color",
+            "zh": "强调色"
+          }
+        }
+      ],
+      "page_url": "https://motion3d.dev/works/stratum-echo/",
+      "live_preview_url": "https://motion3d.dev/preview/stratum-echo/",
+      "clean_preview_url": "https://motion3d.dev/preview/stratum-echo/?clean=1",
+      "membership_url": "https://motion3d.dev/plans/",
+      "offer": null,
+      "trial_url": null,
+      "trial_unit": null
+    },
+    {
+      "type": "skill",
+      "slug": "vertical-editorial-listicle-reel",
+      "tier": "featured",
+      "title": {
+        "en": "Vertical Editorial Listicle Reel",
+        "zh": "暖纸新粗野主义社媒盘点短片"
+      },
+      "version": "1.0.0",
+      "palette": [
+        {
+          "hex": "#F5EFE6",
+          "name": null
+        },
+        {
+          "hex": "#FFFDF9",
+          "name": null
+        },
+        {
+          "hex": "#141414",
+          "name": null
+        },
+        {
+          "hex": "#E85D2A",
+          "name": null
+        }
+      ],
+      "modules": [
+        {
+          "id": "composition",
+          "label": {
+            "en": "Composition",
+            "zh": "构图"
+          }
+        }
+      ],
+      "slots": [
+        {
+          "id": "accent-color",
+          "label": {
+            "en": "Accent color",
+            "zh": "强调色"
+          }
+        }
+      ],
+      "page_url": "https://motion3d.dev/skills/vertical-editorial-listicle-reel/",
+      "live_preview_url": null,
+      "clean_preview_url": null,
+      "membership_url": "https://motion3d.dev/plans/",
+      "offer": null,
+      "trial_url": null,
+      "trial_unit": null
+    }
+  ],
+  "palette": {
+    "input": [
+      {
+        "hex": "#06070A",
+        "name": "Geneva Darkroom Obsidian",
+        "role": "高定钟表暗室影棚极深底色"
+      },
+      {
+        "hex": "#DBA07A",
+        "name": "18K Rose Gold Case",
+        "role": "主打款 18K 玫瑰金表壳、表圈与 22K 摆陀暖金"
+      },
+      "#abc",
+      {
+        "hex": "#AABBCC",
+        "name": "duplicate"
+      },
+      {
+        "hex": "transparent",
+        "name": "invalid"
+      }
+    ],
+    "expected": [
+      {
+        "hex": "#06070A",
+        "name": "Geneva Darkroom Obsidian"
+      },
+      {
+        "hex": "#DBA07A",
+        "name": "18K Rose Gold Case"
+      },
+      {
+        "hex": "#AABBCC",
+        "name": null
+      }
+    ]
+  },
+  "feed": {
+    "items": [
+      {
+        "release_id": "00000000-0000-4000-8000-000000000021",
+        "type": "work",
+        "slug": "chronos-atelier-film",
+        "version": "1.0.0",
+        "first_published_at": "2026-11-20T00:00:00Z",
+        "released_at": "2026-12-08T00:00:00Z",
+        "title": {
+          "en": "VALMONT Calibre V-09 — Dual-Output Haute Horlogerie Store",
+          "zh": "VALMONT Calibre V-09 日内瓦飞行陀飞轮双端微距大片与高定电商"
+        },
+        "summary": {
+          "en": "Fixture release for integration tests",
+          "zh": "用于联调的示例版本"
+        },
+        "industry": "luxury-fashion",
+        "compatibility": [
+          "WebGL2"
+        ],
+        "sample_url": "https://motion3d.dev/works/chronos-atelier-film/"
+      },
+      {
+        "release_id": "00000000-0000-4000-8000-000000000022",
+        "type": "work",
+        "slug": "stratum-echo",
+        "version": "1.0.0",
+        "first_published_at": "2026-11-20T00:00:00Z",
+        "released_at": "2026-12-07T00:00:00Z",
+        "title": {
+          "en": "Stratum — Abyssal 3D Bathymetric Crystal Hero",
+          "zh": "Stratum 深海声呐 3D 晶格地形与线框遥测首屏"
+        },
+        "summary": {
+          "en": "Fixture release for integration tests",
+          "zh": "用于联调的示例版本"
+        },
+        "industry": "ai-tech",
+        "compatibility": [
+          "WebGL2"
+        ],
+        "sample_url": "https://motion3d.dev/works/stratum-echo/"
+      },
+      {
+        "release_id": "00000000-0000-4000-8000-000000000023",
+        "type": "skill",
+        "slug": "vertical-editorial-listicle-reel",
+        "version": "1.0.0",
+        "first_published_at": "2026-11-20T00:00:00Z",
+        "released_at": "2026-12-06T00:00:00Z",
+        "title": {
+          "en": "Vertical Editorial Listicle Reel",
+          "zh": "暖纸新粗野主义社媒盘点短片"
+        },
+        "summary": {
+          "en": "Fixture release for integration tests",
+          "zh": "用于联调的示例版本"
+        },
+        "industry": "other",
+        "compatibility": [
+          "MP4"
+        ],
+        "sample_url": "https://motion3d.dev/skills/vertical-editorial-listicle-reel/"
+      }
+    ],
+    "next_cursor": null
+  },
+  "connect": {
+    "request": {
+      "slug": "chronos-atelier-film"
+    },
+    "created": {
+      "id": "00000000-0000-4000-8000-000000000900",
+      "connect_code": "AAECAwQFBgcICQoLDA0ODw",
+      "expires_at": 1796875800
+    },
+    "waiting": {
+      "id": "00000000-0000-4000-8000-000000000900",
+      "state": "waiting",
+      "tool": null,
+      "client_type": null,
+      "succeeded_at": null,
+      "expires_at": 1796875800
+    },
+    "ack": {
+      "connect_code": "AAECAwQFBgcICQoLDA0ODw",
+      "tool": "list_motion3d_tools",
+      "client_type": "remote"
+    },
+    "succeeded": {
+      "id": "00000000-0000-4000-8000-000000000900",
+      "state": "first_tool_succeeded",
+      "tool": "list_motion3d_tools",
+      "client_type": "remote",
+      "succeeded_at": 1796875204,
+      "expires_at": 1796875800
+    }
+  },
+  "decisions": {
+    "anonymous": [
+      {
+        "type": "work",
+        "slug": "chronos-atelier-film",
+        "may_read_now": false,
+        "may_claim_now": false,
+        "entitlement_basis": "none",
+        "reason": "LOGIN_REQUIRED",
+        "policy_version": 3
+      },
+      {
+        "type": "work",
+        "slug": "stratum-echo",
+        "may_read_now": true,
+        "may_claim_now": false,
+        "entitlement_basis": "free_mit",
+        "reason": "FREE_MIT",
+        "policy_version": 3
+      },
+      {
+        "type": "skill",
+        "slug": "vertical-editorial-listicle-reel",
+        "may_read_now": false,
+        "may_claim_now": false,
+        "entitlement_basis": "none",
+        "reason": "LOGIN_REQUIRED",
+        "policy_version": 3
+      }
+    ],
+    "free_login": [
+      {
+        "type": "work",
+        "slug": "chronos-atelier-film",
+        "may_read_now": false,
+        "may_claim_now": false,
+        "entitlement_basis": "none",
+        "reason": "UPGRADE_OR_BUY",
+        "policy_version": 3
+      },
+      {
+        "type": "work",
+        "slug": "stratum-echo",
+        "may_read_now": true,
+        "may_claim_now": false,
+        "entitlement_basis": "free_mit",
+        "reason": "FREE_MIT",
+        "policy_version": 3
+      },
+      {
+        "type": "skill",
+        "slug": "vertical-editorial-listicle-reel",
+        "may_read_now": false,
+        "may_claim_now": false,
+        "entitlement_basis": "none",
+        "reason": "MEMBERSHIP_REQUIRED",
+        "policy_version": 3
+      }
+    ],
+    "single_buyer": [
+      {
+        "type": "work",
+        "slug": "chronos-atelier-film",
+        "may_read_now": true,
+        "may_claim_now": false,
+        "entitlement_basis": "single_buy",
+        "reason": "OWNED_SINGLE",
+        "policy_version": 3
+      },
+      {
+        "type": "work",
+        "slug": "stratum-echo",
+        "may_read_now": true,
+        "may_claim_now": false,
+        "entitlement_basis": "free_mit",
+        "reason": "FREE_MIT",
+        "policy_version": 3
+      },
+      {
+        "type": "skill",
+        "slug": "vertical-editorial-listicle-reel",
+        "may_read_now": false,
+        "may_claim_now": false,
+        "entitlement_basis": "none",
+        "reason": "MEMBERSHIP_REQUIRED",
+        "policy_version": 3
+      }
+    ],
+    "active_member": [
+      {
+        "type": "work",
+        "slug": "chronos-atelier-film",
+        "may_read_now": true,
+        "may_claim_now": false,
+        "entitlement_basis": "membership",
+        "reason": "MEMBER_CLAIMED",
+        "policy_version": 3
+      },
+      {
+        "type": "work",
+        "slug": "stratum-echo",
+        "may_read_now": true,
+        "may_claim_now": false,
+        "entitlement_basis": "free_mit",
+        "reason": "FREE_MIT",
+        "policy_version": 3
+      },
+      {
+        "type": "skill",
+        "slug": "vertical-editorial-listicle-reel",
+        "may_read_now": true,
+        "may_claim_now": false,
+        "entitlement_basis": "membership",
+        "reason": "MEMBER_CLAIMED",
+        "policy_version": 3
+      }
+    ],
+    "expired_member": [
+      {
+        "type": "work",
+        "slug": "chronos-atelier-film",
+        "may_read_now": false,
+        "may_claim_now": false,
+        "entitlement_basis": "none",
+        "reason": "UPGRADE_OR_BUY",
+        "policy_version": 3
+      },
+      {
+        "type": "work",
+        "slug": "stratum-echo",
+        "may_read_now": true,
+        "may_claim_now": false,
+        "entitlement_basis": "free_mit",
+        "reason": "FREE_MIT",
+        "policy_version": 3
+      },
+      {
+        "type": "skill",
+        "slug": "vertical-editorial-listicle-reel",
+        "may_read_now": false,
+        "may_claim_now": false,
+        "entitlement_basis": "none",
+        "reason": "MEMBERSHIP_REQUIRED",
+        "policy_version": 3
+      }
+    ],
+    "refunded": [
+      {
+        "type": "work",
+        "slug": "chronos-atelier-film",
+        "may_read_now": false,
+        "may_claim_now": false,
+        "entitlement_basis": "none",
+        "reason": "UPGRADE_OR_BUY",
+        "policy_version": 3
+      },
+      {
+        "type": "work",
+        "slug": "stratum-echo",
+        "may_read_now": true,
+        "may_claim_now": false,
+        "entitlement_basis": "free_mit",
+        "reason": "FREE_MIT",
+        "policy_version": 3
+      },
+      {
+        "type": "skill",
+        "slug": "vertical-editorial-listicle-reel",
+        "may_read_now": false,
+        "may_claim_now": false,
+        "entitlement_basis": "none",
+        "reason": "MEMBERSHIP_REQUIRED",
+        "policy_version": 3
+      }
+    ],
+    "trial_exhausted": [
+      {
+        "type": "work",
+        "slug": "chronos-atelier-film",
+        "may_read_now": false,
+        "may_claim_now": false,
+        "entitlement_basis": "none",
+        "reason": "UPGRADE_OR_BUY",
+        "policy_version": 3
+      },
+      {
+        "type": "work",
+        "slug": "stratum-echo",
+        "may_read_now": true,
+        "may_claim_now": false,
+        "entitlement_basis": "free_mit",
+        "reason": "FREE_MIT",
+        "policy_version": 3
+      },
+      {
+        "type": "skill",
+        "slug": "vertical-editorial-listicle-reel",
+        "may_read_now": false,
+        "may_claim_now": false,
+        "entitlement_basis": "none",
+        "reason": "MEMBERSHIP_REQUIRED",
+        "policy_version": 3
+      }
+    ],
+    "unclaimed_member": [
+      {
+        "type": "work",
+        "slug": "chronos-atelier-film",
+        "may_read_now": false,
+        "may_claim_now": true,
+        "entitlement_basis": "membership",
+        "reason": "MEMBER_ELIGIBLE",
+        "policy_version": 3
+      },
+      {
+        "type": "work",
+        "slug": "stratum-echo",
+        "may_read_now": true,
+        "may_claim_now": false,
+        "entitlement_basis": "free_mit",
+        "reason": "FREE_MIT",
+        "policy_version": 3
+      },
+      {
+        "type": "skill",
+        "slug": "vertical-editorial-listicle-reel",
+        "may_read_now": false,
+        "may_claim_now": true,
+        "entitlement_basis": "membership",
+        "reason": "MEMBER_ELIGIBLE",
+        "policy_version": 3
+      }
+    ]
+  },
+  "account": {
+    "plan": "free",
+    "membership_ends_at": null,
+    "owns_works": [],
+    "trial": {
+      "month_key": "2026-12",
+      "allowance": 1,
+      "used": 0,
+      "remaining": 1,
+      "resets_at": 1798732800
+    },
+    "asset": null,
+    "policy_version": 3
+  }
+}

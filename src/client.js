@@ -1,21 +1,18 @@
+import { checkOAuth, currentOAuth, getConfigFilePath, readConfig } from "./oauth-cli.js";
+import { readZipResponse, zipErrorPayload } from "./zip-download.js";
+import { validJourney, RESOURCE } from "./conversion-ux.js";
+export {getConfigFilePath};
 import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 
 const DEFAULT_BASE_URL = "https://motion3d.dev";
+const remoteTools = new Set(["search_motion3d_works", "search_motion3d_skills", "get_account_entitlements",
+  "get_motion3d_asset_detail", "list_asset_files", "read_asset_file", "get_motion3d_install_package", "list_motion3d_tools"]);
 const MAX_REDIRECTS = 5;
 
 const pkg = JSON.parse(
   fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")
 );
-export const PKG_VERSION = String(pkg.version || "2.2.1");
-
-export function getConfigFilePath() {
-  if (process.env.MOTION3D_CONFIG_PATH) {
-    return path.resolve(process.env.MOTION3D_CONFIG_PATH);
-  }
-  return path.join(os.homedir(), ".motion3d", "config.json");
-}
+export const PKG_VERSION = String(pkg.version || "2.3.0");
 
 export function maskToken(rawToken) {
   const tok = String(rawToken || "").trim();
@@ -25,19 +22,10 @@ export function maskToken(rawToken) {
 }
 
 export function readStoredAuthConfig() {
-  const cfgPath = getConfigFilePath();
-  try {
-    if (!fs.existsSync(cfgPath)) return null;
-    const raw = fs.readFileSync(cfgPath, "utf8");
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return null;
-    return parsed;
-  } catch {
-    return null;
-  }
+  return readConfig();
 }
 
-export function resolveConfiguredApiKey(explicitKey) {
+export function resolveConfiguredApiKey(explicitKey, config) {
   if (explicitKey !== undefined) {
     const k = String(explicitKey || "").trim();
     return { apiKey: k, source: k ? "explicit" : "none" };
@@ -46,7 +34,8 @@ export function resolveConfiguredApiKey(explicitKey) {
   if (envKey) {
     return { apiKey: envKey, source: "env:MOTION3D_API_KEY" };
   }
-  const stored = readStoredAuthConfig();
+  const stored = config === undefined ? readStoredAuthConfig() : config;
+  if (stored?.auth_mode === "oauth") return {apiKey:"", source:"oauth"};
   const cfgKey = String(stored?.apiKey || "").trim();
   if (cfgKey) {
     return { apiKey: cfgKey, source: `config:${getConfigFilePath()}` };
@@ -75,8 +64,8 @@ export class Motion3DApiError extends Error {
 }
 
 export class Motion3DClient {
-  constructor({ baseUrl, apiKey, cacheTtlMs = 30000 } = {}) {
-    const stored = readStoredAuthConfig();
+  constructor({ baseUrl, apiKey, cacheTtlMs = 30000, fetchImpl = globalThis.fetch } = {}) {
+    const stored = baseUrl && apiKey !== undefined ? null : readStoredAuthConfig();
     const rawBase =
       baseUrl ||
       process.env.MOTION3D_BASE_URL ||
@@ -85,15 +74,38 @@ export class Motion3DClient {
       DEFAULT_BASE_URL;
     this.baseUrl = String(rawBase).replace(/\/+$/, "");
 
-    const resolved = resolveConfiguredApiKey(apiKey);
+    this.explicitBaseUrl=baseUrl;
+    this.explicitKey=apiKey;
+    this.fetchImpl=fetchImpl;
+    this._stamp=null;
+    this.stored=stored;
+    const resolved = resolveConfiguredApiKey(apiKey,stored);
     this.apiKey = resolved.apiKey;
     this.authSource = resolved.source;
     this.cacheTtlMs = Math.max(0, Number(cacheTtlMs) || 0);
     this._cache = new Map();
   }
 
+  syncCredentials() {
+    if (this.explicitKey !== undefined) return;
+    const file=getConfigFilePath();
+    const stat=fs.statSync(file,{bigint:true,throwIfNoEntry:false});
+    const stamp=file+":"+(stat ? stat.ino+":"+stat.mtimeNs+":"+stat.size : "missing");
+    if (this._stamp!==stamp) {
+      this.stored=readConfig(file);
+      this._stamp=stamp;
+      this.baseUrl=String(this.explicitBaseUrl || process.env.MOTION3D_BASE_URL || process.env.MOTION3D_API_URL ||
+        this.stored?.baseUrl || DEFAULT_BASE_URL).replace(/\/+$/, "");
+      this._cache.clear();
+    }
+    const resolved=resolveConfiguredApiKey(undefined,this.stored);
+    if (resolved.apiKey!==this.apiKey || resolved.source!==this.authSource) this._cache.clear();
+    this.apiKey=resolved.apiKey;this.authSource=resolved.source;
+  }
+
   get hasApiKey() {
-    return Boolean(this.apiKey);
+    this.syncCredentials();
+    return Boolean(this.apiKey) || this.authSource==="oauth";
   }
 
   get maskedApiKey() {
@@ -101,6 +113,8 @@ export class Motion3DClient {
   }
 
   async _cachedJson(routePath, { fresh = false } = {}) {
+    this.syncCredentials();
+    if (this.hasApiKey) return this.requestJson(routePath);
     const now = Date.now();
     if (!fresh && this.cacheTtlMs > 0 && this._cache.has(routePath)) {
       const entry = this._cache.get(routePath);
@@ -132,6 +146,7 @@ export class Motion3DClient {
    * cross-origin redirects or non-origin URLs.
    */
   async _fetchSafe(initialUrl, extraHeaders = {}, actionLabel = "reach Motion3D API", { method = "GET", body } = {}) {
+    this.syncCredentials();
     let currentUrl = initialUrl;
     let res = null;
 
@@ -140,7 +155,7 @@ export class Motion3DClient {
       try {
         parsed = new URL(currentUrl, this.baseUrl);
       } catch {
-        throw new Motion3DApiError(`Invalid URL: ${currentUrl}`, {
+        throw new Motion3DApiError("Invalid upstream URL", {
           status: 0,
           code: "INVALID_URL",
         });
@@ -154,19 +169,20 @@ export class Motion3DClient {
       currentUrl = parsed.toString();
       const sameOrigin = isSameOrigin(this.baseUrl, currentUrl);
 
+      if (!sameOrigin || parsed.username || parsed.password) throw new Motion3DApiError("Untrusted upstream destination",{status:0,code:"UNSAFE_URL"});
       try {
         const init = {
           method: hop === 0 ? method : "GET",
           redirect: "manual",
-          headers: this.buildHeaders(extraHeaders, { includeAuth: sameOrigin }),
+          headers: this.buildHeaders(extraHeaders, { includeAuth: sameOrigin && hop === 0 }),
         };
         if (hop === 0 && body !== undefined) {
           init.body = body;
         }
-        res = await fetch(currentUrl, init);
+        res = await this.fetchImpl(currentUrl, {...init,signal:AbortSignal.timeout(12000)});
       } catch (err) {
         throw new Motion3DApiError(
-          `Failed to ${actionLabel} at ${currentUrl}: ${err.message || err}`,
+          `Failed to ${actionLabel}`,
           { status: 0, code: "NETWORK_ERROR" }
         );
       }
@@ -201,10 +217,10 @@ export class Motion3DClient {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const msg = data.error_en || data.error || `Motion3D API returned HTTP ${res.status}`;
+      const msg = `Motion3D API returned HTTP ${res.status}`;
       throw new Motion3DApiError(msg, {
         status: res.status,
-        code: data.code || data.reason || `HTTP_${res.status}`,
+        code: data.error?.code || data.code || data.reason || `HTTP_${res.status}`,
         payload: data,
       });
     }
@@ -229,20 +245,16 @@ export class Motion3DClient {
 
     if (!res || !res.ok) {
       const status = res?.status || 500;
-      let errMsg = `Failed to download package (HTTP ${status})`;
-      let payload = null;
-      try {
-        payload = await res.json();
-        errMsg = payload.error_en || payload.error || errMsg;
-      } catch {}
+      const errMsg = `Failed to download package (HTTP ${status})`;
+      const payload = await zipErrorPayload(res);
       throw new Motion3DApiError(errMsg, {
         status,
         code: payload?.code || `HTTP_${status}`,
         payload,
       });
     }
-    const arrBuf = await res.arrayBuffer();
-    return Buffer.from(arrBuf);
+    const bytes = await readZipResponse(res);
+    return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   }
 
   async downloadUint8Array(downloadPathOrUrl) {
@@ -274,6 +286,58 @@ export class Motion3DClient {
   async unlockAsset(type, slug) {
     const seg = type === "skill" ? "skills" : "works";
     return this.requestJson(`/api/${seg}/${encodeURIComponent(slug)}/unlock`, { method: "POST" });
+  }
+
+  get canInspectAccount() { return this.hasApiKey; }
+
+  async forCall() {
+    this.syncCredentials();
+    if (this.authSource === "oauth") {
+      const oauth=await currentOAuth(getConfigFilePath(),this.fetchImpl);
+      if (!oauth) { this.syncCredentials(); return this.forCall(); }
+      const scoped=new Motion3DClient({baseUrl:this.baseUrl,apiKey:"",fetchImpl:this.fetchImpl});
+      scoped.oauth=checkOAuth(oauth);
+      return scoped;
+    }
+    // Pin this invocation to one principal even if login/logout races a file read.
+    const scoped=new Motion3DClient({baseUrl:this.baseUrl,apiKey:this.apiKey,cacheTtlMs:this.cacheTtlMs,fetchImpl:this.fetchImpl});
+    if (!this.apiKey) scoped._cache=this._cache;
+    return scoped;
+  }
+
+  /**
+   * Calls the Remote resource server on behalf of this local Stdio process, including anonymous calls.
+   * The `X-Motion3D-Transport: stdio` header and `dev.motion3d/stdio` _meta together mark the official CLI,
+   * so receipts report `client_type: "stdio"` instead of folding anonymous Stdio into `unknown`.
+   */
+  async remoteTool(name,args) {
+    if (!remoteTools.has(name)) throw Error("This tool runs locally");
+    const meta = {"dev.motion3d/stdio": true};
+    if (validJourney(this.journeyId)) meta["dev.motion3d/journey-id"] = this.journeyId;
+    const key=this.oauth?.access_token || this.apiKey;
+    let res;
+    try {res=await this.fetchImpl(RESOURCE,{method:"POST",redirect:"error",signal:AbortSignal.timeout(10000),
+      headers:{"Content-Type":"application/json",Accept:"application/json, text/event-stream",
+        "Accept-Language":this.lang === "zh" ? "zh" : "en",
+        "X-Motion3D-Transport":"stdio",
+        ...(key?{Authorization:"Bearer "+key}:{})},
+      body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name,arguments:args,_meta:meta}})});}
+    catch {throw new Motion3DApiError("Motion3D resource server unavailable",{code:"NETWORK_ERROR",status:0});}
+    if (!res.ok) throw new Motion3DApiError("Motion3D resource server returned HTTP "+res.status,{status:res.status,
+      code:res.status===401?"INVALID_API_KEY":res.status===403?"INSUFFICIENT_SCOPE":"UPSTREAM_ERROR"});
+    const rpc=await res.json();
+    if (!rpc.result?.content) throw Error("Invalid resource server response");
+    return rpc.result;
+  }
+
+  async getAccount(type,slug) {
+    return this.requestJson("/api/v2/me/entitlements"+(type?"?"+new URLSearchParams({type,slug}):""));
+  }
+  async getPublicAsset(type,slug) {
+    return this.requestJson(`/api/v2/assets/${type}/${encodeURIComponent(slug)}/public`);
+  }
+  async getFeed(params={}) {
+    return this.requestJson("/api/v2/releases/whats-new"+(Object.keys(params).length?"?"+new URLSearchParams(params):""));
   }
 
   async getMe() {

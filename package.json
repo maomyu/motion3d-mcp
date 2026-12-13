@@ -1,8 +1,8 @@
 {
   "name": "motion3d-mcp",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "mcpName": "io.github.maomyu/motion3d-mcp",
-  "description": "Official Motion3D MCP server & CLI (Remote HTTP https://mcp.motion3d.dev/mcp + local stdio) — 11 composable tools for granular Three.js/WebGPU/TSL source extraction, Next.js/Vite/Vue/HTML integration plans, 10s self-verify, 32 open watermark-free 3D previews, 26 free MIT Shadcn/TSL blocks, 309 MP4 Video Skills & 18 cinema camera previs scripts.",
+  "description": "Official Motion3D MCP server & CLI (Remote HTTP https://mcp.motion3d.dev/mcp + local stdio) — 12 composable tools for granular Three.js/WebGPU/TSL source extraction, Next.js/Vite/Vue/HTML integration plans, 10s self-verify, 32 open watermark-free 3D previews, 26 free MIT Shadcn/TSL blocks, 309 MP4 Video Skills & 18 cinema camera previs scripts.",
   "type": "module",
   "main": "./src/index.js",
   "bin": {
@@ -19,7 +19,7 @@
   ],
   "scripts": {
     "start": "node ./src/index.js",
-    "check": "node --check ./src/index.js && node --check ./src/client.js && node --check ./src/search.js && node --check ./src/taxonomy.js && node --check ./src/tools-registry.js && node --check ./src/previs-scripts.js && node --check ./src/open-previews.js && node --check ./src/zip-portable.js && node --check ./src/source-inspector.js && node --check ./src/composer.js && node --check ./src/verify-rules.js && node --check ./src/cli-config.js && node --check ./src/cli-verify.js && node --check ./src/zip.js && node --check ./worker/src/worker.js",
+    "check": "node --check ./src/index.js && node --check ./src/client.js && node --check ./src/search.js && node --check ./src/taxonomy.js && node --check ./src/tools-registry.js && node --check ./src/previs-scripts.js && node --check ./src/open-previews.js && node --check ./src/zip-portable.js && node --check ./src/source-inspector.js && node --check ./src/composer.js && node --check ./src/verify-rules.js && node --check ./src/cli-config.js && node --check ./src/cli-verify.js && node --check ./src/zip.js && node --check ./src/zip-download.js && node --check ./src/offline-tools.js && node --check ./src/oauth-cli.js && node --check ./src/conversion-ux.js && node --check ./worker/src/auth.js && node --check ./worker/src/receipts.js && node --check ./worker/src/worker.js && node --check ./scripts/refresh-offline-catalog.mjs",
     "test": "node --test test/*.test.js"
   },
   "engines": {
@@ -62,7 +62,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^3.24.0"
   }
 }

@@ -282,6 +282,7 @@ except Exception as e:
     let stdout = "";
     let stderr = "";
     let settled = false;
+    let timer;
     const finish = (obj) => {
       if (settled) return;
       settled = true;
@@ -299,7 +300,7 @@ except Exception as e:
       return;
     }
 
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       try {
         proc.kill("SIGKILL");
       } catch {}

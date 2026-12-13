@@ -7,17 +7,8 @@ export default defineConfig({
     entrypoint: "./src/worker.js",
     compatibilityDate: "2026-11-27",
     domains: ["mcp.motion3d.dev"],
-    observability: {
-      enabled: true,
-      headSamplingRate: 1,
-      logs: {
-        enabled: true,
-        invocationLogs: true,
-      },
-      traces: {
-        enabled: true,
-        headSamplingRate: 0.25,
-      },
-    },
+    // HTTP traces can record opaque download tickets in upstream paths.
+    // The explicit conversion ingress receives only the allowlisted event DTO.
+    observability: { enabled: false },
   },
 });

@@ -2,9 +2,9 @@
 
 [English](README.md) · **简体中文**
 
-# Motion3D 官方 MCP Server（`motion3d-mcp` v2.2）
+# Motion3D 官方 MCP Server（`motion3d-mcp` v2.3.0）
 
-**面向自由拆件、跨框架集成与零门槛上手的官方 MCP（11 大工具 · 本地 Stdio + 远程 HTTP `https://mcp.motion3d.dev/mcp`）—— 让 Claude Code、Cursor、Codex、Windsurf、Antigravity 和 ChatGPT 免登录、零 API Key 直接按文件拆读 Three.js / WebGPU / TSL 源码、生成 Next.js / Vite React / Vue 3 / HTML 防坑集成方案、先发 32 套无水印全屏实机预览链接（`?clean=1`）给用户验货、拉取 26 套免费 MIT `@motion3d` Shadcn/TSL 区块、制作 309 套确定性 1080p/4K MP4 视频，并做 10 秒轻量自检。**
+**面向自由拆件、跨框架集成与零门槛上手的官方 MCP（12 大工具 · 本地 Stdio + 远程 HTTP `https://mcp.motion3d.dev/mcp`）—— 让 Claude Code、Cursor、Codex、Windsurf、Antigravity 和 ChatGPT 免登录、零 API Key 直接按文件拆读 Three.js / WebGPU / TSL 源码、生成 Next.js / Vite React / Vue 3 / HTML 防坑集成方案、先发 32 套无水印全屏实机预览链接（`?clean=1`）给用户验货、拉取 26 套免费 MIT `@motion3d` Shadcn/TSL 区块、制作 309 套确定性 1080p/4K MP4 视频，并做 10 秒轻量自检。**
 
 [![Remote MCP](https://img.shields.io/badge/Remote_MCP-mcp.motion3d.dev-0ea5e9)](https://mcp.motion3d.dev/)
 [![npm version](https://img.shields.io/npm/v/motion3d-mcp?color=7c5cff&label=npm)](https://www.npmjs.com/package/motion3d-mcp)
@@ -16,6 +16,15 @@
 </div>
 
 ---
+
+## 浏览器登录与权益查询
+
+运行 `npx motion3d-mcp login`，即可在官网授权。无浏览器的终端使用 `--device`，手动打开链接使用 `--no-open`，脚本可用 `--json`。登录、切换账号或退出后，正在运行的 Stdio 在下一次调用读取凭据。`status` 检查在线权益，`logout --json` 清除本地凭据并按服务端回执报告：授权族已撤销为 `revocation_status: "revoked"`；服务端没有该凭据的活动授权族为 `"not_found"`（`refresh_revoked: false`）；未收到回执时为 `"unknown"`，退出码为 1。已有个人令牌可继续使用 `activate`。
+
+Stdio 的代码校验、组合方案、相机预演和 Shadcn 组件读取在登录前后均可离线运行。所需的公开目录和 MIT 组件随包提供，搜索与账户工具仍查询在线服务。
+
+每端提供 12 个工具。`get_account_entitlements` 显示当前权益、每月试读余额和重置日。搜索支持 `sort="newest"` 和 UTC 时间 `since`，上新资源为 `motion3d://releases/whats-new`。商业预览列出可公开的模块、替换槽和色板。3D 作品单买价为 $7.20 / ¥49.90，付费视频技能通过会员解锁。免费账号每月可试读一次符合条件的教学片段。
+
 
 ## `motion3d-mcp` v2.2 核心升级（11 大工具 · 自由拆件 + 跨框架 + 轻量自检）
 
@@ -34,7 +43,7 @@
 | 你正在用的工具 | 推荐接法 | 能不能自动把源码解压到你电脑？ |
 |---|---|---|
 | **Claude Code / Cursor / Cherry Studio（DeepSeek）/ Trae / Antigravity / Codex / VS Code / Cline** | **本地 Stdio MCP**（`npx -y motion3d-mcp`） | **能** — 直接下载解压进项目文件夹 |
-| **网页版 ChatGPT（或不想装 Node）** | **远程 HTTP MCP**（`https://mcp.motion3d.dev/mcp`） | **支持查库、直出 Shadcn TSX 源码、列 11 款工具、获取 18 套 ComfyUI 脚本与返回下载链接**（不自动写盘） |
+| **网页版 ChatGPT（或不想装 Node）** | **远程 HTTP MCP**（`https://mcp.motion3d.dev/mcp`） | **支持查库、直出 Shadcn TSX 源码、列 12 个 MCP 工具、获取 18 套 ComfyUI 脚本与返回下载链接**（不自动写盘） |
 | **DeepSeek Harness (`dsh`) 或无 MCP 工具** | 安装 [motion3d-skills](https://github.com/maomyu/motion3d-skills/blob/main/README.zh-CN.md)（`npx skills add maomyu/motion3d-skills`） | **能** — 自带免 MCP 命令行工具 |
 
 > **下方所有配置默认零 API Key 可用**：直接检索全部 **417 套核心资产**（`108` 套 3D 网页蓝图 + `309` 套视频技能），免费安装 **53 套永久免费 MIT 模板与视频技能**（`12` 套 3D 蓝图 + `41` 套视频技能），免 Key 获取全部 **26 套 `@motion3d` Shadcn 组件块**（含 **14 套 WebGPU + TSL**）、**11 款浏览器 3D 工具**、**18 套 ComfyUI Three.js r180+ 镜头脚本**与 **8 套 MIT 设计与 3D 工艺 Skills**。
@@ -177,6 +186,6 @@ args = ["-y", "motion3d-mcp"]
 
 ## 相关链接
 
-- **完整英文技术文档（含 11 大工具参数表与安全架构）**：[README.md](README.md)
+- **完整英文技术文档（含 12 大工具参数表与安全架构）**：[README.md](README.md)
 - **离线技能包（`npx skills add`）**：[maomyu/motion3d-skills](https://github.com/maomyu/motion3d-skills)（[中文新手指南](https://github.com/maomyu/motion3d-skills/blob/main/README.zh-CN.md)）
 - **开源协议**：[MIT](./LICENSE)

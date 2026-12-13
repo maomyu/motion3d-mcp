@@ -1,3 +1,4 @@
+import { normalizePalette, publicAsset, PUBLIC_CARD_HINT } from "./conversion-ux.js";
 import { normalizeQuery } from "./search.js";
 import { getOpenPreviewInfo } from "./open-previews.js";
 
@@ -765,7 +766,7 @@ export function computeWorkPillarCounts(allItems) {
  * Formats an explicit allowlisted work detail response (v2 fields + canonical URLs).
  * NEVER surfaces any private video URL fields.
  */
-export function formatWorkDetail(d, origin, withUtm) {
+export function formatWorkDetail(d, origin, withUtm, installTool = "install_motion3d_asset") {
   const derived = deriveWorkV2Fields(d);
   const isFree = d.tier === "free";
   const preview = getOpenPreviewInfo(d.slug, origin, withUtm, "work_detail");
@@ -776,7 +777,7 @@ export function formatWorkDetail(d, origin, withUtm) {
     title_zh: d.title_zh,
     tier: d.tier,
     is_free: isFree,
-    pricing: isFree ? { usd: 0, cny: 0 } : d.pricing,
+    pricing: isFree ? { usd: 0, cny: 0 } : {usd:7.2,cny:49.9},
     pillar: derived.pillar,
     pillar_en: derived.pillar_en,
     pillar_zh: derived.pillar_zh,
@@ -795,12 +796,12 @@ export function formatWorkDetail(d, origin, withUtm) {
     difficulty: derived.difficulty,
     has_controller: derived.has_controller,
     tech_stack: d.tech_stack || [],
-    palette: d.palette || [],
+    palette: normalizePalette(d.palette),
     one_liner_en: d.one_liner_en,
     one_liner_zh: d.one_liner_zh,
     layout_and_sections_en: d.layout_and_sections_en,
     motion_and_tech_en: d.motion_and_tech_en,
-    files: (d.code_files || []).map((f) => ({ path: f.path, lines: f.lines, size_kb: f.size_kb })),
+    files: (isFree || (d.entitlement?.policy_version === 3 && d.entitlement?.may_read_now === true && ["single_buy","membership"].includes(d.entitlement.entitlement_basis)) ? d.code_files || [] : []).map((f) => ({ path: f.path, lines: f.lines, size_kb: f.size_kb })),
     specs: {
       file_count: d.zip_info?.file_count,
       zip_size_kb: d.zip_info?.zip_size_kb,
@@ -814,8 +815,8 @@ export function formatWorkDetail(d, origin, withUtm) {
     clean_preview_url: preview.clean_preview_url,
     upgrade_url: withUtm(`${origin}/plans/`, "work_detail"),
     install_hint: isFree
-      ? `Inspect specific files with list_asset_files / read_asset_file, generate a framework integration plan with compose_motion3d_plan, or install the full package with install_motion3d_asset({ slug: "${d.slug}", type: "work" }).`
-      : `Preview live first${preview.clean_preview_url ? ` (${preview.clean_preview_url})` : ""}, then authenticate via \`npx motion3d-mcp activate <m3d_token>\` to inspect/read source files or install the standalone 3D package.`,
+      ? `Inspect specific files with list_asset_files / read_asset_file, generate a framework integration plan with compose_motion3d_plan, or install the full package with ${installTool}({ slug: "${d.slug}", type: "work" }).`
+      : PUBLIC_CARD_HINT,
   };
 }
 
@@ -823,7 +824,7 @@ export function formatWorkDetail(d, origin, withUtm) {
  * Formats an explicit allowlisted skill detail response (v2 fields + canonical URLs).
  * NEVER surfaces any private video URL fields.
  */
-export function formatSkillDetail(d, origin, withUtm) {
+export function formatSkillDetail(d, origin, withUtm, installTool = "install_motion3d_asset") {
   const derived = deriveSkillV2Fields(d);
   const isFree = d.access_level === "free" || d.tier === "free";
   return {
@@ -859,12 +860,23 @@ export function formatSkillDetail(d, origin, withUtm) {
     palettes: d.palettes || [],
     use_cases_en: d.use_cases_en || [],
     use_cases_zh: d.use_cases_zh || [],
-    files: (d.code_files || []).map((f) => ({ path: f.path, lines: f.lines, size_kb: f.size_kb })),
+    files: (isFree || (d.entitlement?.policy_version === 3 && d.entitlement?.may_read_now === true && ["single_buy","membership"].includes(d.entitlement.entitlement_basis)) ? d.code_files || [] : []).map((f) => ({ path: f.path, lines: f.lines, size_kb: f.size_kb })),
     entitlement: d.entitlement || null,
     page_url: withUtm(`${origin}/skills/${d.slug}/`, "skill_detail"),
     upgrade_url: withUtm(`${origin}/plans/`, "skill_detail"),
     install_hint: isFree
-      ? `Inspect SKILL.md / shot-grammar.md / design-tokens.json directly via list_asset_files + read_asset_file, or install the full Video Skill with install_motion3d_asset({ slug: "${d.slug}", type: "skill" }).`
-      : `Authenticate with Pro membership (\`npx motion3d-mcp activate <m3d_token>\`) to inspect source files or install into .agents/skills/${d.slug}/`,
+      ? `Inspect SKILL.md / shot-grammar.md / design-tokens.json directly via list_asset_files + read_asset_file, or install the full Video Skill with ${installTool}({ slug: "${d.slug}", type: "skill" }).`
+      : "Call list_asset_files or read_asset_file without a token to see the public outline and membership options.",
   };
+}
+
+/** Attach only the reviewed public outline and actions to a commercial detail card. */
+export async function assetPresentation(client, type, detail, origin, withUtm, installTool) {
+  const result = type === "skill" ? formatSkillDetail(detail,origin,withUtm,installTool) :
+    formatWorkDetail(detail,origin,withUtm,installTool);
+  if (!result.is_free) {
+    const asset = await client.getPublicAsset(type, detail.slug);
+    result.asset = publicAsset(asset,type,detail.slug,{lang:client.lang, journeyId:client.journeyId || client.newJourney?.()});
+  }
+  return result;
 }

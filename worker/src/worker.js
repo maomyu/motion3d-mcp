@@ -1,13 +1,13 @@
 /**
- * Motion3D Hosted Remote Streamable HTTP MCP Server (Cloudflare Worker — v2.2.1)
+ * Motion3D Hosted Remote Streamable HTTP MCP Server (Cloudflare Worker — v2.3.0)
  * ----------------------------------------------------------------------------
  * Zero-install remote MCP endpoint: https://mcp.motion3d.dev/mcp
  *
- * Implements MCP Streamable HTTP (2025-06-18 / 2025-03-26 / 2024-11-05) over
+ * Implements MCP Streamable HTTP (2025-11-25 / 2025-06-18 / 2025-03-26 / 2024-11-05) over
  * stateless Workers, sharing 100% of core logic & flat tool schemas with Local
  * Stdio (`motion3d-mcp`):
  *   - POST /mcp (and POST /)           JSON-RPC 2.0 requests & batches
- *   - DELETE /mcp                      Stateless session termination (204)
+ *   - DELETE /mcp                      405: signed sessions are stateless and cannot be revoked server-side
  *   - GET /mcp                         Server Card (JSON) / Landing Page (HTML) / 405 for SSE-only
  *   - GET /.well-known/mcp/server-card.json
  *   - GET /health                      Health & version probe
@@ -19,6 +19,11 @@
  * same-origin https://motion3d.dev API calls.
  */
 
+import { createAuth, transportSessions, metadata, authResponse, AuthFailure, requireScopes } from "./auth.js";
+import { readZipResponse, zipErrorPayload } from "../../src/zip-download.js";
+import { reportCall } from "./receipts.js";
+import { CARD_URI, CARD_MIME, CARD_TOOLS, FEED_URIS, PUBLIC_CARD_HINT, capabilityObject, language, publicAsset, validJourney, accountResult, actionUrl, getAssetCardResource, releaseOrder, securitySchemes } from "../../src/conversion-ux.js";
+import { installGate } from "../../src/source-inspector.js";
 import { rankSearchCandidates } from "../../src/search.js";
 import {
   RENDERERS,
@@ -30,8 +35,7 @@ import {
   deriveWorkV2Fields,
   filterSkills,
   filterWorks,
-  formatSkillDetail,
-  formatWorkDetail,
+  assetPresentation,
 } from "../../src/taxonomy.js";
 import {
   SHADCN_BLOCK_FILTERS,
@@ -53,19 +57,19 @@ import { VERIFY_FRAMEWORKS, VERIFY_RENDERERS, buildVerifyChecklist } from "../..
 
 export const SERVER_NAME = "motion3d-mcp";
 export const SERVER_TITLE = "Motion3D Remote MCP Server";
-export const SERVER_VERSION = "2.2.1";
+export const SERVER_VERSION = "2.3.0";
 export const DEFAULT_UPSTREAM_ORIGIN = "https://motion3d.dev";
 export const REMOTE_ENDPOINT_URL = "https://mcp.motion3d.dev/mcp";
-const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_BODY_BYTES = 262144;
 const MAX_REDIRECTS = 5;
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers":
-    "Content-Type, Accept, Authorization, Mcp-Session-Id, MCP-Protocol-Version, X-Motion3D-Api-Key",
-  "Access-Control-Expose-Headers": "Mcp-Session-Id, MCP-Protocol-Version",
+    "Content-Type, Accept, Authorization, Mcp-Session-Id, MCP-Protocol-Version, X-Motion3D-Api-Key, X-Motion3D-Connect-Handle",
+  "Access-Control-Expose-Headers": "WWW-Authenticate, Mcp-Session-Id, MCP-Protocol-Version",
   "Access-Control-Max-Age": "86400",
 };
 
@@ -85,14 +89,6 @@ function withMcpUtm(rawUrl, campaign = "remote_mcp") {
   return `${rawUrl}${sep}utm_source=mcp_remote&utm_medium=mcp_tool&utm_campaign=${encodeURIComponent(campaign)}`;
 }
 
-function extractApiKey(request) {
-  const auth = request.headers.get("authorization") || "";
-  if (/^Bearer\s+/i.test(auth)) {
-    return auth.replace(/^Bearer\s+/i, "").trim();
-  }
-  return (request.headers.get("x-motion3d-api-key") || "").trim();
-}
-
 function jsonToolResponse(payload) {
   return {
     content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
@@ -110,7 +106,7 @@ export class UpstreamApiError extends Error {
   }
 }
 
-function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, apiKey = "", fetchImpl = fetch } = {}) {
+function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, actor = null, service, fresh = false, fetchImpl = fetch } = {}) {
   const origin = String(baseUrl).replace(/\/+$/, "");
 
   async function safeFetch(routePath, { accept = "application/json", method = "GET", body } = {}) {
@@ -124,7 +120,7 @@ function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, apiKey = "", 
       try {
         parsed = new URL(currentUrl, origin);
       } catch {
-        throw new UpstreamApiError(`Invalid URL: ${currentUrl}`, { status: 0, code: "INVALID_URL" });
+        throw new UpstreamApiError("Invalid upstream URL", { status: 0, code: "INVALID_URL" });
       }
       if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
         throw new UpstreamApiError(`Blocked unsafe protocol: ${parsed.protocol}`, { status: 0, code: "UNSAFE_PROTOCOL" });
@@ -140,9 +136,7 @@ function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, apiKey = "", 
       if (hop === 0 && body !== undefined) {
         headers["Content-Type"] = "application/json";
       }
-      if (sameOrigin && apiKey) {
-        headers.Authorization = `Bearer ${apiKey}`;
-      }
+      if (!sameOrigin || parsed.username || parsed.password) throw new UpstreamApiError("Untrusted upstream destination", {code:"UNSAFE_URL"});
 
       const fetchInit = {
         method: hop === 0 ? method : "GET",
@@ -155,7 +149,7 @@ function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, apiKey = "", 
 
       // Cache anonymous read-only public catalog/registry GETs briefly at edge; NEVER cache authenticated requests
       if (
-        !apiKey &&
+        !actor && !fresh &&
         method === "GET" &&
         sameOrigin &&
         (parsed.pathname === "/api/catalog" ||
@@ -169,9 +163,11 @@ function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, apiKey = "", 
       }
 
       try {
-        res = await fetchImpl(currentUrl, fetchInit);
+        const privateRoute = /^\/api\/(?:works\/|skills\/|download\/(?:work|skill)\/|v2\/me\/entitlements$)/.test(parsed.pathname);
+        res = actor && privateRoute ? await service.signed("site", parsed.pathname+parsed.search, fetchInit, actor)
+          : await fetchImpl(currentUrl, fetchInit);
       } catch (err) {
-        throw new UpstreamApiError(`Failed to reach Motion3D API: ${err?.message || String(err)}`, {
+        throw new UpstreamApiError("Failed to reach Motion3D API", {
           status: 502,
           code: "NETWORK_ERROR",
         });
@@ -180,7 +176,7 @@ function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, apiKey = "", 
       if (res.status >= 300 && res.status < 400) {
         const loc = res.headers.get("location");
         if (!loc) break;
-        if (hop === MAX_REDIRECTS) {
+        if (actor || hop === MAX_REDIRECTS) {
           throw new UpstreamApiError("Too many redirects from upstream API", {
             status: res.status,
             code: "TOO_MANY_REDIRECTS",
@@ -203,10 +199,10 @@ function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, apiKey = "", 
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const msg = data.error_en || data.error || `Motion3D API returned HTTP ${res.status}`;
+      const msg = `Motion3D API returned HTTP ${res.status}`;
       throw new UpstreamApiError(msg, {
         status: res.status,
-        code: data.code || data.reason || `HTTP_${res.status}`,
+        code: data.error?.code || data.code || data.reason || `HTTP_${res.status}`,
         payload: data,
       });
     }
@@ -229,25 +225,24 @@ function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, apiKey = "", 
     const res = await safeFetch(routePath, { accept: "application/zip, application/octet-stream, */*" });
     if (!res || !res.ok) {
       const status = res?.status || 500;
-      let errMsg = `Failed to download package (HTTP ${status})`;
-      let payload = null;
-      try {
-        payload = await res.json();
-        errMsg = payload.error_en || payload.error || errMsg;
-      } catch {}
+      const errMsg = `Failed to download package (HTTP ${status})`;
+      const payload = await zipErrorPayload(res);
       throw new UpstreamApiError(errMsg, {
         status,
         code: payload?.code || `HTTP_${status}`,
         payload,
       });
     }
-    const buf = await res.arrayBuffer();
-    return new Uint8Array(buf);
+    return readZipResponse(res);
   }
 
   return {
     baseUrl: origin,
-    hasApiKey: Boolean(apiKey),
+    hasApiKey: Boolean(actor),
+    canInspectAccount: actor?.scope.split(" ").includes("mcp:entitlements"),
+    getAccount:(type,slug)=>requestJson("/api/v2/me/entitlements"+(type?"?"+new URLSearchParams({type,slug}):"")),
+    getPublicAsset:(type,slug)=>requestJson(`/api/v2/assets/${type}/${encodeURIComponent(slug)}/public`),
+    getFeed:(params={})=>requestJson("/api/v2/releases/whats-new"+(Object.keys(params).length?"?"+new URLSearchParams(params):"")),
     getCatalog: () => requestJson("/api/catalog"),
     getSkillsCatalog: () => requestJson("/api/skills"),
     getAgentSkills: () => requestJson("/agent-skills-public.json"),
@@ -301,6 +296,8 @@ function formatToolError(err, baseUrl, action) {
   };
 }
 
+const connectCodeSchema = { type:"string", pattern:"^[A-Za-z0-9_-]{22}$" };
+const releaseSchemas = { sort:{type:"string",enum:["relevance","newest"]}, since:{type:"string",format:"date-time"}, connect_code:connectCodeSchema };
 export const TOOL_DEFINITIONS = [
   {
     name: "search_motion3d_works",
@@ -310,6 +307,7 @@ export const TOOL_DEFINITIONS = [
     inputSchema: {
       type: "object",
       properties: {
+        ...releaseSchemas,
         query: { type: "string", description: "Search keywords in EN or ZH (e.g. 'glass hero', 'threejs ecommerce', 'webgpu cloth', '暗黑科技首屏')" },
         pillar: { type: "string", enum: WEB_PILLARS, description: "Filter by type: websites, sections, components, or scenes-shaders" },
         category: {
@@ -347,6 +345,7 @@ export const TOOL_DEFINITIONS = [
     inputSchema: {
       type: "object",
       properties: {
+        ...releaseSchemas,
         query: { type: "string", description: "Search keywords in EN or ZH (e.g. 'saas launch', '9:16 reels', '3d hardware', '产品发布片')" },
         skill_group: {
           type: "string",
@@ -384,7 +383,7 @@ export const TOOL_DEFINITIONS = [
     name: "list_asset_files",
     title: "List Asset Files & Editable Slots",
     description:
-      "List the file tree, byte sizes, module tags (scene, shader, tsl, motion, skill-doc, tokens, render-script), and editable business slots for a 3D work, Video Skill, or @motion3d Shadcn/TSL block without downloading a full ZIP. Free MIT assets work with zero key; Pro assets strictly require valid Pro authentication.",
+      "List the file tree, byte sizes, module tags (scene, shader, tsl, motion, skill-doc, tokens, render-script), and editable business slots for a 3D work, Video Skill, or @motion3d Shadcn/TSL block without downloading a full ZIP. Free MIT files are public. " + PUBLIC_CARD_HINT,
     inputSchema: {
       type: "object",
       properties: {
@@ -400,7 +399,7 @@ export const TOOL_DEFINITIONS = [
     name: "read_asset_file",
     title: "Read Granular Asset Source File",
     description:
-      "Read a specific source file (Three.js scene JS/TS, GLSL/TSL shader, React TSX block, SKILL.md, shot-grammar.md, design-tokens.json) by relative path with optional start_line/end_line pagination so you can extract individual modules into Next.js, Vite React, Vue, or HTML. Strict path-traversal block and zero-leak Pro authorization.",
+      "Read a specific source file (Three.js scene JS/TS, GLSL/TSL shader, React TSX block, SKILL.md, shot-grammar.md, design-tokens.json) by relative path with optional start_line/end_line pagination so you can extract individual modules into Next.js, Vite React, Vue, or HTML. Strict path-traversal block and zero-leak Pro authorization. " + PUBLIC_CARD_HINT,
     inputSchema: {
       type: "object",
       properties: {
@@ -496,6 +495,7 @@ export const TOOL_DEFINITIONS = [
     inputSchema: {
       type: "object",
       properties: {
+        connect_code: connectCodeSchema,
         suite: {
           type: "string",
           enum: TOOL_SUITES,
@@ -559,9 +559,14 @@ export const TOOL_DEFINITIONS = [
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
-];
+  { name:"get_account_entitlements", title:"Account entitlements", description:"Read current plan, ownership, monthly trial and project links.",
+    inputSchema:{type:"object",properties:{type:{type:"string",enum:["work","skill"]},slug:{type:"string"},intent:{type:"string",enum:["inspect","link"]}},additionalProperties:false},
+    annotations:{readOnlyHint:true,idempotentHint:true,destructiveHint:false} },
+].map(tool => ({...tool,securitySchemes:securitySchemes(tool.name),_meta:{securitySchemes:securitySchemes(tool.name)}}));
 
 export const RESOURCE_DEFINITIONS = [
+  {uri:CARD_URI,name:"asset_card",mimeType:CARD_MIME},
+  ...FEED_URIS.map((uri,i)=>({uri,name:i?"catalog_whats_new":"whats_new",mimeType:"application/json"})),
   {
     uri: "motion3d://catalog/summary",
     name: "Motion3D Live Catalog Summary (llms.txt)",
@@ -632,11 +637,37 @@ async function resolveAssetType(client, slug, requestedType = "auto") {
   return null;
 }
 
+function matchesProperty(value, schema) {
+  if (schema.enum && !schema.enum.includes(value)) return false;
+  switch (schema.type) {
+    case "array":
+      return Array.isArray(value) && value.length >= (schema.minItems ?? 0) &&
+        value.length <= (schema.maxItems ?? Infinity) && value.every(item => matchesProperty(item, schema.items));
+    case "integer":
+    case "number":
+      return Number.isFinite(value) && (schema.type !== "integer" || Number.isInteger(value)) &&
+        value >= (schema.minimum ?? -Infinity) && value <= (schema.maximum ?? Infinity);
+    case "string":
+      return typeof value === "string" && [...value].length >= (schema.minLength ?? 0) &&
+        (!schema.pattern || new RegExp(schema.pattern).test(value));
+    default:
+      return typeof value === schema.type;
+  }
+}
+
 async function handleToolCall(client, name, rawArgs = {}) {
-  const args = rawArgs && typeof rawArgs === "object" ? rawArgs : {};
+  const args = rawArgs;
   const origin = client.baseUrl;
 
   try {
+    const def=TOOL_DEFINITIONS.find(t=>t.name===name);
+    if (def) {
+      const props=def.inputSchema.properties;
+      if (!capabilityObject(args) || (def.inputSchema.required || []).some(k => !Object.hasOwn(args,k)) ||
+          Object.entries(args).some(([k,v]) => !Object.hasOwn(props,k) || !matchesProperty(v,props[k])))
+        throw Error("Invalid tool arguments");
+    }
+    if (name === "get_account_entitlements") return await accountResult(client,args);
     if (name === "search_motion3d_works") {
       const limit = Math.min(50, Math.max(1, Number(args.limit) || 12));
       const cat = await client.getCatalog();
@@ -654,7 +685,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
         tier: args.tier || "all",
       });
 
-      const { items: filtered, mode: searchMode } = rankSearchCandidates(
+      const { items: ranked, mode: searchMode } = rankSearchCandidates(
         preFiltered,
         args.query,
         (it) => [it.slug, it.title_en, it.title_zh, it.one_liner_en, it.one_liner_zh],
@@ -672,6 +703,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
         }
       );
 
+      const filtered = await releaseOrder(client, ranked, "work", args);
       const results = filtered.slice(0, limit).map((it) => {
         const d = deriveWorkV2Fields(it);
         const preview = getOpenPreviewInfo(it.slug, origin, withMcpUtm, "search_works");
@@ -702,8 +734,8 @@ async function handleToolCall(client, name, rawArgs = {}) {
           tech_stack: it.tech_stack || [],
           one_liner_en: it.one_liner_en,
           one_liner_zh: it.one_liner_zh,
-          price_usd: it.tier === "free" ? 0 : it.pricing?.usd,
-          price_cny: it.tier === "free" ? 0 : it.pricing?.cny,
+          price_usd: it.tier === "free" ? 0 : 7.2,
+          price_cny: it.tier === "free" ? 0 : 49.9,
           page_url: withMcpUtm(`${origin}/works/${it.slug}/`, "search_works"),
           has_open_live_preview: preview.has_open_live_preview,
           preview_access: preview.preview_access,
@@ -755,7 +787,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
         delivery: args.delivery,
       });
 
-      const { items: filtered, mode: searchMode } = rankSearchCandidates(
+      const { items: ranked, mode: searchMode } = rankSearchCandidates(
         preFiltered,
         args.query,
         (sk) => [sk.slug, sk.name_en, sk.name_zh, sk.tagline_en, sk.tagline_zh],
@@ -770,6 +802,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
         }
       );
 
+      const filtered = await releaseOrder(client, ranked, "skill", args);
       const results = filtered.slice(0, limit).map((sk) => {
         const d = deriveSkillV2Fields(sk);
         const isFree = sk.access_level === "free" || sk.tier === "free";
@@ -829,9 +862,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
 
     if (name === "get_motion3d_asset_detail") {
       const slug = String(args.slug || "").trim();
-      if (!slug) {
-        return { isError: true, content: [{ type: "text", text: "Missing required parameter: slug" }] };
-      }
+      if (!isValidSlug(slug)) throw Error("Invalid asset slug");
       const resolved = await resolveAssetType(client, slug, args.type || "auto");
       if (!resolved) {
         return {
@@ -839,12 +870,13 @@ async function handleToolCall(client, name, rawArgs = {}) {
           content: [{ type: "text", text: `Asset "${slug}" was not found in Motion3D's live catalog. Call search_motion3d_works or search_motion3d_skills to find valid slugs.` }],
         };
       }
+      if (client.session.apps) return jsonToolResponse({asset:publicAsset(await client.getPublicAsset(resolved,slug), resolved, slug, client), install_hint:PUBLIC_CARD_HINT});
       if (resolved === "skill") {
         const d = await client.getSkillDetail(slug);
-        return jsonToolResponse(formatSkillDetail(d, origin, withMcpUtm));
+        return jsonToolResponse(await assetPresentation(client,"skill",d, origin, withMcpUtm,"get_motion3d_install_package"));
       }
       const d = await client.getWorkDetail(slug);
-      return jsonToolResponse(formatWorkDetail(d, origin, withMcpUtm));
+      return jsonToolResponse(await assetPresentation(client,"work",d, origin, withMcpUtm,"get_motion3d_install_package"));
     }
 
     if (name === "list_asset_files") {
@@ -855,6 +887,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
         origin,
         withUtm: withMcpUtm,
       });
+      if (res.structuredContent) return {isError:false,structuredContent:res.structuredContent,content:res.content};
       if (res.isError) return { isError: true, content: [{ type: "text", text: res.text }] };
       return jsonToolResponse(res.payload);
     }
@@ -870,6 +903,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
         origin,
         withUtm: withMcpUtm,
       });
+      if (res.structuredContent) return {isError:false,structuredContent:res.structuredContent,content:res.content};
       if (res.isError) return { isError: true, content: [{ type: "text", text: res.text }] };
       return jsonToolResponse(res.payload);
     }
@@ -918,10 +952,12 @@ async function handleToolCall(client, name, rawArgs = {}) {
           content: [{ type: "text", text: `Asset "${slug}" was not found in Motion3D's live catalog.` }],
         };
       }
+      const gate = await installGate(client,resolved,slug);
+      if (gate) return {isError:gate.isError,content:gate.content,structuredContent:gate.structuredContent};
       const manifest = await client.prepareInstall(resolved, slug);
-      const downloadUrl = manifest.download_url
-        ? (/^https?:\/\//i.test(manifest.download_url) ? manifest.download_url : `${origin}${manifest.download_url}`)
-        : null;
+      const target = new URL(manifest.download_url, origin);
+      if (!manifest.download_url || target.origin !== origin || target.username || target.password) throw Error("Invalid package destination");
+      const downloadUrl = target.href;
       const defaultDir = resolved === "skill" ? `.agents/skills/${slug}` : `motion3d-${slug}`;
       const preview = resolved === "work" ? getOpenPreviewInfo(slug, origin, withMcpUtm, "install") : null;
 
@@ -935,7 +971,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
         local_mcp_auto_setup: "npx motion3d-mcp setup claude-code",
         ...(downloadUrl
           ? {
-              curl_and_unzip: `mkdir -p "${defaultDir}" && curl -fsSL "${downloadUrl}" -o "/tmp/${slug}.zip" && unzip -o "/tmp/${slug}.zip" -d "${defaultDir}"`,
+              curl_and_unzip: `mkdir -p "${defaultDir}" && curl -fsS '${downloadUrl.replaceAll("'", "%27")}' -o "/tmp/${slug}.zip" && unzip -o "/tmp/${slug}.zip" -d "${defaultDir}"`,
             }
           : {}),
       };
@@ -1026,6 +1062,8 @@ async function handleToolCall(client, name, rawArgs = {}) {
 }
 
 async function handleResourceRead(client, uri) {
+  if (uri === CARD_URI) return getAssetCardResource(uri);
+  if (FEED_URIS.includes(uri)) return {contents:[{uri,mimeType:"application/json",text:JSON.stringify(await client.getFeed())}]};
   if (uri === "motion3d://catalog/summary") {
     const text = await client.getLlmsTxt();
     return {
@@ -1242,7 +1280,7 @@ async function dispatchJsonRpcMessage(msg, client) {
           websiteUrl: "https://motion3d.dev/studio/?mode=ai",
         },
         instructions:
-          "Motion3D MCP Server v2.2 (11 tools, zero-key free tier) lets coding agents inspect and extract modular Three.js / WebGPU / TSL / WebGL2 code (`list_asset_files` + `read_asset_file`), compose pitfall-proof Next.js / Vite React / Vue 3 / HTML integrations (`compose_motion3d_plan` with three@0.187.0 & optional pure-MIT animejs@5), verify edits (`get_verify_checklist`), share 32 open watermark-free live previews (`/preview/<slug>/?clean=1`), pull 26 free MIT @motion3d Shadcn/TSL blocks, generate 18 cinema camera previs scripts, and access Motion3D /studio/ + 11 free browser tools.",
+          "Motion3D MCP Server v2.3 (12 tools, zero-key free tier) lets coding agents inspect and extract modular Three.js / WebGPU / TSL / WebGL2 code (`list_asset_files` + `read_asset_file`), compose pitfall-proof Next.js / Vite React / Vue 3 / HTML integrations (`compose_motion3d_plan` with three@0.187.0 & optional pure-MIT animejs@5), verify edits (`get_verify_checklist`), share 32 open watermark-free live previews (`/preview/<slug>/?clean=1`), pull 26 free MIT @motion3d Shadcn/TSL blocks, generate 18 cinema camera previs scripts, and access Motion3D /studio/ + 11 free browser tools.",
       });
     }
 
@@ -1251,14 +1289,18 @@ async function dispatchJsonRpcMessage(msg, client) {
     }
 
     if (method === "tools/list") {
-      return jsonRpcResult(msg.id, { tools: TOOL_DEFINITIONS });
+      return jsonRpcResult(msg.id, { tools: TOOL_DEFINITIONS.map(t=>client.session.apps && CARD_TOOLS.has(t.name)
+        ? {...t,_meta:{...t._meta,ui:{resourceUri:CARD_URI}}} : t) });
     }
 
     if (method === "tools/call") {
       if (!params || typeof params.name !== "string") {
         return jsonRpcError(msg.id, -32602, "Invalid params: tools/call requires string 'name'.");
       }
-      const toolResult = await handleToolCall(client, params.name, params.arguments);
+      const journeyId = params._meta?.["dev.motion3d/journey-id"];
+      const scoped = {...client, journeyId: validJourney(journeyId) ? journeyId : undefined};
+      const toolResult = await handleToolCall(scoped, params.name, params.arguments);
+      client.report(msg.id, params, toolResult);
       return jsonRpcResult(msg.id, toolResult);
     }
 
@@ -1334,7 +1376,7 @@ function buildServerCard() {
       title: SERVER_TITLE,
       version: SERVER_VERSION,
       description:
-        "Composable Three.js / WebGPU / TSL 3D & 4K MP4 Video MCP server (11 tools) — granular file inspection & source extraction, Next.js/Vite/Vue/HTML integration plans, lightweight verification, 32 open watermark-free 3D previews, 26 free MIT @motion3d Shadcn/TSL blocks, 18 cinema camera previs scripts, and /studio/ 2-step AI Connect.",
+        "Composable Three.js / WebGPU / TSL 3D & 4K MP4 Video MCP server (12 tools) — granular file inspection & source extraction, Next.js/Vite/Vue/HTML integration plans, lightweight verification, 32 open watermark-free 3D previews, 26 free MIT @motion3d Shadcn/TSL blocks, 18 cinema camera previs scripts, and /studio/ 2-step AI Connect.",
       websiteUrl: "https://motion3d.dev/studio/?mode=ai",
       repositoryUrl: "https://github.com/maomyu/motion3d-mcp",
     },
@@ -1347,7 +1389,8 @@ function buildServerCard() {
       required: false,
       anonymousAccess:
         "Live catalog search + 32 open watermark-free 3D previews + granular source reading for all 53 free MIT works/Video Skills + 26 free MIT Shadcn/TSL blocks + 8 MIT craft skills + 18 cinema camera previs scripts + /studio/ & 11 free browser tools",
-      optionalBearer: "Authorization: Bearer m3d_... (Pro members can also run `npx motion3d-mcp activate <m3d_token>` for local stdio MCP)",
+      resource_metadata: "https://mcp.motion3d.dev/.well-known/oauth-protected-resource/mcp",
+      optionalBearer: "OAuth access token or Authorization: Bearer m3d_... (Pro members can also run `npx motion3d-mcp activate <m3d_token>` for local stdio MCP)",
     },
     tools: TOOL_DEFINITIONS.map((t) => ({ name: t.name, title: t.title, description: t.description })),
     resources: RESOURCE_DEFINITIONS,
@@ -1375,7 +1418,7 @@ function buildLandingHtml() {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Motion3D MCP Server v${SERVER_VERSION} — https://mcp.motion3d.dev/mcp</title>
-<meta name="description" content="Composable Three.js, WebGPU/TSL & 4K MP4 Video MCP Server (11 tools): granular source extraction, Next.js/Vite/Vue/HTML integration contracts, 32 open watermark-free 3D previews, 26 free MIT Shadcn/TSL blocks, and 1-line CLI setup." />
+<meta name="description" content="Composable Three.js, WebGPU/TSL & 4K MP4 Video MCP Server (12 tools): granular source extraction, Next.js/Vite/Vue/HTML integration contracts, 32 open watermark-free 3D previews, 26 free MIT Shadcn/TSL blocks, and 1-line CLI setup." />
 <link rel="canonical" href="https://mcp.motion3d.dev/" />
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
@@ -1387,7 +1430,7 @@ function buildLandingHtml() {
     softwareVersion: SERVER_VERSION,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     description:
-      "Composable Three.js / WebGPU / TSL & 4K MP4 Video MCP server v2.2 (11 tools) — modular file reading, cross-framework integration contracts, lightweight self-verify, 32 open previews, 26 Shadcn/TSL blocks & 18 camera previs scripts.",
+      "Composable Three.js / WebGPU / TSL & 4K MP4 Video MCP server v2.3 (12 tools) — modular file reading, cross-framework integration contracts, lightweight self-verify, 32 open previews, 26 Shadcn/TSL blocks & 18 camera previs scripts.",
   })}</script>
 <style>
   :root { color-scheme: dark; --bg:#090b10; --card:#111520; --line:#232a3d; --fg:#f2f5fc; --muted:#9aa5bf; --acc:#f5f89b; }
@@ -1410,7 +1453,7 @@ function buildLandingHtml() {
 </head>
 <body>
 <main>
-  <span class="pill">Streamable HTTP MCP · v${SERVER_VERSION} · 11 Composable Tools · Zero-Key Free Tier</span>
+  <span class="pill">Streamable HTTP MCP · v${SERVER_VERSION} · 12 Composable Tools · Zero-Key Free Tier</span>
   <h1>Motion3D MCP Server</h1>
   <p class="lead">Connect <strong>Claude Code, Cursor, Codex, Windsurf, Antigravity, or ChatGPT</strong> to inspect and extract individual <strong>Three.js / WebGPU / TSL</strong> modules, compose bug-free <strong>Next.js / Vite React / Vue 3 / HTML</strong> integrations, preview <strong>32 watermark-free live 3D sites</strong>, pull <strong>26 free MIT Shadcn/TSL blocks</strong>, and render <strong>1080p/4K MP4</strong> videos — zero API key required.</p>
 
@@ -1427,8 +1470,9 @@ function buildLandingHtml() {
   </div>
 
   <div class="card">
-    <h2>11 Composable MCP Tools</h2>
+    <h2>12 Composable MCP Tools</h2>
     <ul>
+      <li><strong>get_account_entitlements</strong> — View ownership, monthly trial balance, releases, certificates and review links.</li>
       <li><strong>list_asset_files</strong> &amp; <strong>read_asset_file</strong> — Inspect file trees, editable slots, and read exact source lines on demand without downloading full ZIPs.</li>
       <li><strong>compose_motion3d_plan</strong> — Combine 1–6 assets into Next.js App Router, Vite React, Vue 3, or HTML with pinned <code>three@0.187.0</code>, SSR/StrictMode guards, full <code>dispose()</code>, WebGPU→WebGL2 fallback, and optional MIT <code>animejs@5</code>.</li>
       <li><strong>get_verify_checklist</strong> — Run instant static verification &amp; 10-second <code>npx motion3d-mcp verify</code> checks.</li>
@@ -1451,9 +1495,67 @@ function buildLandingHtml() {
 </html>`;
 }
 
+// Require an explicit, positively weighted media type for optional transports.
+function quality(accept, mime) {
+  let best = 0;
+  for (const item of (accept || "").toLowerCase().split(",")) {
+    const [type, ...parameters] = item.trim().split(";").map(p => p.trim());
+    if (type !== mime) continue;
+    const weights = parameters.filter(p => /^q\s*=/.test(p));
+    const weight = weights[0]?.split("=")[1]?.trim() ?? "1";
+    if (weights.length <= 1 && /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(weight))
+      best = Math.max(best, Number(weight));
+  }
+  return best;
+}
+
+const ELICITATION_TIMEOUT_MS = 10000;
+const ELICITATION_CHANNEL_PREFIX = "motion3d-mcp:elicitation:v1:";
+const ELICITATION_CACHE_ORIGIN = new URL(REMOTE_ENDPOINT_URL).origin;
+const ELICITATION_CACHE_POLL_HEAD_MS = [20, 40, 80, 120];
+const ELICITATION_CACHE_POLL_MS = 250;
+
+async function elicitationToken(sessionId, elicitationId) {
+  const bytes = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sessionId + "/" + elicitationId)),
+  );
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function elicitationCacheRequest(token) {
+  return new Request(`${ELICITATION_CACHE_ORIGIN}/__m3d_elicitation/${token}`, { method: "GET" });
+}
+
+async function notifyElicitationReply(sessionId, elicitationId) {
+  const token = await elicitationToken(sessionId, elicitationId);
+  if (typeof BroadcastChannel === "function") {
+    try {
+      const ch = new BroadcastChannel(ELICITATION_CHANNEL_PREFIX + token);
+      ch.postMessage(token);
+      ch.close();
+    } catch {}
+  }
+  const cache = globalThis.caches?.default;
+  if (cache) {
+    try {
+      await cache.put(
+        elicitationCacheRequest(token),
+        new Response("1", { status: 200, headers: { "Cache-Control": "public, max-age=15" } }),
+      );
+    } catch {}
+  }
+}
+
 export function createWorkerHandler({ fetchImpl = fetch, upstreamOrigin = DEFAULT_UPSTREAM_ORIGIN } = {}) {
+  const auth=createAuth(fetchImpl,upstreamOrigin);
+  const sessions=transportSessions();
+  const pendingElicitations=new Map();
   return {
-    async fetch(request) {
+    async fetch(request, env = {}, ctx) {
+      const origin = request.headers.get("Origin");
+      if (origin && ![DEFAULT_UPSTREAM_ORIGIN,new URL(REMOTE_ENDPOINT_URL).origin,...(env.MCP_ALLOWED_ORIGINS||"").split(",")].includes(origin))
+        return new Response(null,{status:403});
+      if (Array.from(request.headers.keys()).some(k=>k.startsWith("x-m3d-"))) return new Response(null,{status:400});
       const url = new URL(request.url);
       const pathname = url.pathname.replace(/\/+$/, "") || "/";
       const method = request.method.toUpperCase();
@@ -1462,6 +1564,8 @@ export function createWorkerHandler({ fetchImpl = fetch, upstreamOrigin = DEFAUL
         return new Response(null, { status: 204, headers: CORS_HEADERS });
       }
 
+      if (method === "GET" && ["/.well-known/oauth-protected-resource/mcp","/.well-known/oauth-protected-resource"].includes(pathname))
+        return Response.json(metadata,{headers:{...CORS_HEADERS,"Cache-Control":"public, max-age=300"}});
       if (method === "GET" && pathname === "/health") {
         return Response.json(
           {
@@ -1485,19 +1589,31 @@ export function createWorkerHandler({ fetchImpl = fetch, upstreamOrigin = DEFAUL
         });
       }
 
+      const version = request.headers.get("MCP-Protocol-Version");
+      if ((pathname === "/" || pathname === "/mcp") && version !== null && !SUPPORTED_PROTOCOL_VERSIONS.includes(version)) {
+        return Response.json(jsonRpcError(null,-32600,"Unsupported MCP protocol version"), {status:400, headers:CORS_HEADERS});
+      }
+
       if (method === "DELETE" && (pathname === "/mcp" || pathname === "/")) {
-        return new Response(null, { status: 204, headers: CORS_HEADERS });
+        // MCP 2025-11-25 session management: a server that does not allow clients to terminate sessions
+        // answers DELETE with 405. Signed transport sessions keep no cross-request revocation table, so
+        // a 204 would falsely claim termination while the same Mcp-Session-Id kept working.
+        return new Response("Method Not Allowed: stateless sessions expire on their own and cannot be terminated", {
+          status: 405,
+          headers: { ...CORS_HEADERS, Allow: "GET, POST, OPTIONS" },
+        });
       }
 
       if (method === "GET" && (pathname === "/mcp" || pathname === "/")) {
         const accept = (request.headers.get("accept") || "").toLowerCase();
-        if (pathname === "/mcp" && accept.includes("text/event-stream") && !accept.includes("text/html") && !accept.includes("application/json")) {
+        const json = quality(accept,"application/json"), html = quality(accept,"text/html");
+        if (pathname === "/mcp" && quality(accept,"text/event-stream") && !html && !json) {
           return new Response("Method Not Allowed: stateless Streamable HTTP endpoint accepts POST /mcp", {
             status: 405,
-            headers: { ...CORS_HEADERS, Allow: "POST, DELETE, OPTIONS" },
+            headers: { ...CORS_HEADERS, Allow: "POST, OPTIONS" },
           });
         }
-        if (accept.includes("application/json") && !accept.includes("text/html")) {
+        if (json > html) {
           return Response.json(buildServerCard(), {
             headers: { ...CORS_HEADERS, "Cache-Control": "public, max-age=300" },
           });
@@ -1531,21 +1647,52 @@ export function createWorkerHandler({ fetchImpl = fetch, upstreamOrigin = DEFAUL
           });
         }
 
-        const apiKey = extractApiKey(request);
-        const client = createUpstreamClient({ baseUrl: upstreamOrigin, apiKey, fetchImpl });
-
-        const incomingSessionId = request.headers.get("mcp-session-id");
+        const service=auth(env);
+        const messages = Array.isArray(parsed) ? parsed : [parsed];
+        let actor;
+        try {
+          actor=await service.authenticate(request);
+          requireScopes(messages,actor);
+        } catch (e) {
+          const error = e instanceof AuthFailure ? e : new AuthFailure(503);
+          if (error.status === 401 && messages.some(m => m?.id !== undefined && m.method === "tools/call" &&
+            m.params?.name === "get_account_entitlements")) error.scope = "mcp:entitlements";
+          return authResponse(error,CORS_HEADERS);
+        }
+        const fresh=request.headers.has("X-Motion3D-Connect-Handle") ||
+          (Array.isArray(parsed)?parsed:[parsed]).some(m=>m?.params?.arguments?.connect_code);
+        const client = createUpstreamClient({ baseUrl: upstreamOrigin, actor, service, fresh, fetchImpl });
         const isInit = !Array.isArray(parsed) && parsed?.method === "initialize";
-        const sessionId = incomingSessionId || (isInit ? crypto.randomUUID() : null);
-
+        const requested=parsed?.params?.protocolVersion;
+        const sessionId=isInit ? await sessions.issue(env,parsed.params?.capabilities,
+          SUPPORTED_PROTOCOL_VERSIONS.includes(requested)?requested:"2025-03-26") : request.headers.get("mcp-session-id");
+        const session=await sessions.read(env,sessionId);
+        if(sessionId && !session.id) return new Response(null,{status:404,headers:CORS_HEADERS});
+        if (!isInit && session.protocol && version && session.protocol !== version)
+          return Response.json(jsonRpcError(null,-32600,"MCP protocol version differs from the session"),{status:400,headers:CORS_HEADERS});
+        client.session=session;
+        client.lang=language(request.headers.get("accept-language")?.split(",")[0].split(";")[0]);
+        client.report=(rpcId,params,result)=>reportCall({ctx,service,actor,request,rpcId,params,result,session});
+        if (session.id && parsed?.jsonrpc==="2.0" && !parsed.method && (parsed.result || parsed.error)) {
+          if (typeof parsed.id === "string" && parsed.id.length > 0 && parsed.id.length <= 128) {
+            const local = pendingElicitations.get(session.id + "/" + parsed.id);
+            if (local) local();
+            else await notifyElicitationReply(session.id, parsed.id);
+          }
+          return new Response(null,{status:202,headers:CORS_HEADERS});
+        }
         const responseHeaders = {
           ...CORS_HEADERS,
+          ...(session.protocol?{"MCP-Protocol-Version":session.protocol}:{}),
           "Content-Type": "application/json; charset=utf-8",
           "Cache-Control": "no-store",
           ...(sessionId ? { "Mcp-Session-Id": sessionId } : {}),
         };
 
         if (Array.isArray(parsed)) {
+          if (["2025-11-25", "2025-06-18"].includes(session.protocol || version)) {
+            return Response.json(jsonRpcError(null,-32600,"Batch requests are unsupported for this protocol version"), {status:400, headers:responseHeaders});
+          }
           if (parsed.length === 0) {
             return Response.json(jsonRpcError(null, -32600, "Invalid Request: empty JSON-RPC batch."), {
               status: 400,
@@ -1566,17 +1713,68 @@ export function createWorkerHandler({ fetchImpl = fetch, upstreamOrigin = DEFAUL
           return new Response(null, { status: 202, headers: responseHeaders });
         }
 
-        const rpcMethod = parsed?.method || "unknown";
-        console.log(
-          JSON.stringify({
-            event: "mcp_rpc",
-            method: rpcMethod,
-            tool: rpcMethod === "tools/call" ? parsed?.params?.name : undefined,
-            authenticated: Boolean(apiKey),
-            ok: !result.error && !result.result?.isError,
-          })
-        );
-
+        const selected=parsed.params?._meta?.["dev.motion3d/open-action"];
+        const external=actionUrl(result.result,selected);
+        if (external && session.url && session.protocol==="2025-11-25" && quality(request.headers.get("accept"),"text/event-stream") > 0) {
+          const id=crypto.randomUUID(), key=session.id+"/"+id, encoder=new TextEncoder();
+          const token=await elicitationToken(session.id,id);
+          const message={jsonrpc:"2.0",id,method:"elicitation/create",
+            params:{mode:"url",message:"Open the selected Motion3D page?",url:external,elicitationId:id}};
+          let cleanup=()=>{};
+          const stream=new ReadableStream({
+            start(controller) {
+              const emit=value=>controller.enqueue(encoder.encode("event: message\ndata: "+JSON.stringify(value)+"\n\n"));
+              let settled=false, timer, pollTimer, channel;
+              const clear=()=>{
+                clearTimeout(timer);
+                clearTimeout(pollTimer);
+                pendingElicitations.delete(key);
+                if (channel) { try { channel.close(); } catch {} channel=null; }
+              };
+              const finish=()=>{
+                if (settled) return;
+                settled=true;
+                clear();
+                try { emit(result); controller.close(); } catch {}
+              };
+              cleanup=()=>{
+                if (settled) return;
+                settled=true;
+                clear();
+              };
+              pendingElicitations.set(key,finish);
+              if (typeof BroadcastChannel === "function") {
+                try {
+                  channel=new BroadcastChannel(ELICITATION_CHANNEL_PREFIX + token);
+                  channel.onmessage=ev=>{ if (ev?.data===token) finish(); };
+                  channel.unref?.();
+                } catch {}
+              }
+              const cache=globalThis.caches?.default;
+              if (cache) {
+                const req=elicitationCacheRequest(token);
+                let step=0;
+                const poll=()=>{
+                  if (settled) return;
+                  const delay=ELICITATION_CACHE_POLL_HEAD_MS[step] ?? ELICITATION_CACHE_POLL_MS;
+                  step++;
+                  pollTimer=setTimeout(async()=>{
+                    if (settled) return;
+                    try {
+                      if (await cache.match(req)) { finish(); return; }
+                    } catch {}
+                    poll();
+                  },delay);
+                };
+                poll();
+              }
+              timer=setTimeout(finish,ELICITATION_TIMEOUT_MS);
+              emit(message);
+            },
+            cancel(){cleanup();}
+          });
+          return new Response(stream,{headers:{...responseHeaders,"Content-Type":"text/event-stream"}});
+        }
         return new Response(JSON.stringify(result), { status: 200, headers: responseHeaders });
       }
 

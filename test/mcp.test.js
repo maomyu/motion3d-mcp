@@ -90,14 +90,14 @@ function buildTestZip(entries) {
 
 /* ==================== 1. Manifest & Version Parity ==================== */
 
-test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.2.1)", () => {
+test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.3.0)", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(fs.readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   const workerPkg = JSON.parse(fs.readFileSync(new URL("../worker/package.json", import.meta.url), "utf8"));
   const workerLock = JSON.parse(fs.readFileSync(new URL("../worker/package-lock.json", import.meta.url), "utf8"));
   const srv = JSON.parse(fs.readFileSync(new URL("../server.json", import.meta.url), "utf8"));
 
-  assert.equal(pkg.version, "2.2.1");
+  assert.equal(pkg.version, "2.3.0");
   assert.equal(PKG_VERSION, pkg.version);
   assert.equal(SERVER_VERSION, pkg.version);
   assert.equal(workerPkg.version, pkg.version);
@@ -204,7 +204,7 @@ test("isSameOrigin accurately distinguishes same-origin vs cross-origin URLs", (
   assert.equal(isSameOrigin("https://motion3d.dev", "//evil.example/leak"), false);
 });
 
-test("Motion3DClient sends Authorization same-origin and strips it across cross-origin redirects on both downloadBuffer and requestJson", async () => {
+test("Motion3DClient sends Authorization same-origin and rejects untrusted direct URLs or redirects on both downloadBuffer and requestJson", async () => {
   const seen = { originAuth: null, externalAuth: null };
 
   const externalServer = http.createServer((req, res) => {
@@ -252,21 +252,18 @@ test("Motion3DClient sends Authorization same-origin and strips it across cross-
 
     seen.originAuth = null;
     seen.externalAuth = null;
-    const redirBuf = await client.downloadBuffer("/redirect-external");
-    assert.equal(redirBuf.toString("utf8"), "zip-bytes");
+    await assert.rejects(client.downloadBuffer("/redirect-external"),{code:"UNSAFE_URL"});
     assert.equal(seen.originAuth, "Bearer m3d_test_secret_token");
     assert.equal(seen.externalAuth, null, "Bearer token must NEVER leak on download cross-origin redirect");
 
     seen.originAuth = null;
     seen.externalAuth = null;
-    const directExternal = await client.downloadBuffer(`http://127.0.0.1:${externalPort}/direct.zip`);
-    assert.equal(directExternal.toString("utf8"), "zip-bytes");
+    await assert.rejects(client.downloadBuffer(`http://127.0.0.1:${externalPort}/direct.zip`),{code:"UNSAFE_URL"});
     assert.equal(seen.externalAuth, null, "Bearer token must NEVER be sent to direct cross-origin URL");
 
     seen.originAuth = null;
     seen.externalAuth = null;
-    const jsonData = await client.requestJson("/api/redirect-json");
-    assert.equal(jsonData.ok, true);
+    await assert.rejects(client.requestJson("/api/redirect-json"),{code:"UNSAFE_URL"});
     assert.equal(seen.originAuth, "Bearer m3d_test_secret_token");
     assert.equal(seen.externalAuth, null, "Bearer token must NEVER leak on requestJson cross-origin redirect");
   } finally {
@@ -1199,6 +1196,11 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       );
       return;
     }
+    if (urlPath.startsWith("/api/v2/assets/")) {
+      const [, , , , type, slug]=urlPath.split("/");
+      res.end(JSON.stringify({type,slug,title:{en:slug,zh:slug},tier:"standard",version:"1.0.0"}));
+      return;
+    }
     if (urlPath.startsWith("/api/works/")) {
       const slug = decodeURIComponent(urlPath.slice("/api/works/".length));
       const found = SAMPLE_V2_WORKS.find((w) => w.slug === slug);
@@ -1367,6 +1369,7 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
     const toolNames = list.result.tools.map((t) => t.name).sort();
     assert.deepEqual(toolNames, [
       "compose_motion3d_plan",
+      "get_account_entitlements",
       "get_camera_previs_script",
       "get_motion3d_asset_detail",
       "get_shadcn_tsl_block",
@@ -1570,8 +1573,9 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       const shadcnListBody = JSON.parse(shadcnListRes.result.content[0].text);
       assert.equal(shadcnListBody.mode, "list");
       assert.equal(shadcnListBody.include_code, false);
-      assert.equal(shadcnListBody.returned_count, 1);
-      assert.equal(shadcnListBody.blocks[0].cli_command, "npx shadcn@latest add @motion3d/tsl-liquid-glass-card");
+      assert.equal(shadcnListBody.total_blocks, 26);
+      assert.equal(shadcnListBody.returned_count, shadcnListBody.counts.tsl);
+      assert.ok(shadcnListBody.blocks.some(b => b.cli_command === "npx shadcn@latest add @motion3d/tsl-liquid-glass-card"));
 
       const shadcnDetailRes = await rpc(19, "tools/call", {
         name: "get_shadcn_tsl_block",
@@ -1595,7 +1599,7 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       });
       assert.equal(checkOut.code, 0);
       assert.ok(checkOut.out.includes("[OK] Connected"));
-      assert.ok(checkOut.out.includes("11 MCP Tools"));
+      assert.ok(checkOut.out.includes("12 MCP Tools"));
       assert.ok(checkOut.out.includes("53 Free MIT"));
       assert.ok(checkOut.out.includes("26 Shadcn/TSL Blocks"));
       assert.ok(checkOut.out.includes("32 Open Previews"));
@@ -1607,5 +1611,114 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
   } finally {
     child.kill("SIGTERM");
     fixtureServer.close();
+  }
+});
+
+test("ZIP budgets apply to actual reads and a failed staged install keeps the previous directory intact",async t=>{
+  const {parseZipEntriesAsync}=await import("../src/zip-portable.js");
+  const data=buildTestZip([{name:"pkg/a.txt",content:"sample".repeat(40),deflate:true},{name:"pkg/b.txt",content:"ok"}]);
+  await assert.rejects(parseZipEntriesAsync(data,{maxEntries:1}),/entry limit/);
+  const entries=await parseZipEntriesAsync(data,{maxUncompressedBytes:30});
+  await assert.rejects(entries[0].readBytes(),/limit/);
+  const mismatch=Buffer.from(data);
+  // A damaged size field must not exempt a valid stream from runtime byte accounting.
+  const cd=mismatch.readUInt32LE(mismatch.length-6);
+  mismatch.writeUInt32LE(20,cd+24);
+  const bounded=await parseZipEntriesAsync(mismatch,{maxUncompressedBytes:30});
+  await assert.rejects(bounded[0].readBytes(),/limit|mismatch/);
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"motion3d-staged-"));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  fs.writeFileSync(path.join(dir,"keep.txt"),"original");
+  fs.mkdirSync(path.join(dir,"b.txt"));
+  assert.throws(()=>extractZipToDir(data,dir));
+  assert.deepEqual(fs.readdirSync(dir).sort(),["b.txt","keep.txt"]);
+  assert.equal(fs.readFileSync(path.join(dir,"keep.txt"),"utf8"),"original");
+});
+
+test("Overwrite keeps the original directory inode visible throughout commit and rollback", t => {
+  const parent=fs.mkdtempSync(path.join(os.tmpdir(),"m3d-overlay-"));
+  t.after(()=>fs.rmSync(parent,{recursive:true,force:true}));
+  const root=path.join(parent,"target");
+  fs.mkdirSync(root);
+  fs.writeFileSync(path.join(root,"a.txt"),"previous");
+  fs.writeFileSync(path.join(root,"keep"),"unrelated");
+  const ino=fs.statSync(root).ino;
+  const original=fs.renameSync;
+  let replacements=0, fail=true;
+  t.mock.method(fs,"renameSync",(from,to)=>{
+    assert.equal(fs.statSync(root).ino,ino);
+    if (fail && to===path.join(root,"nested","b.txt")) throw Error("simulated write failure");
+    original(from,to);
+    assert.equal(fs.statSync(root).ino,ino);
+    if (to===path.join(root,"a.txt")) replacements++;
+  });
+  const zip=buildTestZip([{name:"pkg/a.txt",content:"new"},{name:"pkg/nested/b.txt",content:"added"}]);
+  assert.throws(()=>extractZipToDir(zip,root),/simulated write failure/);
+  assert.deepEqual(fs.readdirSync(root).sort(),["a.txt","keep"]);
+  assert.equal(fs.readFileSync(path.join(root,"a.txt"),"utf8"),"previous");
+  fail=false;
+  extractZipToDir(zip,root);
+  assert.ok(replacements>=3);
+  assert.equal(fs.readFileSync(path.join(root,"a.txt"),"utf8"),"new");
+  assert.equal(fs.readFileSync(path.join(root,"nested/b.txt"),"utf8"),"added");
+  assert.equal(fs.readFileSync(path.join(root,"keep"),"utf8"),"unrelated");
+  assert.deepEqual(fs.readdirSync(parent),["target"]);
+});
+
+test("A killed installer leaves the target present; the next install recovers its published journal", async t => {
+  const parent=fs.mkdtempSync(path.join(os.tmpdir(),"m3d-interrupted-"));
+  t.after(()=>fs.rmSync(parent,{recursive:true,force:true}));
+  const root=path.join(parent,"target");
+  fs.mkdirSync(root);
+  fs.writeFileSync(path.join(root,"existing.txt"),"original");
+  const zip=buildTestZip([{name:"pkg/added.txt",content:"new"},{name:"pkg/existing.txt",content:"replacement"}]);
+  const child=spawn(process.execPath,["--input-type=module","-e",`
+    import fs from "node:fs";
+    import {extractZipToDir} from ${JSON.stringify(new URL("../src/zip.js",import.meta.url).href)};
+    const rename=fs.renameSync;
+    fs.renameSync=(a,b)=>{rename(a,b); if(b===process.argv[1]+"/existing.txt")process.kill(process.pid,"SIGKILL");};
+    extractZipToDir(Buffer.from(process.argv[2],"base64"),process.argv[1]);
+  `,root,zip.toString("base64")],{stdio:"ignore"});
+  const [code,signal]=await (await import("node:events")).once(child,"exit");
+  assert.equal(code,null);
+  assert.equal(signal,"SIGKILL");
+  assert.equal(fs.readFileSync(path.join(root,"existing.txt"),"utf8"),"replacement");
+  assert.throws(()=>extractZipToDir(zip,root,{overwrite:false}),/already contains/);
+  assert.equal(fs.readFileSync(path.join(root,"existing.txt"),"utf8"),"original");
+  assert.deepEqual(fs.readdirSync(root),["existing.txt"]);
+  assert.deepEqual(fs.readdirSync(parent),["target"]);
+});
+
+test("ZIP downloads cancel immediately on declared or streamed overflow in both runtimes", async () => {
+  const {createWorkerHandler}=await import("../worker/src/worker.js");
+  const {readZipResponse,MAX_ZIP_BYTES}=await import("../src/zip-download.js");
+  assert.deepEqual([...await readZipResponse(new Response(new Uint8Array([1,2,3])),3)],[1,2,3]);
+  for (const runtime of ["stdio","worker"]) for (const declared of [true,false]) {
+    let reads=0,cancelled=false;
+    const chunk=new Uint8Array(1024*1024);
+    const fetchImpl=async url=>{
+      switch(new URL(url).pathname) {
+        case "/sample.zip": return new Response(new ReadableStream({
+          pull(controller){reads++; if(reads>66)throw Error("consumer failed to stop"); controller.enqueue(chunk);},
+          cancel(){cancelled=true;},
+        },{highWaterMark:0}),{headers:declared?{"Content-Length":String(MAX_ZIP_BYTES+1)}:{}});
+        case "/api/catalog":return Response.json({items:[{slug:"sample",tier:"free"}]});
+        case "/api/works/sample":return Response.json({slug:"sample",tier:"free",code_files:[],download_url:"/sample.zip"});
+        default:throw Error("Unexpected URL");
+      }
+    };
+    if(runtime==="stdio"){
+      const c=new Motion3DClient({baseUrl:"https://motion3d.dev",apiKey:"",fetchImpl});
+      await assert.rejects(c.downloadBuffer("/sample.zip"),/ZIP download size limit/);
+    } else {
+      const res=await createWorkerHandler({fetchImpl}).fetch(new Request("https://mcp.motion3d.dev/mcp",{method:"POST",
+        body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"read_asset_file",arguments:{type:"work",slug:"sample",path:"scene.js"}}})
+      }));
+      const {result} = await res.json();
+      assert.ok(result.isError);
+      assert.match(result.content[0].text,/ZIP download size limit/);
+    }
+    assert.equal(reads,declared?0:65);
+    assert.equal(cancelled,true);
   }
 });

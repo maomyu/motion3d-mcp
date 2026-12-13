@@ -181,9 +181,9 @@ test("GET /health and /.well-known/mcp/server-card.json return valid discovery m
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, "2.2.1");
+  assert.equal(health.version, "2.3.0");
   assert.equal(health.version, SERVER_VERSION);
-  assert.equal(health.tools, 11);
+  assert.equal(health.tools, 12);
   assert.equal(health.open_live_previews, 32);
   assert.equal(health.transport, "streamable-http");
 
@@ -191,7 +191,7 @@ test("GET /health and /.well-known/mcp/server-card.json return valid discovery m
   assert.equal(cardRes.status, 200);
   const card = await cardRes.json();
   assert.equal(card.transport.url, "https://mcp.motion3d.dev/mcp");
-  assert.equal(card.tools.length, 11);
+  assert.equal(card.tools.length, 12);
 });
 
 test("GET /mcp returns 405 for SSE-only Accept, HTML for browsers, JSON for application/json", async () => {
@@ -260,6 +260,7 @@ test("Streamable HTTP MCP lifecycle: initialize, notification 202, tools/list, t
       "list_motion3d_tools",
       "get_shadcn_tsl_block",
       "get_camera_previs_script",
+      "get_account_entitlements",
     ]
   );
 
@@ -349,11 +350,11 @@ test("Streamable HTTP MCP lifecycle: initialize, notification 202, tools/list, t
   assert.ok(quickText.includes("code-diff-devtool-launch"));
 });
 
-test("Bearer token is forwarded per-request ONLY without bleeding to anonymous requests", async () => {
+test("Invalid credentials are rejected before any outbound call, followed by a clean anonymous request", async () => {
   const calls = [];
   const worker = createWorkerHandler({ fetchImpl: makeFixtureFetch(calls) });
 
-  await worker.fetch(
+  const denied = await worker.fetch(
     new Request("https://mcp.motion3d.dev/mcp", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer m3d_secret_test" },
@@ -368,8 +369,9 @@ test("Bearer token is forwarded per-request ONLY without bleeding to anonymous r
     })
   );
 
-  assert.equal(calls[0].headers.Authorization, "Bearer m3d_secret_test");
-  assert.equal(calls[1].headers.Authorization, undefined);
+  assert.equal(denied.status, 401);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].headers.Authorization, undefined);
 });
 
 test("v2.0 Worker tools: renderer filter, list_motion3d_tools, and get_shadcn_tsl_block", async () => {

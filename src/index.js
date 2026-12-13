@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Motion3D Official MCP (Model Context Protocol) Server & CLI (v2.2.1)
+ * Motion3D Official MCP (Model Context Protocol) Server & CLI (v2.3.0)
  * ----------------------------------------------------------------------------
  * Dual-runtime bridge to Motion3D (https://motion3d.dev) — aligned with v77:
  *  - search_motion3d_works     Search 108 3D websites, sections, components & shaders (32 open previews)
@@ -22,6 +22,11 @@
  *  - npx motion3d-mcp verify <target>   10-second static + optional headless canvas/video verify
  */
 
+import { randomUUID } from "node:crypto";
+import { runLoginCommand } from "./oauth-cli.js";
+import { CARD_URI, CARD_MIME, CARD_TOOLS, FEED_URIS, PUBLIC_CARD_HINT, accountResult, actionUrl, capabilityObject, getAssetCardResource, language, publicAsset, releaseOrder, securitySchemes, supportsApps, validJourney } from "./conversion-ux.js";
+import { offlineClient } from "./offline-tools.js";
+import { installGate } from "./source-inspector.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -40,8 +45,7 @@ import {
   deriveWorkV2Fields,
   filterSkills,
   filterWorks,
-  formatSkillDetail,
-  formatWorkDetail,
+  assetPresentation,
 } from "./taxonomy.js";
 import {
   SHADCN_BLOCK_FILTERS,
@@ -122,7 +126,8 @@ function formatErrorResult(err, context = {}) {
   };
 }
 
-async function resolveAssetType(slug, requestedType = "auto") {
+async function resolveAssetType(client, slug, requestedType = "auto") {
+  if (!isValidSlug(slug)) throw Error("Invalid asset slug");
   if (requestedType === "work" || requestedType === "skill") {
     return requestedType;
   }
@@ -137,11 +142,88 @@ const server = new McpServer({
   version: PKG_VERSION,
 });
 
+let protocolVersion;
+const releaseInputs = { sort:z.enum(["relevance","newest"]).optional(), since:z.string().optional(),
+  connect_code:z.string().regex(/^[A-Za-z0-9_-]{22}$/).optional() };
+const appRegistrations = new Map();
+const localTools = new Set(["get_verify_checklist", "compose_motion3d_plan", "get_camera_previs_script", "get_shadcn_tsl_block", "list_motion3d_tools"]);
+const pendingJourneys = new Map();
+/**
+ * An anonymous local lock card exists only in this process. Mirror it through the Remote resource server,
+ * which re-derives the anonymous lock itself and records the same zero-PII `locked_preview` event as Remote
+ * calls (event_id, name, type/slug, client_type, journey_id), so a later authorized retry in this journey
+ * can be attributed as `retry_succeeded` while the Ledger still verifies the prior event.
+ * Fire-and-forget: the mirror only carries type and slug, its result is discarded, and failures are silent.
+ */
+function reportAnonymousStdioLock(scoped, asset) {
+  if (scoped.oauth || scoped.apiKey || !validJourney(asset?.journey_id) ||
+    !["work", "skill"].includes(asset.type) || !isValidSlug(asset.slug)) return;
+  try {
+    const mirror = new Motion3DClient({ baseUrl: scoped.baseUrl, apiKey: "", fetchImpl: scoped.fetchImpl });
+    mirror.lang = scoped.lang;
+    mirror.journeyId = asset.journey_id;
+    mirror.remoteTool("list_asset_files", { type: asset.type, slug: asset.slug }).catch(() => {});
+  } catch {}
+}
+function registerTool(name,description,inputSchema,handler) {
+  const _meta={securitySchemes:securitySchemes(name)};
+  const registration=server.registerTool(name,{description,inputSchema:z.object(inputSchema).strict(),_meta,
+    ...(name==="get_account_entitlements"?{annotations:{readOnlyHint:true,idempotentHint:true}}:{})}, async (args,extra)=>{
+    try {
+      const pair=args.connect_code && ["search_motion3d_works","list_motion3d_tools"].includes(name);
+      if (localTools.has(name) && !pair) return await handler(args, offlineClient(client.baseUrl), extra);
+      const appsDetail = CARD_TOOLS.has(name) && supportsApps(server.server.getClientCapabilities());
+      const scoped = appsDetail ? new Motion3DClient({baseUrl:client.baseUrl, apiKey:""}) : await client.forCall();
+      const meta = extra?._meta;
+      scoped.lang = language(meta?.["io.modelcontextprotocol/locale"] ?? meta?.["openai/locale"] ??
+        process.env.LC_ALL ?? process.env.LC_MESSAGES ?? process.env.LANG);
+      const key = args.slug;
+      const pending = pendingJourneys.get(key);
+      const incoming = meta?.["dev.motion3d/journey-id"];
+      scoped.journeyId = validJourney(incoming) ? incoming : pending?.until > Date.now() &&
+        (!args.type || args.type === "auto" || args.type === pending.type) ? pending.id : undefined;
+      scoped.newJourney = randomUUID;
+      let result;
+      if (appsDetail) {
+        const type = await resolveAssetType(scoped,args.slug,args.type);
+        if (!type) throw Error("Asset not found");
+        result = jsonToolResponse({ asset: publicAsset(await scoped.getPublicAsset(type,key), type, key,
+          {lang:scoped.lang, journeyId:scoped.journeyId || randomUUID()}), install_hint: PUBLIC_CARD_HINT });
+      } else if ((scoped.oauth && name!=="install_motion3d_asset") || pair) {
+        try {result=await scoped.remoteTool(name,args);}
+        catch(e){if(!pair || e.code!=="NETWORK_ERROR") throw e;}
+      }
+      const remote = Boolean(result);
+      if (result && name==="get_motion3d_asset_detail" && result.structuredContent?.install_hint) {
+        const payload={...result.structuredContent,
+          install_hint:result.structuredContent.install_hint.replaceAll("get_motion3d_install_package","install_motion3d_asset")};
+        result=jsonToolResponse(payload);
+      }
+      if(!result) result=await handler(args,scoped,extra);
+      const data = result.structuredContent;
+      if (data?.state === "locked_preview" && validJourney(data.asset?.journey_id)) {
+        pendingJourneys.set(key,{id:data.asset.journey_id, type:data.asset.type, until:Date.now()+1800000});
+        if (pendingJourneys.size > 2048) pendingJourneys.delete(pendingJourneys.keys().next().value);
+        if (!remote && !appsDetail) reportAnonymousStdioLock(scoped, data.asset);
+      } else if (pending && pending.id === scoped.journeyId && (data?.installed || (name === "read_asset_file" && data?.authorized))) {
+        pendingJourneys.delete(key);
+      }
+      const url=actionUrl(result,extra?._meta?.["dev.motion3d/open-action"]);
+      if(url && protocolVersion==="2025-11-25" && capabilityObject(server.server.getClientCapabilities()?.elicitation?.url)) {
+        await server.server.elicitInput({mode:"url",message:"Open the selected Motion3D page?",url,elicitationId:randomUUID()},{timeout:10000}).catch(()=>{});
+      }
+      return result;
+    } catch(e){return formatErrorResult(e,{action:name});}
+  });
+  if(CARD_TOOLS.has(name)) appRegistrations.set(name,registration);
+}
+
 /* ---------------- Tool 1: search_motion3d_works ---------------- */
-server.tool(
+registerTool(
   "search_motion3d_works",
   "Find ready-to-use interactive 3D websites, hero sections, 3D UI components, and Three.js / WebGPU / TSL / WebGL2 shaders for Next.js, Vite React, Vue, or HTML. Includes 32 open watermark-free fullscreen live previews (/preview/<slug>/?clean=1) you can share with the user before editing code.",
   {
+    ...releaseInputs,
     query: z.string().optional().describe("Search keywords in EN or ZH (e.g. 'glass hero', 'threejs ecommerce', 'webgpu cloth', '暗黑科技首屏')"),
     pillar: z
       .enum(WEB_PILLARS)
@@ -182,7 +264,7 @@ server.tool(
     tier: z.enum(["all", "free", "featured", "standard"]).optional().default("all").describe("Access tier (default: all)"),
     limit: z.number().int().min(1).max(50).optional().default(12).describe("Maximum results (1-50, default: 12)"),
   },
-  async ({ query, pillar, category, industry, capability, interaction, renderer, theme, delivery, difficulty, tier, limit }) => {
+  async ({ sort, since, query, pillar, category, industry, capability, interaction, renderer, theme, delivery, difficulty, tier, limit }, client) => {
     try {
       const cat = await client.getCatalog();
       const allItems = Array.isArray(cat.items) ? cat.items : [];
@@ -204,7 +286,7 @@ server.tool(
         tier,
       });
 
-      const { items: filtered, mode: searchMode } = rankSearchCandidates(
+      const { items: ranked, mode: searchMode } = rankSearchCandidates(
         preFiltered,
         query,
         (it) => [it.slug, it.title_en, it.title_zh, it.one_liner_en, it.one_liner_zh],
@@ -237,6 +319,7 @@ server.tool(
       );
 
       const origin = client.baseUrl;
+      const filtered = await releaseOrder(client, ranked, "work", { sort, since });
       const results = filtered.slice(0, limit).map((it) => {
         const d = deriveWorkV2Fields(it);
         const preview = getOpenPreviewInfo(it.slug, origin, withMcpUtm, "search_works");
@@ -267,8 +350,8 @@ server.tool(
           tech_stack: it.tech_stack || [],
           one_liner_en: it.one_liner_en,
           one_liner_zh: it.one_liner_zh,
-          price_usd: it.tier === "free" ? 0 : it.pricing?.usd,
-          price_cny: it.tier === "free" ? 0 : it.pricing?.cny,
+          price_usd: it.tier === "free" ? 0 : 7.2,
+          price_cny: it.tier === "free" ? 0 : 49.9,
           page_url: withMcpUtm(`${origin}/works/${it.slug}/`, "search_works"),
           has_open_live_preview: preview.has_open_live_preview,
           preview_access: preview.preview_access,
@@ -312,10 +395,11 @@ server.tool(
 );
 
 /* ---------------- Tool 2: search_motion3d_skills ---------------- */
-server.tool(
+registerTool(
   "search_motion3d_skills",
   "Find code-driven 1080p/4K MP4 product launch video templates and motion skills (309 total, 41 free MIT) that render deterministically on your own machine for $0/render using Playwright + FFmpeg. Filter by category, aspect ratio (16:9, 9:16, 1:1), or free access.",
   {
+    ...releaseInputs,
     query: z.string().optional().describe("Search keywords in EN or ZH (e.g. 'saas launch', '9:16 reels', '3d hardware', '产品发布片')"),
     skill_group: z
       .enum(SKILL_GROUPS)
@@ -334,7 +418,7 @@ server.tool(
       .describe("Delivery channel: free-mit, pro, mcp, npx-skills"),
     limit: z.number().int().min(1).max(100).optional().default(15).describe("Maximum results (1-100, default: 15)"),
   },
-  async ({ query, skill_group, category, access, aspect_ratio, difficulty, delivery, limit }) => {
+  async ({ sort, since, query, skill_group, category, access, aspect_ratio, difficulty, delivery, limit }, client) => {
     try {
       const data = await client.getSkillsCatalog();
       const allSkills = Array.isArray(data.skills) ? data.skills : [];
@@ -352,7 +436,7 @@ server.tool(
         delivery,
       });
 
-      const { items: filtered, mode: searchMode } = rankSearchCandidates(
+      const { items: ranked, mode: searchMode } = rankSearchCandidates(
         preFiltered,
         query,
         (sk) => [sk.slug, sk.name_en, sk.name_zh, sk.tagline_en, sk.tagline_zh],
@@ -378,6 +462,7 @@ server.tool(
       );
 
       const origin = client.baseUrl;
+      const filtered = await releaseOrder(client, ranked, "skill", { sort, since });
       const results = filtered.slice(0, limit).map((sk) => {
         const d = deriveSkillV2Fields(sk);
         const isFree = sk.access_level === "free" || sk.tier === "free";
@@ -443,16 +528,16 @@ server.tool(
 );
 
 /* ---------------- Tool 3: get_motion3d_asset_detail ---------------- */
-server.tool(
+registerTool(
   "get_motion3d_asset_detail",
   "Inspect full specs, tech stack (Three.js / WebGPU / TSL / WebGL2), color palettes, open watermark-free live preview links (?clean=1), and access status for any single 3D website or Video Skill.",
   {
     slug: z.string().min(1).describe("Asset slug from search_motion3d_works or search_motion3d_skills"),
     type: z.enum(["auto", "work", "skill"]).optional().default("auto").describe("Asset type: auto, work, or skill (default: auto)"),
   },
-  async ({ slug, type }) => {
+  async ({ slug, type }, client) => {
     try {
-      const resolved = await resolveAssetType(slug, type);
+      const resolved = await resolveAssetType(client, slug, type);
       if (!resolved) {
         return {
           isError: true,
@@ -468,11 +553,11 @@ server.tool(
       const origin = client.baseUrl;
       if (resolved === "skill") {
         const d = await client.getSkillDetail(slug);
-        return jsonToolResponse(formatSkillDetail(d, origin, withMcpUtm));
+        return jsonToolResponse(await assetPresentation(client,"skill",d, origin, withMcpUtm));
       }
 
       const d = await client.getWorkDetail(slug);
-      return jsonToolResponse(formatWorkDetail(d, origin, withMcpUtm));
+      return jsonToolResponse(await assetPresentation(client,"work",d, origin, withMcpUtm));
     } catch (err) {
       return formatErrorResult(err, { action: "get_motion3d_asset_detail" });
     }
@@ -480,14 +565,14 @@ server.tool(
 );
 
 /* ---------------- Tool 4: list_asset_files (NEW in v2.2 — Pillar 1) ---------------- */
-server.tool(
+registerTool(
   "list_asset_files",
-  "List the file tree, byte sizes, module tags (scene, shader, tsl, motion, skill-doc, tokens, render-script), and editable business slots for a 3D work, Video Skill, or @motion3d Shadcn/TSL block so you can pick only the exact files you need without downloading a full ZIP. Free MIT assets work with zero key; Pro assets strictly require valid Pro authentication.",
+  "List the file tree, byte sizes, module tags (scene, shader, tsl, motion, skill-doc, tokens, render-script), and editable business slots for a 3D work, Video Skill, or @motion3d Shadcn/TSL block so you can pick only the exact files you need without downloading a full ZIP. Free MIT files are public. " + PUBLIC_CARD_HINT,
   {
     slug: z.string().min(1).describe("Asset slug (e.g. 'stratum-echo', 'tsl-liquid-glass-card', 'code-diff-devtool-launch')"),
     type: z.enum(INSPECT_ASSET_TYPES).optional().default("auto").describe("Asset type: auto, work, skill, or block (default: auto)"),
   },
-  async ({ slug, type }) => {
+  async ({ slug, type }, client) => {
     try {
       const res = await listAssetFiles({
         client,
@@ -496,6 +581,7 @@ server.tool(
         origin: client.baseUrl,
         withUtm: withMcpUtm,
       });
+      if (res.structuredContent) return {isError:false,content:res.content,structuredContent:res.structuredContent};
       if (res.isError) {
         return { isError: true, content: [{ type: "text", text: res.text }] };
       }
@@ -507,9 +593,9 @@ server.tool(
 );
 
 /* ---------------- Tool 5: read_asset_file (NEW in v2.2 — Pillar 1) ---------------- */
-server.tool(
+registerTool(
   "read_asset_file",
-  "Read a specific source file (Three.js scene JS/TS, GLSL/TSL shader, React TSX block, SKILL.md, shot-grammar.md, design-tokens.json) by relative path with optional start_line/end_line pagination so you can extract individual modules straight into Next.js, Vite React, Vue, or HTML. Enforces strict path-traversal protection and zero-leak Pro authorization.",
+  "Read a specific source file (Three.js scene JS/TS, GLSL/TSL shader, React TSX block, SKILL.md, shot-grammar.md, design-tokens.json) by relative path with optional start_line/end_line pagination so you can extract individual modules straight into Next.js, Vite React, Vue, or HTML. Enforces strict path-traversal protection and zero-leak Pro authorization. " + PUBLIC_CARD_HINT,
   {
     slug: z.string().min(1).describe("Asset slug"),
     path: z.string().min(1).describe("Relative file path returned by list_asset_files (e.g. 'js/main.js', 'shaders/dither-tide.frag.glsl', 'SKILL.md')"),
@@ -517,7 +603,7 @@ server.tool(
     start_line: z.number().int().min(1).optional().describe("Optional 1-based start line (default: 1)"),
     end_line: z.number().int().min(1).optional().describe("Optional inclusive end line (max 300 lines / 48KB per read)"),
   },
-  async ({ slug, path: filePath, type, start_line, end_line }) => {
+  async ({ slug, path: filePath, type, start_line, end_line }, client) => {
     try {
       const res = await readAssetFile({
         client,
@@ -529,6 +615,7 @@ server.tool(
         origin: client.baseUrl,
         withUtm: withMcpUtm,
       });
+      if (res.structuredContent) return {isError:false,content:res.content,structuredContent:res.structuredContent};
       if (res.isError) {
         return { isError: true, content: [{ type: "text", text: res.text }] };
       }
@@ -540,7 +627,7 @@ server.tool(
 );
 
 /* ---------------- Tool 6: compose_motion3d_plan (NEW in v2.2 — Pillar 2) ---------------- */
-server.tool(
+registerTool(
   "compose_motion3d_plan",
   "Combine 1 to 6 Motion3D assets (3D hero/scene + WebGPU/TSL blocks + Video Skill + camera previs) into a pitfall-proof integration plan for Next.js App Router, Vite React, Vue 3, or Vanilla HTML. Returns pinned three@0.187.0 dependencies, editable brand slots, SSR/'use client'/StrictMode guards, 100% WebGL/WebGPU dispose() cleanup, WebGPU->WebGL2 fallback, and optional pure-MIT animejs@5 (animejs/adapters/three) deterministic clock recipe.",
   {
@@ -566,7 +653,7 @@ server.tool(
       .optional()
       .describe("Optional cinema camera previs preset id (e.g. 'product-360-macro', 'low-drone-flythrough')"),
   },
-  async ({ slugs, framework, brand_name, accent_color, include_animejs, camera_preset }) => {
+  async ({ slugs, framework, brand_name, accent_color, include_animejs, camera_preset }, client) => {
     try {
       const res = await composeMotion3DPlan({
         client,
@@ -590,7 +677,7 @@ server.tool(
 );
 
 /* ---------------- Tool 7: get_verify_checklist (NEW in v2.2 — Pillar 4) ---------------- */
-server.tool(
+registerTool(
   "get_verify_checklist",
   "Get the 10-second lightweight verification checklist & CLI command (`npx motion3d-mcp verify <dir>`) for Next.js, Vite React, Vue 3, Vanilla HTML, or Video Skills — and optionally pass `code_snippet` to run instant static checks (missing 'use client', SSR globals, missing WebGL dispose(), unclamped DPR, external CDN leaks, unguarded WebGPU compute, non-deterministic seek(t)).",
   {
@@ -613,7 +700,7 @@ server.tool(
       .optional()
       .describe("Optional virtual filename for the code_snippet (e.g. 'components/Hero3D.tsx' or 'Hero3D.vue')"),
   },
-  async ({ framework, renderer, code_snippet, file_path }) => {
+  async ({ framework, renderer, code_snippet, file_path }, client) => {
     try {
       const payload = buildVerifyChecklist({ framework, renderer, code_snippet, file_path });
       return jsonToolResponse(payload);
@@ -715,7 +802,7 @@ function resolveInstallTargetDir(targetDir, resolved, slug) {
 }
 
 /* ---------------- Tool 8: install_motion3d_asset ---------------- */
-server.tool(
+registerTool(
   "install_motion3d_asset",
   "Download and extract a complete Motion3D Video Skill or 3D Website ZIP package into a local folder. (Tip: if you only need 1-2 files to drop into an existing Next.js/Vite/Vue project, use list_asset_files + read_asset_file + compose_motion3d_plan instead.) Free MIT assets work with zero key; Pro assets require authentication via `npx motion3d-mcp activate` or MOTION3D_API_KEY.",
   {
@@ -727,7 +814,7 @@ server.tool(
       .describe("Destination directory path. Defaults to .agents/skills/<slug> for skills or ./motion3d-<slug> for 3D works."),
     overwrite: z.boolean().optional().default(false).describe("Allow extracting into an existing non-empty directory (default: false)"),
   },
-  async ({ slug, type, target_dir, overwrite }) => {
+  async ({ slug, type, target_dir, overwrite }, client) => {
     try {
       if (!isValidSlug(slug)) {
         return {
@@ -741,7 +828,7 @@ server.tool(
         };
       }
 
-      const resolved = await resolveAssetType(slug, type);
+      const resolved = await resolveAssetType(client, slug, type);
       if (!resolved) {
         return {
           isError: true,
@@ -754,6 +841,15 @@ server.tool(
         };
       }
 
+      let manifest;
+      if (client.oauth) {
+        const result=await client.remoteTool("get_motion3d_install_package",{slug,type:resolved});
+        if(result.isError || result.structuredContent?.state==="locked_preview") return result;
+        manifest=result.structuredContent;
+      } else {
+        const gate=await installGate(client,resolved,slug);
+        if(gate) return {isError:gate.isError,content:gate.content,structuredContent:gate.structuredContent};
+      }
       const destAbs = resolveInstallTargetDir(target_dir, resolved, slug);
 
       if (!overwrite && fs.existsSync(destAbs)) {
@@ -771,9 +867,9 @@ server.tool(
         }
       }
 
-      const manifest = await client.prepareInstall(resolved, slug);
+      manifest ??= await client.prepareInstall(resolved, slug);
       const zipBuffer = await client.downloadBuffer(manifest.download_url);
-      const extracted = extractZipToDir(zipBuffer, destAbs, { stripTopFolder: true });
+      const extracted = extractZipToDir(zipBuffer, destAbs, { stripTopFolder: true, overwrite });
 
       const { nextSteps, quickCommands } = buildInstallGuidance(resolved, slug, extracted);
       const preview = resolved === "work" ? getOpenPreviewInfo(slug, client.baseUrl, withMcpUtm, "install") : null;
@@ -807,17 +903,18 @@ server.tool(
 );
 
 /* ---------------- Tool 9: list_motion3d_tools ---------------- */
-server.tool(
+registerTool(
   "list_motion3d_tools",
   "List Motion3D's unified /studio/ workspace (3D Site Remix, AI Video Camera Pre-vis, 3D 1MB Optimizer, and 2-step AI Connect) plus all 11 free zero-login local browser 3D tools (including 4K Cinema Recorder and GLB Compressor). Zero API key required.",
   {
+    connect_code:releaseInputs.connect_code,
     suite: z
       .enum(TOOL_SUITES)
       .optional()
       .default("all")
-      .describe("Tool suite filter: all (11 tools), ecommerce (4 tools), or webgpu-vfx (7 tools). Default: all"),
+      .describe("Tool suite filter: all (12 tools), ecommerce (4 tools), or webgpu-vfx (7 tools). Default: all"),
   },
-  async ({ suite }) => {
+  async ({ suite }, client) => {
     try {
       const payload = listMotion3DTools({
         suite,
@@ -832,7 +929,7 @@ server.tool(
 );
 
 /* ---------------- Tool 10: get_shadcn_tsl_block ---------------- */
-server.tool(
+registerTool(
   "get_shadcn_tsl_block",
   "List all 26 free MIT @motion3d Shadcn blocks (14 WebGPU + TSL studio shaders/effects + 12 interactive 3D work blocks) or fetch a specific block's `npx shadcn@latest add @motion3d/<name>` command, WebGPU->WebGL2 fallback notes, and drop-in React TSX source code. Zero API key required.",
   {
@@ -850,7 +947,7 @@ server.tool(
       .optional()
       .describe("Include full React TSX component source. Defaults to false when listing, true when fetching a specific name."),
   },
-  async ({ name, filter, include_code }) => {
+  async ({ name, filter, include_code }, client) => {
     try {
       const res = await fetchShadcnTslBlock({
         client,
@@ -874,7 +971,7 @@ server.tool(
 );
 
 /* ---------------- Tool 11: get_camera_previs_script ---------------- */
-server.tool(
+registerTool(
   "get_camera_previs_script",
   "Search 18 collision-free cinema camera pre-vis trajectories (Low Drone Fly-Through, Over-the-Shoulder Reveal, Product 360 Macro, Hitchcock Dolly Zoom, FPV Dive, etc.) or generate a runnable Three.js r180+ / ComfyUI camera script with Clean Clay, Linear Depth, or View Normal passes for Seedance, ComfyUI, and Kling. Zero API key required.",
   {
@@ -909,7 +1006,7 @@ server.tool(
     format: z.enum(PREVIS_FORMATS).optional().default("comfyui-node").describe("Script format: comfyui-node or esm."),
     normal_space: z.enum(["view", "world"]).optional().default("view").describe("Normal coordinate space: view or world."),
   },
-  async ({ preset, query, group, scene, pass, duration, fps, focal_mm, easing, aspect, format, normal_space }) => {
+  async ({ preset, query, group, scene, pass, duration, fps, focal_mm, easing, aspect, format, normal_space }, client) => {
     try {
       const res = getCameraPrevisScript({
         preset,
@@ -936,6 +1033,14 @@ server.tool(
     }
   }
 );
+
+registerTool("get_account_entitlements","Read account entitlements, trial balance and project links.",{
+  type:z.enum(["work","skill"]).optional(),slug:z.string().optional(),intent:z.enum(["inspect","link"]).optional()
+},(args,client)=>accountResult(client,args));
+
+server.registerResource("asset_card",CARD_URI,{mimeType:CARD_MIME},()=>getAssetCardResource(CARD_URI));
+for (const [i, uri] of FEED_URIS.entries()) server.registerResource(i?"catalog_whats_new":"whats_new",uri,{mimeType:"application/json"},
+  async()=>({contents:[{uri,mimeType:"application/json",text:JSON.stringify(await client.getFeed())}]}));
 
 /* ---------------- Beginner-First & Discovery MCP Prompts (5 Shared Prompts) ---------------- */
 
@@ -1136,14 +1241,14 @@ async function runCliCheck() {
 
   const lines = [
     "",
-    `  Motion3D MCP Server v${PKG_VERSION} (11 MCP Tools · Composable 3D & Video)`,
+    `  Motion3D MCP Server v${PKG_VERSION} (12 MCP Tools · Composable 3D & Video)`,
     "  ────────────────────────────────────────────────────────────────────",
     stats
       ? `  [OK] Connected to ${client.baseUrl}`
       : `  [!] Could not reach ${statsUrl} (${reachErr}) — check your network if offline`,
     `  Catalog:  ${allTotal} live assets · ${freeTotal} Free MIT (${worksFree} 3D Web + ${skillsFree} Video Skills) + ${shadcnTotal} Shadcn/TSL Blocks + 32 Open Previews + ${toolsTotal} Browser Tools + ${agentSkillsTotal} MIT Craft Skills`,
     `  Auth:     ${client.hasApiKey ? `Configured (${client.maskedApiKey} via ${client.authSource})` : `Anonymous free tier (zero key needed for all ${freeTotal} free MIT assets & ${shadcnTotal} Shadcn/TSL blocks)`}`,
-    `  Tools:    search_motion3d_works · search_motion3d_skills · get_motion3d_asset_detail · list_asset_files · read_asset_file · compose_motion3d_plan · get_verify_checklist · install_motion3d_asset · list_motion3d_tools · get_shadcn_tsl_block · get_camera_previs_script`,
+    `  Tools:    search_motion3d_works · search_motion3d_skills · get_motion3d_asset_detail · list_asset_files · read_asset_file · compose_motion3d_plan · get_verify_checklist · install_motion3d_asset · list_motion3d_tools · get_shadcn_tsl_block · get_camera_previs_script · get_account_entitlements`,
     "",
     "  1-Line Setup (Auto-merges config safely & creates backup):",
     "    npx motion3d-mcp setup claude-code   # or cursor | codex | windsurf | antigravity | cline",
@@ -1161,9 +1266,10 @@ async function runCliCheck() {
 function printCliHelp() {
   console.log(
     [
-      `motion3d-mcp v${PKG_VERSION} — Official Motion3D MCP Server & Composable 3D CLI (11 tools)`,
+      `motion3d-mcp v${PKG_VERSION} — Official Motion3D MCP Server & Composable 3D CLI (12 tools)`,
       "",
       "CLI Commands:",
+      "  npx motion3d-mcp login [--device] [--no-open] [--json]",
       "  npx motion3d-mcp setup <agent> [--dry-run] [--remote] [--project]",
       "      Auto-configure Claude Code, Cursor, Codex, Windsurf, Antigravity, or Cline.",
       "  npx motion3d-mcp activate <m3d_token> [--offline]",
@@ -1190,6 +1296,10 @@ async function main() {
 
   if (sub === "setup") {
     process.exitCode = await runSetupCommand(argv.slice(1));
+    return;
+  }
+  if (sub === "login") {
+    process.exitCode=await runLoginCommand(argv.slice(1));
     return;
   }
   if (sub === "activate") {
@@ -1227,6 +1337,14 @@ async function main() {
   }
 
   const transport = new StdioServerTransport();
+  transport.onmessage=message=>{
+    if (message.method!=="initialize") return;
+    protocolVersion=message.params?.protocolVersion;
+    const apps=supportsApps(message.params?.capabilities);
+    for(const [name,registration] of appRegistrations) {
+      registration._meta={securitySchemes:securitySchemes(name),...(apps?{ui:{resourceUri:CARD_URI}}:{})};
+    }
+  };
   await server.connect(transport);
 }
 
