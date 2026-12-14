@@ -1,8 +1,8 @@
 {
   "name": "motion3d-mcp",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "mcpName": "io.github.maomyu/motion3d-mcp",
-  "description": "Official Motion3D MCP server & CLI (Remote HTTP https://mcp.motion3d.dev/mcp + local stdio) — 12 composable tools for granular Three.js/WebGPU/TSL source extraction, Next.js/Vite/Vue/HTML integration plans, 10s self-verify, 32 open watermark-free 3D previews, 26 free MIT Shadcn/TSL blocks, 309 MP4 Video Skills & 18 cinema camera previs scripts.",
+  "description": "Official Motion3D MCP server & CLI (HTTP + stdio) — 12 tools with OAuth 2.1 for Three.js/WebGPU/TSL code, Next/Vite/Vue plans, 26 MIT Shadcn blocks, 32 3D previews & 309 MP4 Video Skills.",
   "type": "module",
   "main": "./src/index.js",
   "bin": {

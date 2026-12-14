@@ -12,7 +12,7 @@ const MAX_REDIRECTS = 5;
 const pkg = JSON.parse(
   fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")
 );
-export const PKG_VERSION = String(pkg.version || "2.3.0");
+export const PKG_VERSION = String(pkg.version || "2.3.1");
 
 export function maskToken(rawToken) {
   const tok = String(rawToken || "").trim();

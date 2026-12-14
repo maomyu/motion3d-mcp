@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-# Motion3D 官方 MCP Server（`motion3d-mcp` v2.3.0）
+# Motion3D 官方 MCP Server（`motion3d-mcp` v2.3.1）
 
 **面向自由拆件、跨框架集成与零门槛上手的官方 MCP（12 大工具 · 本地 Stdio + 远程 HTTP `https://mcp.motion3d.dev/mcp`）—— 让 Claude Code、Cursor、Codex、Windsurf、Antigravity 和 ChatGPT 免登录、零 API Key 直接按文件拆读 Three.js / WebGPU / TSL 源码、生成 Next.js / Vite React / Vue 3 / HTML 防坑集成方案、先发 32 套无水印全屏实机预览链接（`?clean=1`）给用户验货、拉取 26 套免费 MIT `@motion3d` Shadcn/TSL 区块、制作 309 套确定性 1080p/4K MP4 视频，并做 10 秒轻量自检。**
 
@@ -26,14 +26,15 @@ Stdio 的代码校验、组合方案、相机预演和 Shadcn 组件读取在登
 每端提供 12 个工具。`get_account_entitlements` 显示当前权益、每月试读余额和重置日。搜索支持 `sort="newest"` 和 UTC 时间 `since`，上新资源为 `motion3d://releases/whats-new`。商业预览列出可公开的模块、替换槽和色板。3D 作品单买价为 $7.20 / ¥49.90，付费视频技能通过会员解锁。免费账号每月可试读一次符合条件的教学片段。
 
 
-## `motion3d-mcp` v2.2 核心升级（11 大工具 · 自由拆件 + 跨框架 + 轻量自检）
+## `motion3d-mcp` v2.3.1 核心升级（12 大工具 · OAuth 2.1 + 自由拆件 + 跨框架 + 轻量自检）
 
+- **OAuth 2.1 一键登录与权益查询（`npx motion3d-mcp login` + `get_account_entitlements`）**：浏览器一键授权（无浏览器主机加 `--device`），自动识别已购单品（¥49.90 / $7.20）、Pro/终身权益、免费账号每月 1 次 Pro 试读余额，并支持 `motion3d://releases/whats-new` 订阅上新动态。
 - **按需直读源码（`list_asset_files` + `read_asset_file`）**：像拆乐高一样只读你要的单个 3D 场景、GLSL/TSL 着色器、React 区块或 `SKILL.md`，不必整包下载 ZIP；免费资产免 Key 直读，Pro 资产严格鉴权 0 字节泄露。
 - **跨框架防坑组合（`compose_motion3d_plan`）**：传入 1–6 个资产 + 目标框架（`nextjs-app-router` / `vite-react` / `vue3` / `vanilla-html`），自动给出 `three@0.187.0` 依赖、安全可替换业务槽位、`'use client'` / `ssr: false` / StrictMode 防坑模板、100% WebGL/WebGPU `dispose()` 清理清单、WebGPU→WebGL2 降级与可选纯 MIT `animejs@^5.0.1`（`animejs/adapters/three`）确定性时钟配方。
 - **10 秒轻量自检（`get_verify_checklist` + `npx motion3d-mcp verify <dir>`）**：毫秒级静态扫描漏 `'use client'`、SSR 报错、漏 `dispose()`、移动端未限 DPR、外部 CDN 残留、Compute Shader 缺 WebGL2 降级与非 MIT 包误引，并支持可选无头画布防白屏 / 视频 `seek(t)` 确定性抽检。
-- **一行零门槛接入与 Pro 激活**：
+- **一行零门槛接入与 OAuth 2.1 / 令牌激活**：
   - `npx motion3d-mcp setup <claude-code|cursor|codex|windsurf|antigravity|cline>`（支持 `--dry-run`，自动备份原配置安全合并）
-  - `npx motion3d-mcp activate <m3d_token>`（安全写入 `~/.motion3d/config.json` `0600` 权限，支持 `status` / `logout`，绝不明文打印完整 Token）
+  - `npx motion3d-mcp login`（OAuth 2.1 浏览器授权，支持 `--device`）或旧版 `npx motion3d-mcp activate <m3d_token>`（安全写入 `~/.motion3d/config.json` `0600` 权限，支持 `status` / `logout`，绝不明文打印完整 Token）
   - 官网 `/studio/?mode=ai` 提供两步复制式「AI 接入」面板，30 秒选好框架、填完产品名直接拷走大白话指令。
 
 ---
@@ -111,10 +112,15 @@ args = ["-y", "motion3d-mcp"]
 ```
 
 <details>
-<summary>🔓 已购买 Motion3D Pro / 终身版，想解锁全库 417 套资产？（点此展开激活 API Key）</summary>
+<summary>🔓 已拥有 Motion3D 免费 / Pro / 终身账号，想一键登录或解锁全库 417 套资产？（点此展开 OAuth 2.1 登录与 API Key）</summary>
 
-1. 登录 [https://motion3d.dev/zh/](https://motion3d.dev/zh/) → 左下角头像 → **API Token（MCP / CLI）** → 生成 `m3d_...` 令牌（或在 [motion3d.dev/zh/studio/?mode=ai](https://motion3d.dev/zh/studio/?mode=ai) 一键获取）。
-2. **推荐一行命令激活**（自动校验并安全写入 `0600` 权限 `~/.motion3d/config.json`，支持 `npx motion3d-mcp status` / `logout`）：
+1. **推荐：OAuth 2.1 一键浏览器登录**（解锁已购 ¥49.90 / $7.20 单品、Pro/终身全库，符合条件的免费账号每月还可免费试读 1 次 Pro 教学片段）：
+   ```bash
+   npx motion3d-mcp login
+   # 无浏览器服务器 / SSH 环境：
+   npx motion3d-mcp login --device
+   ```
+2. **兼容个人 API Token（`m3d_...`）**：登录 [https://motion3d.dev/zh/](https://motion3d.dev/zh/) → 左下角头像 → **API Token（MCP / CLI）** → 生成 `m3d_...` 令牌，执行激活（自动安全写入 `0600` 权限 `~/.motion3d/config.json`，支持 `status` / `logout`）：
    ```bash
    npx motion3d-mcp activate m3d_你的真实令牌
    ```
@@ -135,7 +141,7 @@ args = ["-y", "motion3d-mcp"]
   - `/motion3d:find_3d_website_blueprint` & `/motion3d:find_launch_video_skill` — 按行业与风格匹配 3D 官网蓝图或按产品类型挑选发布视频技能。*（Remote HTTP 另提供 2 个只读 MCP Resources：`motion3d://catalog/summary` 与 `motion3d://catalog/free`。）*
 - **一行 CLI 自动配置 & 10 秒自检：**
   - `npx motion3d-mcp setup <claude-code|cursor|codex|windsurf|antigravity|cline>`（支持 `--dry-run` / `--remote` / `--project`，自动备份原配置安全合并）
-  - `npx motion3d-mcp activate <m3d_token>`（安全写入 `~/.motion3d/config.json` `0600` 权限，支持 `status` / `logout`）
+  - `npx motion3d-mcp login`（OAuth 2.1 浏览器登录，无头主机加 `--device`）或 `npx motion3d-mcp activate <m3d_token>`（安全写入 `~/.motion3d/config.json` `0600` 权限，支持 `status` / `logout`）
   - `npx motion3d-mcp verify ./src --framework nextjs-app-router --json`（毫秒级静态检查 + 可选无头防白屏/视频确定性核验）
   - 可视化两步接入面板：[motion3d.dev/zh/studio/?mode=ai](https://motion3d.dev/zh/studio/?mode=ai)
 
@@ -152,14 +158,14 @@ args = ["-y", "motion3d-mcp"]
 
 ---
 
-## 第三步：Motion3D v3.2 全生态一览 & 电脑前置环境
+## 第三步：Motion3D v3.3 全生态一览 & 电脑前置环境
 
 ### 电脑前置环境
 - **只做 3D 网页 / WebGPU+TSL & WebGL2 React 组件**：装好 **Node.js 18+** 即可（Shadcn 组件可直接运行 `npx shadcn@latest add @motion3d/<name>`）。
 - **还要本地导出 1080p MP4 视频（免 Python）**：需要 **Chrome / Edge + Node.js 22+ + FFmpeg**（Mac 执行 `brew install ffmpeg`，Windows PowerShell 执行 `winget install Gyan.FFmpeg`）。
 - 每个视频技能包内均自带 **`scripts/render_video.mjs`**（零 Python Chrome CDP 渲染器）和 `scripts/render_video.py`。本地默认导出**静音高清母版 MP4**，方便在抖音/小红书/剪映直接配热门音乐。
 
-### Motion3D v3.2 免费 MIT vs 全库透明分布
+### Motion3D v3.3 免费 MIT vs 全库透明分布
 
 | 生态板块 | 永久免费 MIT（免登录） | 全库总数 | 核心内容与能力 | 官网入口 |
 |---|---:|---:|---|---|
@@ -179,8 +185,8 @@ args = ["-y", "motion3d-mcp"]
    正常现象！默认输出**纯画面静音母版**避免音乐版权冲突，方便在抖音/小红书/剪映直接叠热门音乐；需要定制音效可参考技能内 `SKILL.md` 附带的 SFX 节拍表。
 3. **渲染视频提示缺少 FFmpeg 或 WebSocket？**
    在技能目录运行 `node scripts/render_video.mjs --check-env` 查看缺项；确认已安装 **Node.js 22+**、**Chrome/Edge** 与 **FFmpeg**（Mac `brew install ffmpeg` / Windows `winget install Gyan.FFmpeg`）。
-4. **为什么某套模板提示需要 `MOTION3D_API_KEY`？**
-   该模板属于 Pro 库。提问时说明“**只要免费 MIT 模板**”即可免 Key 使用全部 **53 套免费 MIT 网页与视频资产**、**26 套 `@motion3d` Shadcn/TSL 组件块**、**11 款浏览器 3D 工具**、**18 套 ComfyUI 镜头脚本**与 **8 套免费 MIT 设计 Skills**。
+4. **为什么某套模板提示需要登录或 `MOTION3D_API_KEY`？**
+   该模板属于 Pro 库。执行 `npx motion3d-mcp login`（OAuth 2.1，无浏览器终端加 `--device`）即可解锁已购单品（¥49.90 / $7.20）、Pro/终身权益或免费账号每月 1 次 Pro 试读；或者提问时说明“**只要免费 MIT 模板**”即可免 Key 使用全部 **53 套免费 MIT 网页与视频资产**、**26 套 `@motion3d` Shadcn/TSL 组件块**、**11 款浏览器 3D 工具**、**18 套 ComfyUI 镜头脚本**与 **8 套免费 MIT 设计 Skills**。
 
 ---
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Motion3D Official MCP (Model Context Protocol) Server & CLI (v2.3.0)
+ * Motion3D Official MCP (Model Context Protocol) Server & CLI (v2.3.1)
  * ----------------------------------------------------------------------------
  * Dual-runtime bridge to Motion3D (https://motion3d.dev) — aligned with v77:
  *  - search_motion3d_works     Search 108 3D websites, sections, components & shaders (32 open previews)

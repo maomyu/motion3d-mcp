@@ -232,7 +232,7 @@ addEventListener("message",e=>{if(e.source!==host)return;const m=e.data;if(m?.js
   }
   if(m.method==="ui/notifications/tool-result"){lastResult=m.params||{};draw(lastResult)}
 });
-request("ui/initialize",{appInfo:{name:"Motion3D",version:"2.3.0"},appCapabilities:{},protocolVersion:"2026-01-26"});
+request("ui/initialize",{appInfo:{name:"Motion3D",version:"2.3.1"},appCapabilities:{},protocolVersion:"2026-01-26"});
 </script></html>`;
 }
 

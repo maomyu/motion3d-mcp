@@ -181,7 +181,7 @@ test("GET /health and /.well-known/mcp/server-card.json return valid discovery m
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, "2.3.0");
+  assert.equal(health.version, "2.3.1");
   assert.equal(health.version, SERVER_VERSION);
   assert.equal(health.tools, 12);
   assert.equal(health.open_live_previews, 32);

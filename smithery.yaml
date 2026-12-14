@@ -9,6 +9,6 @@ startCommand:
   commandFunction: |-
     (config) => ({
       command: "npx",
-      args: ["-y", "motion3d-mcp@2.3.0"],
+      args: ["-y", "motion3d-mcp@2.3.1"],
       env: config.motion3dApiKey ? { MOTION3D_API_KEY: config.motion3dApiKey } : {}
     })

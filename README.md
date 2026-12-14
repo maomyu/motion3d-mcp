@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-# Motion3D MCP Server (`motion3d-mcp` v2.3.0)
+# Motion3D MCP Server (`motion3d-mcp` v2.3.1)
 
 **Official composable 3D & Video MCP server (12 tools · Local Stdio + Remote HTTP `https://mcp.motion3d.dev/mcp`) — let Claude Code, Cursor, Codex, Windsurf, Antigravity & ChatGPT inspect and extract individual Three.js / WebGPU / TSL files on demand, compose bug-free Next.js / Vite React / Vue 3 / HTML integrations, share 32 open watermark-free fullscreen 3D previews (`/preview/<slug>/?clean=1`), pull 26 free MIT `@motion3d` Shadcn blocks (14 WebGPU + TSL), render 309 deterministic 1080p/4K MP4 Video Skills (41 free), and run 10-second verification checks — zero API key required to start.**
 
@@ -27,19 +27,19 @@ In Stdio, verification, integration plans, camera scripts and Shadcn blocks run 
 
 Both transports expose 12 tools. `get_account_entitlements` shows current ownership and the monthly trial reset date. Search with `sort="newest"` or a UTC `since`. Read `motion3d://releases/whats-new` for the release feed. Locked previews include approved modules, slots and color swatches, with a $7.20 / ¥49.90 purchase link for individual 3D works. Paid video skills use membership. Eligible free accounts can preview one approved lesson per month.
 
-The Worker uses the existing cf CLI configuration. Configure independent secret bindings `MCP_SITE_HMAC_KEY`, `MCP_LEDGER_HMAC_KEY` (base64url), their matching `MCP_SITE_HMAC_KID`, `MCP_LEDGER_HMAC_KID`, the service RSA signing key `MCP_ASSERTION_PRIVATE_JWK` and `MCP_ASSERTION_KID`, and `MCP_SESSION_KEY` (32 random bytes, base64url). Set the trusted HTTPS `LEDGER_ORIGIN` and comma-separated `MCP_ALLOWED_ORIGINS` for browser clients. The protected resource is https://mcp.motion3d.dev/mcp.
+The hosted remote endpoint (`https://mcp.motion3d.dev/mcp`) runs on Cloudflare Workers with OAuth 2.1 verification and signed session receipts. Self-hosters deploying the Worker via the `cf` CLI can follow the environment template in `worker/wrangler.toml` (keep all signing secrets outside version control).
 
+## What's New in `motion3d-mcp` v2.3.1 (OAuth 2.1, 12 Composable Tools & Cross-Framework Setup)
 
-## What's New in `motion3d-mcp` v2.2 (Composable Extraction, Cross-Framework & Zero-Friction Setup)
-
-- **11 Composable MCP Tools (100% shared across Local Stdio & Remote Worker `https://mcp.motion3d.dev/mcp`):**
-  - **NEW `list_asset_files` & `read_asset_file`** — Inspect file trees, module tags (`scene` / `shader` / `tsl` / `motion` / `skill-doc` / `tokens` / `render-script`), editable brand slots, and read exact line slices on demand without downloading full ZIPs. Free MIT assets work anonymously; Pro assets fail closed with zero source leakage until authorized.
-  - **NEW `compose_motion3d_plan`** — Combine 1–6 Motion3D assets into **Next.js App Router, Vite React, Vue 3, or Vanilla HTML** with pinned `three@0.187.0`, editable brand slots, `'use client'` + `ssr: false` + StrictMode guards, 100% WebGL/WebGPU `dispose()` cleanup, WebGPU→WebGL2 fallback, and optional pure-MIT `animejs@^5.0.1` (`animejs/adapters/three`) external deterministic clock recipes.
-  - **NEW `get_verify_checklist` + `npx motion3d-mcp verify <dir>`** — Fast 10-second verification loop catching missing `'use client'`, SSR globals, missing `dispose()`, unclamped mobile DPR, external CDN leaks, unguarded WebGPU compute shaders, non-MIT `@animatorkit/editor` imports, and non-deterministic `seek(t)` — plus optional headless canvas & Video Skill determinism checks.
-  - **1-Line CLI Setup & Secure Pro Activation:**
+- **12 Composable MCP Tools (100% shared across Local Stdio & Remote Worker `https://mcp.motion3d.dev/mcp`):**
+  - **NEW `get_account_entitlements` + OAuth 2.1 `npx motion3d-mcp login`** — Sign in cleanly via browser PKCE (`--device` for headless servers), inspect owned blueprints, check monthly Pro trial read reset dates, and read `motion3d://releases/whats-new` for the live release feed.
+  - **`list_asset_files` & `read_asset_file`** — Inspect file trees, module tags (`scene` / `shader` / `tsl` / `motion` / `skill-doc` / `tokens` / `render-script`), editable brand slots, and read exact line slices on demand without downloading full ZIPs. Free MIT assets work anonymously; Pro assets fail closed with zero source leakage until authorized.
+  - **`compose_motion3d_plan`** — Combine 1–6 Motion3D assets into **Next.js App Router, Vite React, Vue 3, or Vanilla HTML** with pinned `three@0.187.0`, editable brand slots, `'use client'` + `ssr: false` + StrictMode guards, 100% WebGL/WebGPU `dispose()` cleanup, WebGPU→WebGL2 fallback, and optional pure-MIT `animejs@^5.0.1` (`animejs/adapters/three`) external deterministic clock recipes.
+  - **`get_verify_checklist` + `npx motion3d-mcp verify <dir>`** — Fast 10-second verification loop catching missing `'use client'`, SSR globals, missing `dispose()`, unclamped mobile DPR, external CDN leaks, unguarded WebGPU compute shaders, non-MIT `@animatorkit/editor` imports, and non-deterministic `seek(t)` — plus optional headless canvas & Video Skill determinism checks.
+  - **1-Line CLI Setup & OAuth 2.1 / Token Auth:**
     - `npx motion3d-mcp setup <claude-code|cursor|codex|windsurf|antigravity|cline>` (`--dry-run`, safe merge + automatic `.bak` backup)
-    - `npx motion3d-mcp activate <m3d_token>` (verifies token and saves to `~/.motion3d/config.json` with mode `0600`; inspect with `status` or clear with `logout`)
-  - **Aligned with v77 Reality:** Exposes all **32 open watermark-free fullscreen live previews** (`live_preview_url` + `clean_preview_url` with `?clean=1`), Motion3D's unified **`/studio/`** workspace (with 2-step **AI Connect** at `/studio/?mode=ai`), **26 free MIT Shadcn/TSL blocks** (plus legacy slug aliases like `tsl-liquid-glass` → `tsl-liquid-glass-card`), universal CFR **H.264 MP4** browser tool metadata, and **18 cinema camera previs scripts**.
+    - `npx motion3d-mcp login` (`--device` for headless hosts) or legacy `npx motion3d-mcp activate <m3d_token>` (saves to `~/.motion3d/config.json` with mode `0600`; inspect with `status` or clear with `logout`)
+  - **Aligned with Motion3D v3.3 Reality:** Exposes all **32 open watermark-free fullscreen live previews** (`live_preview_url` + `clean_preview_url` with `?clean=1`), Motion3D's unified **`/studio/`** workspace (with 2-step **AI Connect** at `/studio/?mode=ai`), **26 free MIT Shadcn/TSL blocks** (plus legacy slug aliases like `tsl-liquid-glass` → `tsl-liquid-glass-card`), universal CFR **H.264 MP4** browser tool metadata, and **18 cinema camera previs scripts**.
 
 ---
 
@@ -168,15 +168,19 @@ args = ["-y", "motion3d-mcp"]
 ```
 
 <details>
-<summary>🔓 Have a Motion3D Pro / Lifetime account? Click to activate your personal API Token (<code>m3d_...</code>)</summary>
+<summary>🔓 Have a Motion3D Free, Pro, or Lifetime account? Click to sign in via OAuth 2.1 (<code>login</code>) or API Token</summary>
 
-1. Sign in at **[https://motion3d.dev](https://motion3d.dev)** (Email or Google Sign-In) or open **[motion3d.dev/studio/?mode=ai](https://motion3d.dev/studio/?mode=ai)**.
-2. Click your **Account avatar** (bottom-left rail) → **API Token (MCP / CLI)** → **Generate API Token**.
-3. **Recommended 1-line CLI activation** (verifies token and stores it in `~/.motion3d/config.json` with mode `0600`; inspect with `npx motion3d-mcp status` or clear with `npx motion3d-mcp logout`):
+1. **Recommended OAuth 2.1 Browser Sign-In** (unlocks owned works, Pro/Lifetime library, and 1 free Pro trial read/month on eligible free accounts):
+   ```bash
+   npx motion3d-mcp login
+   # Headless / SSH hosts:
+   npx motion3d-mcp login --device
+   ```
+2. **Legacy Personal API Token (`m3d_...`)**: Sign in at **[https://motion3d.dev](https://motion3d.dev)** → **Account avatar** → **API Token (MCP / CLI)** → **Generate API Token**, then activate (stores in `~/.motion3d/config.json` with mode `0600`; check with `status` or clear with `logout`):
    ```bash
    npx motion3d-mcp activate m3d_your_token_here
    ```
-4. Or add `"env": { "MOTION3D_API_KEY": "m3d_your_token_here" }` inside your `"motion3d"` JSON block, pass header `Authorization: Bearer m3d_your_token_here` for Remote HTTP, or in Claude Code run:
+3. Or pass `"env": { "MOTION3D_API_KEY": "m3d_your_token_here" }` inside your `"motion3d"` JSON block, pass header `Authorization: Bearer m3d_your_token_here` for Remote HTTP, or in Claude Code run:
    ```bash
    claude mcp add motion3d -e MOTION3D_API_KEY=m3d_your_token_here -- npx -y motion3d-mcp
    ```
@@ -193,7 +197,7 @@ args = ["-y", "motion3d-mcp"]
   - `/motion3d:find_3d_website_blueprint` & `/motion3d:find_launch_video_skill` — industry/style 3D website matching & launch video skill discovery. *(Remote HTTP additionally exposes 2 read-only MCP Resources: `motion3d://catalog/summary` and `motion3d://catalog/free`.)*
 - **1-Line CLI Setup & Verify:**
   - `npx motion3d-mcp setup <claude-code|cursor|codex|windsurf|antigravity|cline> [--dry-run] [--remote] [--project]` — safely merges config with automatic `.bak` backup.
-  - `npx motion3d-mcp activate <m3d_token>` — verifies & saves Pro token to `~/.motion3d/config.json` (`0600`); check with `status` or remove with `logout`.
+  - `npx motion3d-mcp login` (OAuth 2.1 browser PKCE; add `--device` on headless servers) or `npx motion3d-mcp activate <m3d_token>` — saves credentials to `~/.motion3d/config.json` (`0600`); check with `status` or remove with `logout`.
   - `npx motion3d-mcp verify ./src --framework nextjs-app-router --json` — 10-second static + optional headless canvas / video determinism verify.
   - Interactive 2-step **AI Connect** panel at [motion3d.dev/studio/?mode=ai](https://motion3d.dev/studio/?mode=ai).
 
@@ -210,14 +214,14 @@ Or simply paste a plain-language prompt (no parameters to memorize):
 
 ---
 
-## Step 3 — Motion3D v3.2 Ecosystem & Prerequisites
+## Step 3 — Motion3D v3.3 Ecosystem & Prerequisites
 
 ### Prerequisites (Only What You Need)
 - **3D websites / WebGPU + TSL & WebGL2 React blocks:** **Node.js 18+** (zero extra installs; Shadcn blocks install with `npx shadcn@latest add @motion3d/<name>`).
 - **Local 1080p MP4 video export (zero Python required):** **Chrome/Edge + Node.js 22+ + FFmpeg** (`brew install ffmpeg` on macOS, `winget install Gyan.FFmpeg` on Windows PowerShell).
 - Every Video Skill ships with both **`scripts/render_video.mjs`** (zero-Python Node 22+ Chrome CDP) and **`scripts/render_video.py`** (Python Playwright fallback). Local exports are **silent visual masters by default** (ideal for adding platform music in Reels/TikTok/CapCut without copyright issues).
 
-### Motion3D v3.2 Live Catalog Breakdown (Zero Hardcoded Asset Lists)
+### Motion3D v3.3 Live Catalog Breakdown (Zero Hardcoded Asset Lists)
 
 | Ecosystem Pillar / Surface | Free (MIT · Zero Key) | Total Live | Highlights & Capabilities | Canonical Hub |
 |---|---:|---:|---|---|
@@ -256,9 +260,9 @@ Run `node scripts/render_video.mjs --check-env` inside the installed video skill
 </details>
 
 <details>
-<summary><b>4. Why did an asset say it requires <code>MOTION3D_API_KEY</code>?</b></summary>
+<summary><b>4. Why did an asset say it requires sign-in or <code>MOTION3D_API_KEY</code>?</b></summary>
 
-That asset is in the Pro catalog. Ask your agent for **"free MIT assets only"** to browse and install all **53 free MIT works & Video Skills**, all **26 `@motion3d` Shadcn/TSL blocks**, all **11 browser 3D tools**, all **18 ComfyUI camera pre-vis scripts**, and all **8 MIT Design & 3D Craft Skills** anonymously with zero API key.
+That asset is in the Pro catalog. Run `npx motion3d-mcp login` (OAuth 2.1; `--device` on headless hosts) to access owned single-buy blueprints ($7.20 / ¥49.90), your Pro/Lifetime membership, or 1 free Pro trial read per month on eligible free accounts. Or ask your agent for **"free MIT assets only"** to browse and install all **53 free MIT works & Video Skills**, all **26 `@motion3d` Shadcn/TSL blocks**, all **11 browser 3D tools**, all **18 ComfyUI camera pre-vis scripts**, and all **8 MIT Design & 3D Craft Skills** anonymously with zero API key.
 </details>
 
 ---
@@ -275,9 +279,9 @@ That asset is in the Pro catalog. Ask your agent for **"free MIT assets only"** 
 
 ```text
 AI Agent (Claude Code / Cursor / Codex / Windsurf / Antigravity / Cline / ChatGPT)
-   │  stdio JSON-RPC or Streamable HTTP (12 composable tools · v2.3.0 · v77 aligned)
+   │  stdio JSON-RPC or Streamable HTTP (12 composable tools · v2.3.1 · v3.3 aligned)
    ▼
-motion3d-mcp v2.3.0 ──▶ https://motion3d.dev/api/*, /r/* & /agent-skills-public.json
+motion3d-mcp v2.3.1 ──▶ https://motion3d.dev/api/*, /r/* & /agent-skills-public.json
    │  granular source read + cross-framework plan + safe pure-Node ZIP + 10s verify
    ▼
 ./your-project/ (Next.js / Vite React / Vue 3 / HTML) or .agents/skills/<slug>/
