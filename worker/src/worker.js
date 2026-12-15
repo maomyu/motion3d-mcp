@@ -1,5 +1,5 @@
 /**
- * Motion3D Hosted Remote Streamable HTTP MCP Server (Cloudflare Worker — v2.3.1)
+ * Motion3D Hosted Remote Streamable HTTP MCP Server (Cloudflare Worker — v2.3.2)
  * ----------------------------------------------------------------------------
  * Zero-install remote MCP endpoint: https://mcp.motion3d.dev/mcp
  *
@@ -22,7 +22,7 @@
 import { createAuth, transportSessions, metadata, authResponse, AuthFailure, requireScopes } from "./auth.js";
 import { readZipResponse, zipErrorPayload } from "../../src/zip-download.js";
 import { reportCall } from "./receipts.js";
-import { CARD_URI, CARD_MIME, CARD_TOOLS, FEED_URIS, PUBLIC_CARD_HINT, capabilityObject, language, publicAsset, validJourney, accountResult, actionUrl, getAssetCardResource, releaseOrder, securitySchemes } from "../../src/conversion-ux.js";
+import { ACCOUNT_ENTITLEMENTS_DESCRIPTION, ACCOUNT_ENTITLEMENTS_PARAM_DESCRIPTIONS, CARD_URI, CARD_MIME, CARD_TOOLS, FEED_URIS, PUBLIC_CARD_HINT, SERVER_INSTRUCTIONS, capabilityObject, language, publicAsset, validJourney, accountResult, actionUrl, getAssetCardResource, releaseOrder, securitySchemes } from "../../src/conversion-ux.js";
 import { installGate } from "../../src/source-inspector.js";
 import { rankSearchCandidates } from "../../src/search.js";
 import {
@@ -57,7 +57,7 @@ import { VERIFY_FRAMEWORKS, VERIFY_RENDERERS, buildVerifyChecklist } from "../..
 
 export const SERVER_NAME = "motion3d-mcp";
 export const SERVER_TITLE = "Motion3D Remote MCP Server";
-export const SERVER_VERSION = "2.3.1";
+export const SERVER_VERSION = "2.3.2";
 export const DEFAULT_UPSTREAM_ORIGIN = "https://motion3d.dev";
 export const REMOTE_ENDPOINT_URL = "https://mcp.motion3d.dev/mcp";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -559,9 +559,21 @@ export const TOOL_DEFINITIONS = [
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
-  { name:"get_account_entitlements", title:"Account entitlements", description:"Read current plan, ownership, monthly trial and project links.",
-    inputSchema:{type:"object",properties:{type:{type:"string",enum:["work","skill"]},slug:{type:"string"},intent:{type:"string",enum:["inspect","link"]}},additionalProperties:false},
-    annotations:{readOnlyHint:true,idempotentHint:true,destructiveHint:false} },
+  {
+    name: "get_account_entitlements",
+    title: "Account entitlements",
+    description: ACCOUNT_ENTITLEMENTS_DESCRIPTION,
+    inputSchema: {
+      type: "object",
+      properties: {
+        type: { type: "string", enum: ["work", "skill"], description: ACCOUNT_ENTITLEMENTS_PARAM_DESCRIPTIONS.type },
+        slug: { type: "string", description: ACCOUNT_ENTITLEMENTS_PARAM_DESCRIPTIONS.slug },
+        intent: { type: "string", enum: ["inspect", "link"], description: ACCOUNT_ENTITLEMENTS_PARAM_DESCRIPTIONS.intent },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
+  },
 ].map(tool => ({...tool,securitySchemes:securitySchemes(tool.name),_meta:{securitySchemes:securitySchemes(tool.name)}}));
 
 export const RESOURCE_DEFINITIONS = [
@@ -1279,8 +1291,7 @@ async function dispatchJsonRpcMessage(msg, client) {
           version: SERVER_VERSION,
           websiteUrl: "https://motion3d.dev/studio/?mode=ai",
         },
-        instructions:
-          "Motion3D MCP Server v2.3 (12 tools, zero-key free tier) lets coding agents inspect and extract modular Three.js / WebGPU / TSL / WebGL2 code (`list_asset_files` + `read_asset_file`), compose pitfall-proof Next.js / Vite React / Vue 3 / HTML integrations (`compose_motion3d_plan` with three@0.187.0 & optional pure-MIT animejs@5), verify edits (`get_verify_checklist`), share 32 open watermark-free live previews (`/preview/<slug>/?clean=1`), pull 26 free MIT @motion3d Shadcn/TSL blocks, generate 18 cinema camera previs scripts, and access Motion3D /studio/ + 11 free browser tools.",
+        instructions: SERVER_INSTRUCTIONS,
       });
     }
 

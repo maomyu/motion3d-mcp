@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-# Motion3D 官方 MCP Server（`motion3d-mcp` v2.3.1）
+# Motion3D 官方 MCP Server（`motion3d-mcp` v2.3.2）
 
 **面向自由拆件、跨框架集成与零门槛上手的官方 MCP（12 大工具 · 本地 Stdio + 远程 HTTP `https://mcp.motion3d.dev/mcp`）—— 让 Claude Code、Cursor、Codex、Windsurf、Antigravity 和 ChatGPT 免登录、零 API Key 直接按文件拆读 Three.js / WebGPU / TSL 源码、生成 Next.js / Vite React / Vue 3 / HTML 防坑集成方案、先发 32 套无水印全屏实机预览链接（`?clean=1`）给用户验货、拉取 26 套免费 MIT `@motion3d` Shadcn/TSL 区块、制作 309 套确定性 1080p/4K MP4 视频，并做 10 秒轻量自检。**
 
@@ -26,7 +26,7 @@ Stdio 的代码校验、组合方案、相机预演和 Shadcn 组件读取在登
 每端提供 12 个工具。`get_account_entitlements` 显示当前权益、每月试读余额和重置日。搜索支持 `sort="newest"` 和 UTC 时间 `since`，上新资源为 `motion3d://releases/whats-new`。商业预览列出可公开的模块、替换槽和色板。3D 作品单买价为 $7.20 / ¥49.90，付费视频技能通过会员解锁。免费账号每月可试读一次符合条件的教学片段。
 
 
-## `motion3d-mcp` v2.3.1 核心升级（12 大工具 · OAuth 2.1 + 自由拆件 + 跨框架 + 轻量自检）
+## `motion3d-mcp` v2.3.2 核心升级（12 大工具 · OAuth 2.1 + 自由拆件 + 跨框架 + 轻量自检）
 
 - **OAuth 2.1 一键登录与权益查询（`npx motion3d-mcp login` + `get_account_entitlements`）**：浏览器一键授权（无浏览器主机加 `--device`），自动识别已购单品（¥49.90 / $7.20）、Pro/终身权益、免费账号每月 1 次 Pro 试读余额，并支持 `motion3d://releases/whats-new` 订阅上新动态。
 - **按需直读源码（`list_asset_files` + `read_asset_file`）**：像拆乐高一样只读你要的单个 3D 场景、GLSL/TSL 着色器、React 区块或 `SKILL.md`，不必整包下载 ZIP；免费资产免 Key 直读，Pro 资产严格鉴权 0 字节泄露。

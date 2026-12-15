@@ -1,5 +1,14 @@
 export const SITE = "https://motion3d.dev";
 export const RESOURCE = "https://mcp.motion3d.dev/mcp";
+export const SERVER_INSTRUCTIONS =
+  "Motion3D MCP Server v2.3 (12 tools, zero-key free tier) lets coding agents inspect and extract modular Three.js / WebGPU / TSL / WebGL2 code (`list_asset_files` + `read_asset_file`), compose pitfall-proof Next.js / Vite React / Vue 3 / HTML integrations (`compose_motion3d_plan` with three@0.187.0 & optional pure-MIT animejs@5), verify edits (`get_verify_checklist`), share 32 open watermark-free live previews (`/preview/<slug>/?clean=1`), pull 26 free MIT @motion3d Shadcn/TSL blocks, generate 18 cinema camera previs scripts, and access Motion3D /studio/ + 11 free browser tools.";
+export const ACCOUNT_ENTITLEMENTS_DESCRIPTION =
+  "Inspect the signed-in Motion3D account's current subscription plan (Free, Pro Monthly, Pro Yearly, or Lifetime), verify single-purchase or membership ownership for a specific 3D work or video skill, check the free account's remaining monthly Pro module trial excerpt balance, and return recent commercial releases plus license, review, and update links. Strictly read-only with zero side effects; never charges, spends quota, or modifies billing or entitlements.";
+export const ACCOUNT_ENTITLEMENTS_PARAM_DESCRIPTIONS = {
+  type: "Optional asset type ('work' or 'skill') to verify ownership and monthly Pro trial eligibility for one specific 3D work or video skill. Must be provided together with 'slug'; omit both to return only the global account plan and trial balance summary.",
+  slug: "Optional unique asset slug (e.g., 'stratum-echo' or 'kinetic-orb-showreel-ident') to check entitlement status for a single item. Must be provided together with 'type'; omit both to return only the global account plan, owned works, and trial quota summary.",
+  intent: "Optional caller intent context: 'inspect' (default) to check current subscription plan, owned works, and monthly trial balance, or 'link' when verifying an active account connection and retrieving license, review, and update links. Strictly read-only in both modes.",
+};
 export const CARD_URI = "ui://motion3d/asset-card-v1.html";
 export const CARD_MIME = "text/html;profile=mcp-app";
 export const FEED_URIS = ["motion3d://releases/whats-new", "motion3d://catalog/whats-new"];
@@ -232,7 +241,7 @@ addEventListener("message",e=>{if(e.source!==host)return;const m=e.data;if(m?.js
   }
   if(m.method==="ui/notifications/tool-result"){lastResult=m.params||{};draw(lastResult)}
 });
-request("ui/initialize",{appInfo:{name:"Motion3D",version:"2.3.1"},appCapabilities:{},protocolVersion:"2026-01-26"});
+request("ui/initialize",{appInfo:{name:"Motion3D",version:"2.3.2"},appCapabilities:{},protocolVersion:"2026-01-26"});
 </script></html>`;
 }
 

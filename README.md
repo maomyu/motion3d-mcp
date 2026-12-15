@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-# Motion3D MCP Server (`motion3d-mcp` v2.3.1)
+# Motion3D MCP Server (`motion3d-mcp` v2.3.2)
 
 **Official composable 3D & Video MCP server (12 tools · Local Stdio + Remote HTTP `https://mcp.motion3d.dev/mcp`) — let Claude Code, Cursor, Codex, Windsurf, Antigravity & ChatGPT inspect and extract individual Three.js / WebGPU / TSL files on demand, compose bug-free Next.js / Vite React / Vue 3 / HTML integrations, share 32 open watermark-free fullscreen 3D previews (`/preview/<slug>/?clean=1`), pull 26 free MIT `@motion3d` Shadcn blocks (14 WebGPU + TSL), render 309 deterministic 1080p/4K MP4 Video Skills (41 free), and run 10-second verification checks — zero API key required to start.**
 
@@ -29,7 +29,7 @@ Both transports expose 12 tools. `get_account_entitlements` shows current owners
 
 The hosted remote endpoint (`https://mcp.motion3d.dev/mcp`) runs on Cloudflare Workers with OAuth 2.1 verification and signed session receipts. Self-hosters deploying the Worker via the `cf` CLI can follow the environment template in `worker/wrangler.toml` (keep all signing secrets outside version control).
 
-## What's New in `motion3d-mcp` v2.3.1 (OAuth 2.1, 12 Composable Tools & Cross-Framework Setup)
+## What's New in `motion3d-mcp` v2.3.2 (OAuth 2.1, 12 Composable Tools & Cross-Framework Setup)
 
 - **12 Composable MCP Tools (100% shared across Local Stdio & Remote Worker `https://mcp.motion3d.dev/mcp`):**
   - **NEW `get_account_entitlements` + OAuth 2.1 `npx motion3d-mcp login`** — Sign in cleanly via browser PKCE (`--device` for headless servers), inspect owned blueprints, check monthly Pro trial read reset dates, and read `motion3d://releases/whats-new` for the live release feed.
@@ -279,9 +279,9 @@ That asset is in the Pro catalog. Run `npx motion3d-mcp login` (OAuth 2.1; `--de
 
 ```text
 AI Agent (Claude Code / Cursor / Codex / Windsurf / Antigravity / Cline / ChatGPT)
-   │  stdio JSON-RPC or Streamable HTTP (12 composable tools · v2.3.1 · v3.3 aligned)
+   │  stdio JSON-RPC or Streamable HTTP (12 composable tools · v2.3.2 · v3.3 aligned)
    ▼
-motion3d-mcp v2.3.1 ──▶ https://motion3d.dev/api/*, /r/* & /agent-skills-public.json
+motion3d-mcp v2.3.2 ──▶ https://motion3d.dev/api/*, /r/* & /agent-skills-public.json
    │  granular source read + cross-framework plan + safe pure-Node ZIP + 10s verify
    ▼
 ./your-project/ (Next.js / Vite React / Vue 3 / HTML) or .agents/skills/<slug>/

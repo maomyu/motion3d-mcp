@@ -181,7 +181,7 @@ test("GET /health and /.well-known/mcp/server-card.json return valid discovery m
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, "2.3.1");
+  assert.equal(health.version, "2.3.2");
   assert.equal(health.version, SERVER_VERSION);
   assert.equal(health.tools, 12);
   assert.equal(health.open_live_previews, 32);
@@ -226,6 +226,8 @@ test("Streamable HTTP MCP lifecycle: initialize, notification 202, tools/list, t
   const initBody = await initRes.json();
   assert.equal(initBody.result.protocolVersion, "2025-03-26");
   assert.equal(initBody.result.serverInfo.name, "motion3d-mcp");
+  assert.equal(typeof initBody.result.instructions, "string");
+  assert.ok(initBody.result.instructions.length > 100, "remote initialize must include non-empty instructions");
 
   // 2. notification -> 202 Accepted
   const notifRes = await worker.fetch(
@@ -263,6 +265,21 @@ test("Streamable HTTP MCP lifecycle: initialize, notification 202, tools/list, t
       "get_account_entitlements",
     ]
   );
+
+  const entitlementsTool = listBody.result.tools.find((t) => t.name === "get_account_entitlements");
+  const entitlementsWords = entitlementsTool.description.trim().split(/\s+/).length;
+  assert.ok(
+    entitlementsWords >= 45 && entitlementsWords <= 80,
+    `remote get_account_entitlements description should be 45-80 words (got ${entitlementsWords})`
+  );
+  for (const key of ["type", "slug", "intent"]) {
+    const propDesc = entitlementsTool.inputSchema?.properties?.[key]?.description;
+    assert.equal(typeof propDesc, "string", `remote get_account_entitlements.${key} must have description`);
+    assert.ok(propDesc.trim().length >= 20, `remote get_account_entitlements.${key} description too short`);
+  }
+  assert.match(entitlementsTool.inputSchema.properties.type.description, /together with 'slug'/i);
+  assert.match(entitlementsTool.inputSchema.properties.slug.description, /together with 'type'/i);
+  assert.match(entitlementsTool.inputSchema.properties.intent.description, /inspect.*link/i);
 
   // 4. search_motion3d_works
   const searchRes = await worker.fetch(

@@ -90,14 +90,15 @@ function buildTestZip(entries) {
 
 /* ==================== 1. Manifest & Version Parity ==================== */
 
-test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.3.1)", () => {
+test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.3.2)", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(fs.readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   const workerPkg = JSON.parse(fs.readFileSync(new URL("../worker/package.json", import.meta.url), "utf8"));
   const workerLock = JSON.parse(fs.readFileSync(new URL("../worker/package-lock.json", import.meta.url), "utf8"));
   const srv = JSON.parse(fs.readFileSync(new URL("../server.json", import.meta.url), "utf8"));
 
-  assert.equal(pkg.version, "2.3.1");
+  assert.equal(pkg.version, "2.3.2");
+  assert.ok(pkg.description.length > 0 && pkg.description.length <= 220, `package.json description must be <= 220 chars (got ${pkg.description.length})`);
   assert.equal(PKG_VERSION, pkg.version);
   assert.equal(SERVER_VERSION, pkg.version);
   assert.equal(workerPkg.version, pkg.version);
@@ -1362,6 +1363,8 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
     });
     assert.equal(init.result.serverInfo.name, "motion3d-mcp");
     assert.equal(init.result.serverInfo.version, PKG_VERSION);
+    assert.equal(typeof init.result.instructions, "string");
+    assert.ok(init.result.instructions.length > 100, "stdio initialize must include non-empty instructions");
 
     child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
 
@@ -1381,6 +1384,21 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       "search_motion3d_skills",
       "search_motion3d_works",
     ]);
+
+    const entitlementsTool = list.result.tools.find((t) => t.name === "get_account_entitlements");
+    const entitlementsWords = entitlementsTool.description.trim().split(/\s+/).length;
+    assert.ok(
+      entitlementsWords >= 45 && entitlementsWords <= 80,
+      `stdio get_account_entitlements description should be 45-80 words (got ${entitlementsWords})`
+    );
+    for (const key of ["type", "slug", "intent"]) {
+      const propDesc = entitlementsTool.inputSchema?.properties?.[key]?.description;
+      assert.equal(typeof propDesc, "string", `stdio get_account_entitlements.${key} must have description`);
+      assert.ok(propDesc.trim().length >= 20, `stdio get_account_entitlements.${key} description too short`);
+    }
+    assert.match(entitlementsTool.inputSchema.properties.type.description, /together with 'slug'/i);
+    assert.match(entitlementsTool.inputSchema.properties.slug.description, /together with 'type'/i);
+    assert.match(entitlementsTool.inputSchema.properties.intent.description, /inspect.*link/i);
 
     const worksTool = list.result.tools.find((t) => t.name === "search_motion3d_works");
     assert.deepEqual(worksTool.inputSchema.properties.pillar.enum, WEB_PILLARS);

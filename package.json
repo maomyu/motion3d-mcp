@@ -1,6 +1,6 @@
 {
   "name": "motion3d-mcp",
-  "version": "2.3.1",
+  "version": "2.3.2",
   "mcpName": "io.github.maomyu/motion3d-mcp",
   "description": "Official Motion3D MCP server & CLI (HTTP + stdio) — 12 tools with OAuth 2.1 for Three.js/WebGPU/TSL code, Next/Vite/Vue plans, 26 MIT Shadcn blocks, 32 3D previews & 309 MP4 Video Skills.",
   "type": "module",

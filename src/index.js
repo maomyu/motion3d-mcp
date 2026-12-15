@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Motion3D Official MCP (Model Context Protocol) Server & CLI (v2.3.1)
+ * Motion3D Official MCP (Model Context Protocol) Server & CLI (v2.3.2)
  * ----------------------------------------------------------------------------
  * Dual-runtime bridge to Motion3D (https://motion3d.dev) — aligned with v77:
  *  - search_motion3d_works     Search 108 3D websites, sections, components & shaders (32 open previews)
@@ -24,7 +24,7 @@
 
 import { randomUUID } from "node:crypto";
 import { runLoginCommand } from "./oauth-cli.js";
-import { CARD_URI, CARD_MIME, CARD_TOOLS, FEED_URIS, PUBLIC_CARD_HINT, accountResult, actionUrl, capabilityObject, getAssetCardResource, language, publicAsset, releaseOrder, securitySchemes, supportsApps, validJourney } from "./conversion-ux.js";
+import { ACCOUNT_ENTITLEMENTS_DESCRIPTION, ACCOUNT_ENTITLEMENTS_PARAM_DESCRIPTIONS, CARD_URI, CARD_MIME, CARD_TOOLS, FEED_URIS, PUBLIC_CARD_HINT, SERVER_INSTRUCTIONS, accountResult, actionUrl, capabilityObject, getAssetCardResource, language, publicAsset, releaseOrder, securitySchemes, supportsApps, validJourney } from "./conversion-ux.js";
 import { offlineClient } from "./offline-tools.js";
 import { installGate } from "./source-inspector.js";
 import fs from "node:fs";
@@ -137,10 +137,15 @@ async function resolveAssetType(client, slug, requestedType = "auto") {
   return null;
 }
 
-const server = new McpServer({
-  name: "motion3d-mcp",
-  version: PKG_VERSION,
-});
+const server = new McpServer(
+  {
+    name: "motion3d-mcp",
+    version: PKG_VERSION,
+  },
+  {
+    instructions: SERVER_INSTRUCTIONS,
+  }
+);
 
 let protocolVersion;
 const releaseInputs = { sort:z.enum(["relevance","newest"]).optional(), since:z.string().optional(),
@@ -168,7 +173,7 @@ function reportAnonymousStdioLock(scoped, asset) {
 function registerTool(name,description,inputSchema,handler) {
   const _meta={securitySchemes:securitySchemes(name)};
   const registration=server.registerTool(name,{description,inputSchema:z.object(inputSchema).strict(),_meta,
-    ...(name==="get_account_entitlements"?{annotations:{readOnlyHint:true,idempotentHint:true}}:{})}, async (args,extra)=>{
+    ...(name==="get_account_entitlements"?{annotations:{readOnlyHint:true,idempotentHint:true,destructiveHint:false}}:{})}, async (args,extra)=>{
     try {
       const pair=args.connect_code && ["search_motion3d_works","list_motion3d_tools"].includes(name);
       if (localTools.has(name) && !pair) return await handler(args, offlineClient(client.baseUrl), extra);
@@ -1034,9 +1039,11 @@ registerTool(
   }
 );
 
-registerTool("get_account_entitlements","Read account entitlements, trial balance and project links.",{
-  type:z.enum(["work","skill"]).optional(),slug:z.string().optional(),intent:z.enum(["inspect","link"]).optional()
-},(args,client)=>accountResult(client,args));
+registerTool("get_account_entitlements", ACCOUNT_ENTITLEMENTS_DESCRIPTION, {
+  type: z.enum(["work", "skill"]).optional().describe(ACCOUNT_ENTITLEMENTS_PARAM_DESCRIPTIONS.type),
+  slug: z.string().optional().describe(ACCOUNT_ENTITLEMENTS_PARAM_DESCRIPTIONS.slug),
+  intent: z.enum(["inspect", "link"]).optional().describe(ACCOUNT_ENTITLEMENTS_PARAM_DESCRIPTIONS.intent),
+}, (args, client) => accountResult(client, args));
 
 server.registerResource("asset_card",CARD_URI,{mimeType:CARD_MIME},()=>getAssetCardResource(CARD_URI));
 for (const [i, uri] of FEED_URIS.entries()) server.registerResource(i?"catalog_whats_new":"whats_new",uri,{mimeType:"application/json"},
