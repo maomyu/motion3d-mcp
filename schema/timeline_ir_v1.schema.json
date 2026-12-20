@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://motion3d.dev/schemas/timeline_ir_v1.schema.json",
+  "title": "Motion3D Render API Timeline IR v1.0",
+  "description": "Unified deterministic timeline intermediate representation shared across billboard, layercut, vox-collage, and variety-collage styles using the 4-layer sandwich compositing protocol (z=10 bg, z=20 mid_behind_subject, z=30 subject_fg, z=40 front_overlay).",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project_id",
+    "style",
+    "canvas",
+    "safe_zone",
+    "theme_tokens",
+    "tracks"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "billboard",
+        "layercut",
+        "vox-collage",
+        "variety-collage"
+      ]
+    },
+    "canvas": {
+      "type": "object",
+      "required": ["width", "height", "fps", "duration"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 320, "default": 1080 },
+        "height": { "type": "integer", "minimum": 320, "default": 1920 },
+        "fps": { "type": "number", "minimum": 15, "maximum": 120, "default": 30 },
+        "duration": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "safe_zone": {
+      "type": "object",
+      "required": ["top", "bottom", "left", "right"],
+      "properties": {
+        "top": { "type": "number", "minimum": 0 },
+        "bottom": { "type": "number", "minimum": 0 },
+        "left": { "type": "number", "minimum": 0 },
+        "right": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "theme_tokens": {
+      "type": "object",
+      "required": ["accent", "font_display", "font_body"],
+      "properties": {
+        "accent": { "type": "string" },
+        "accent_secondary": { "type": "string" },
+        "bg_dark": { "type": "string" },
+        "text_primary": { "type": "string" },
+        "text_muted": { "type": "string" },
+        "glass_tint": { "type": "string" },
+        "font_display": { "type": "string" },
+        "font_body": { "type": "string" },
+        "font_serif": { "type": "string" },
+        "metallic_stops": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "color_grade": {
+          "type": "object",
+          "properties": {
+            "exposure": { "type": "number" },
+            "contrast": { "type": "number" },
+            "saturation": { "type": "number" },
+            "vignette": { "type": "number" },
+            "warmth": { "type": "number" }
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "tracks": {
+      "type": "object",
+      "required": [
+        "audio_master",
+        "subject_layer",
+        "scenes",
+        "captions",
+        "sfx_events"
+      ],
+      "properties": {
+        "audio_master": {
+          "type": "object",
+          "required": ["src", "duration", "word_timings"],
+          "properties": {
+            "src": { "type": "string" },
+            "source_raw": { "type": "string" },
+            "sample_rate": { "type": "integer", "default": 48000 },
+            "channels": { "type": "integer", "default": 2 },
+            "duration": { "type": "number", "exclusiveMinimum": 0 },
+            "tempo_factor": { "type": "number", "default": 1.0 },
+            "lufs_target": { "type": "number", "default": -14.0 },
+            "word_timings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["word", "start", "end"],
+                "properties": {
+                  "word": { "type": "string" },
+                  "start": { "type": "number", "minimum": 0 },
+                  "end": { "type": "number", "minimum": 0 },
+                  "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "segment_id": { "type": "integer" }
+                }
+              }
+            },
+            "segments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["start", "end", "text"],
+                "properties": {
+                  "id": { "type": "integer" },
+                  "start": { "type": "number", "minimum": 0 },
+                  "end": { "type": "number", "minimum": 0 },
+                  "text": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "subject_layer": {
+          "type": "object",
+          "required": ["mode", "face_track"],
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "auto_matte",
+                "alpha_webm",
+                "chroma_key",
+                "pip",
+                "card",
+                "split",
+                "none"
+              ]
+            },
+            "matte_model": { "type": "string" },
+            "matte_license": { "type": "string" },
+            "video_url": { "type": "string" },
+            "matte_frames_dir": { "type": "string" },
+            "bg_frames_dir": { "type": "string" },
+            "fg_frames_dir": { "type": "string" },
+            "frame_count": { "type": "integer", "minimum": 0 },
+            "fps": { "type": "number", "minimum": 1 },
+            "head_lock": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "strength": { "type": "number", "minimum": 0, "maximum": 1 },
+                "target_x": { "type": "number" },
+                "target_y": { "type": "number" },
+                "base_scale": { "type": "number" }
+              }
+            },
+            "face_track": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["frame", "t", "detected", "bbox"],
+                "properties": {
+                  "frame": { "type": "integer", "minimum": 0 },
+                  "t": { "type": "number", "minimum": 0 },
+                  "detected": { "type": "boolean" },
+                  "bbox": {
+                    "type": "object",
+                    "required": ["x", "y", "w", "h"],
+                    "properties": {
+                      "x": { "type": "number" },
+                      "y": { "type": "number" },
+                      "w": { "type": "number" },
+                      "h": { "type": "number" }
+                    }
+                  },
+                  "head_top_y": { "type": "number" },
+                  "eye_y": { "type": "number" },
+                  "chin_y": { "type": "number" },
+                  "center_x": { "type": "number" },
+                  "center_y": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "scenes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "start", "end", "layers"],
+            "properties": {
+              "id": { "type": "string" },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "talking_head",
+                  "cutaway_fluted",
+                  "cutaway_3d_flythrough",
+                  "collage_card",
+                  "split_screen",
+                  "vox_scene",
+                  "variety_talk"
+                ]
+              },
+              "start": { "type": "number", "minimum": 0 },
+              "end": { "type": "number", "exclusiveMinimum": 0 },
+              "transition_in": { "$ref": "#/$defs/transition" },
+              "transition_out": { "$ref": "#/$defs/transition" },
+              "camera": {
+                "type": "object",
+                "properties": {
+                  "zoom_start": { "type": "number", "default": 1.0 },
+                  "zoom_end": { "type": "number", "default": 1.0 },
+                  "pan_x": { "type": "number", "default": 0 },
+                  "pan_y": { "type": "number", "default": 0 },
+                  "shake_beats": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["t", "intensity"],
+                      "properties": {
+                        "t": { "type": "number" },
+                        "intensity": { "type": "number" }
+                      }
+                    }
+                  }
+                }
+              },
+              "layers": {
+                "type": "object",
+                "required": [
+                  "z10_bg",
+                  "z20_mid_behind_subject",
+                  "z30_subject_fg",
+                  "z40_front_overlay"
+                ],
+                "properties": {
+                  "z10_bg": {
+                    "type": "object",
+                    "required": ["type"],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "video_graded",
+                          "fluted_glass",
+                          "fluted_glass_3d",
+                          "solid",
+                          "paper_texture"
+                        ]
+                      },
+                      "vignette": { "type": "number" },
+                      "top_darken": { "type": "number" },
+                      "diagonal_split": { "type": "boolean" },
+                      "tint": { "type": "string" }
+                    },
+                    "additionalProperties": true
+                  },
+                  "z20_mid_behind_subject": {
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/layer_element" }
+                  },
+                  "z30_subject_fg": {
+                    "type": "object",
+                    "required": ["visible"],
+                    "properties": {
+                      "visible": { "type": "boolean" },
+                      "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+                      "scale": { "type": "number" },
+                      "offset_x": { "type": "number" },
+                      "offset_y": { "type": "number" },
+                      "light_wrap": { "type": "number", "minimum": 0, "maximum": 1 }
+                    },
+                    "additionalProperties": true
+                  },
+                  "z40_front_overlay": {
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/layer_element" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "captions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "start", "end", "text"],
+            "properties": {
+              "id": { "type": "string" },
+              "start": { "type": "number", "minimum": 0 },
+              "end": { "type": "number", "minimum": 0 },
+              "text": { "type": "string" },
+              "style": { "type": "string" },
+              "y_norm": { "type": "number" }
+            }
+          }
+        },
+        "sfx_events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "t", "sfx"],
+            "properties": {
+              "id": { "type": "string" },
+              "t": { "type": "number", "minimum": 0 },
+              "sfx": {
+                "type": "string",
+                "enum": [
+                  "whip_whoosh",
+                  "sub_slam",
+                  "ui_pop",
+                  "glass_chime",
+                  "tick_click",
+                  "riser_swoosh",
+                  "paper_tear",
+                  "page_flip",
+                  "camera_shutter",
+                  "stamp_thud",
+                  "train_chug",
+                  "typewriter_tick",
+                  "boing",
+                  "ding_sparkle",
+                  "comic_pop",
+                  "tape_rip",
+                  "drum_hit"
+                ]
+              },
+              "gain_db": { "type": "number", "default": -6.0 },
+              "pan": { "type": "number", "minimum": -1, "maximum": 1, "default": 0 }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "transition": {
+      "type": "object",
+      "required": ["type", "duration"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["none", "whip_cut", "cross_dissolve", "glass_wipe", "zoom_punch"]
+        },
+        "duration": { "type": "number", "minimum": 0 },
+        "direction": { "type": "string", "enum": ["left", "right", "up", "down"] }
+      }
+    },
+    "layer_element": {
+      "type": "object",
+      "required": ["id", "type", "start", "end"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "start": { "type": "number", "minimum": 0 },
+        "end": { "type": "number", "minimum": 0 },
+        "text": { "type": "string" },
+        "subtext": { "type": "string" },
+        "items": { "type": "array" },
+        "anchor": {
+          "type": "object",
+          "properties": {
+            "x_norm": { "type": "number" },
+            "y_norm": { "type": "number" },
+            "avoid_face": { "type": "boolean" },
+            "align": { "type": "string", "enum": ["left", "center", "right"] }
+          }
+        },
+        "style": { "type": "object" },
+        "anim": { "type": "object" },
+        "props": { "type": "object" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -73,6 +73,26 @@ import {
 } from "./cli-config.js";
 import { runVerifyCommand } from "./cli-verify.js";
 
+const VIDEO_IDEM_KEY_RE = /^[\w-]{16,96}$/;
+let _videoEngine = null;
+async function getVideoEngine() {
+  if (!_videoEngine) {
+    const { VideoLocalEngine, DEFAULT_VIDEO_RUNTIME_ROOT } = await import("./video-engine.mjs");
+    _videoEngine = new VideoLocalEngine({
+      stage1Root: process.env.MOTION3D_STAGE1_ROOT || DEFAULT_VIDEO_RUNTIME_ROOT,
+      brainUrl: process.env.MOTION3D_BRAIN_URL || "https://video-api.motion3d.dev",
+    });
+  }
+  return _videoEngine;
+}
+
+for (const sig of ["SIGINT", "SIGTERM"]) {
+  process.on(sig, () => {
+    try { _videoEngine?.shutdown(); } catch { /* noop */ }
+    process.exit(0);
+  });
+}
+
 const client = new Motion3DClient();
 
 function withMcpUtm(rawUrl, campaign = "browse") {
@@ -151,7 +171,17 @@ let protocolVersion;
 const releaseInputs = { sort:z.enum(["relevance","newest"]).optional(), since:z.string().optional(),
   connect_code:z.string().regex(/^[A-Za-z0-9_-]{22}$/).optional() };
 const appRegistrations = new Map();
-const localTools = new Set(["get_verify_checklist", "compose_motion3d_plan", "get_camera_previs_script", "get_shadcn_tsl_block", "list_motion3d_tools"]);
+const localTools = new Set([
+  "get_verify_checklist",
+  "compose_motion3d_plan",
+  "get_camera_previs_script",
+  "get_shadcn_tsl_block",
+  "list_motion3d_tools",
+  "video_list_styles",
+  "video_setup_runtime",
+  "video_render_short",
+  "video_check_job",
+]);
 const pendingJourneys = new Map();
 /**
  * An anonymous local lock card exists only in this process. Mirror it through the Remote resource server,
@@ -170,10 +200,12 @@ function reportAnonymousStdioLock(scoped, asset) {
     mirror.remoteTool("list_asset_files", { type: asset.type, slug: asset.slug }).catch(() => {});
   } catch {}
 }
-function registerTool(name,description,inputSchema,handler) {
+function registerTool(name,description,inputSchema,handler,extraOpts={}) {
   const _meta={securitySchemes:securitySchemes(name)};
+  const annotations = extraOpts.annotations ||
+    (name==="get_account_entitlements"?{readOnlyHint:true,idempotentHint:true,destructiveHint:false}:undefined);
   const registration=server.registerTool(name,{description,inputSchema:z.object(inputSchema).strict(),_meta,
-    ...(name==="get_account_entitlements"?{annotations:{readOnlyHint:true,idempotentHint:true,destructiveHint:false}}:{})}, async (args,extra)=>{
+    ...(annotations?{annotations}:{})}, async (args,extra)=>{
     try {
       const pair=args.connect_code && ["search_motion3d_works","list_motion3d_tools"].includes(name);
       if (localTools.has(name) && !pair) return await handler(args, offlineClient(client.baseUrl), extra);
@@ -1045,6 +1077,184 @@ registerTool("get_account_entitlements", ACCOUNT_ENTITLEMENTS_DESCRIPTION, {
   intent: z.enum(["inspect", "link"]).optional().describe(ACCOUNT_ENTITLEMENTS_PARAM_DESCRIPTIONS.intent),
 }, (args, client) => accountResult(client, args));
 
+/* ---------------- Tools 13-16: Motion3D Video MCP (Local Muscle + Cloud Brain) ---------------- */
+
+registerTool(
+  "video_list_styles",
+  "List all 4 Motion3D Video styles (billboard, layercut, vox-collage, variety-collage), current account entitlements/remaining free trials, and local GPU/CPU readiness.",
+  {},
+  async () => {
+    const res = await (await getVideoEngine()).listStyles();
+    return jsonToolResponse(res);
+  },
+  {
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+  }
+);
+
+registerTool(
+  "video_setup_runtime",
+  "Diagnose local Chrome/Chromium/Edge, FFmpeg, Python/ONNXRuntime providers, zero-PyAV CTranslate2 Whisper cache, and verify locked SHA-256 ONNX matting weights (optionally downloading missing weights atomically).",
+  {
+    style_id: z
+      .enum(["all", "billboard", "layercut", "vox-collage", "variety-collage"])
+      .optional()
+      .describe("Target style to check model requirements for (default: all)."),
+    download_models: z
+      .boolean()
+      .optional()
+      .describe("When true, atomically downloads missing ONNX matting weights and verifies locked SHA-256 (default: false)."),
+  },
+  async ({ style_id, download_models }) => {
+    const res = await (await getVideoEngine()).setupRuntime(style_id || "all", {
+      downloadModels: Boolean(download_models),
+    });
+    return jsonToolResponse(res);
+  },
+  {
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  }
+);
+
+registerTool(
+  "video_render_short",
+  "Render a broadcast-grade 1080p BT.709 -14 LUFS short video locally while keeping raw media 100% on-device (0 bytes uploaded). Uploads <=30KB metadata to Cloud Brain for IR compilation & signed style bundle delivery. Defaults to async=true (<500ms return) — poll progress via video_check_job.",
+  {
+    style_id: z
+      .enum(["billboard", "layercut", "vox-collage", "variety-collage"])
+      .describe("Visual style ID to render."),
+    input_video_path: z
+      .string()
+      .optional()
+      .describe("Optional local path to raw talking-head MP4 (stays 100% local, never uploaded)."),
+    voiceover_path: z
+      .string()
+      .optional()
+      .describe("Optional local path to narration WAV/MP3 for documentary or collage styles."),
+    script_text: z
+      .string()
+      .optional()
+      .describe("Optional script or spoken copy lines when rendering without pre-aligned ASR."),
+    language: z
+      .string()
+      .optional()
+      .describe("Optional ASR language code (default: auto; e.g. en, zh)."),
+    aspect_ratio: z
+      .enum(["9:16", "16:9"])
+      .optional()
+      .describe("Output canvas aspect ratio (default: 9:16; vox-collage also supports 16:9)."),
+    quality: z
+      .enum(["auto", "studio", "fast"])
+      .optional()
+      .describe("Hardware-adaptive portrait matting tier (default: auto)."),
+    theme_accent: z
+      .string()
+      .optional()
+      .describe("Optional hex accent color override such as #D4FF3F."),
+    beat_hints_json: z
+      .string()
+      .optional()
+      .describe('Optional JSON string array of per-beat word overrides: [{"giant_word":"store","outline_word":"honest","checklist_items":["Products","Payments","Orders"]}].'),
+    idem_key: z
+      .string()
+      .optional()
+      .describe("Optional idempotency key (16-96 chars, [A-Za-z0-9_-]) so retries never burn extra quota."),
+    output_path: z
+      .string()
+      .optional()
+      .describe("Optional destination path for the final MP4 file."),
+    async: z
+      .boolean()
+      .optional()
+      .describe("Run render asynchronously and return local_job_id immediately (default: true)."),
+  },
+  async (args) => {
+    if (args.idem_key !== undefined && !VIDEO_IDEM_KEY_RE.test(args.idem_key)) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: "Invalid argument: 'idem_key' must be 16-96 chars matching ^[A-Za-z0-9_-]{16,96}$." }],
+      };
+    }
+    let parsedBeatHints;
+    if (args.beat_hints_json !== undefined) {
+      try {
+        parsedBeatHints = JSON.parse(args.beat_hints_json);
+        if (!Array.isArray(parsedBeatHints)) throw new Error("beat_hints_json must parse to a JSON array");
+      } catch (err) {
+        return {
+          isError: true,
+          content: [{ type: "text", text: `Invalid argument: 'beat_hints_json' invalid JSON array (${err.message}).` }],
+        };
+      }
+    }
+    const res = await (await getVideoEngine()).startRenderJob({
+      style_id: args.style_id,
+      input_video_path: args.input_video_path,
+      voiceover_path: args.voiceover_path,
+      script_text: args.script_text,
+      language: args.language,
+      aspect_ratio: args.aspect_ratio || "9:16",
+      quality: args.quality || "auto",
+      theme_accent: args.theme_accent,
+      beat_hints: parsedBeatHints,
+      idem_key: args.idem_key,
+      output_path: args.output_path,
+      async: args.async !== false,
+    });
+    const isErr = res?.status === "failed";
+    return {
+      isError: isErr,
+      content: [{ type: "text", text: JSON.stringify(res, null, 2) }],
+      structuredContent: res,
+    };
+  },
+  {
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+  }
+);
+
+registerTool(
+  "video_check_job",
+  "Poll real-time stage, progress percentage, final MP4 path, 4-frame QA sheet, remaining trials, or upgrade_url for an async local render job.",
+  {
+    local_job_id: z
+      .string()
+      .min(1)
+      .describe("Local job ID returned by video_render_short."),
+  },
+  async ({ local_job_id }) => {
+    const res = (await getVideoEngine()).checkJob(local_job_id);
+    return {
+      isError: Boolean(res?.error),
+      content: [{ type: "text", text: JSON.stringify(res, null, 2) }],
+      structuredContent: res,
+    };
+  },
+  {
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  }
+);
+
 server.registerResource("asset_card",CARD_URI,{mimeType:CARD_MIME},()=>getAssetCardResource(CARD_URI));
 for (const [i, uri] of FEED_URIS.entries()) server.registerResource(i?"catalog_whats_new":"whats_new",uri,{mimeType:"application/json"},
   async()=>({contents:[{uri,mimeType:"application/json",text:JSON.stringify(await client.getFeed())}]}));
@@ -1248,17 +1458,18 @@ async function runCliCheck() {
 
   const lines = [
     "",
-    `  Motion3D MCP Server v${PKG_VERSION} (12 MCP Tools · Composable 3D & Video)`,
+    `  Motion3D MCP Server v${PKG_VERSION} (16 MCP Tools · Composable 3D & Local Video MCP)`,
     "  ────────────────────────────────────────────────────────────────────",
     stats
       ? `  [OK] Connected to ${client.baseUrl}`
       : `  [!] Could not reach ${statsUrl} (${reachErr}) — check your network if offline`,
     `  Catalog:  ${allTotal} live assets · ${freeTotal} Free MIT (${worksFree} 3D Web + ${skillsFree} Video Skills) + ${shadcnTotal} Shadcn/TSL Blocks + 32 Open Previews + ${toolsTotal} Browser Tools + ${agentSkillsTotal} MIT Craft Skills`,
     `  Auth:     ${client.hasApiKey ? `Configured (${client.maskedApiKey} via ${client.authSource})` : `Anonymous free tier (zero key needed for all ${freeTotal} free MIT assets & ${shadcnTotal} Shadcn/TSL blocks)`}`,
-    `  Tools:    search_motion3d_works · search_motion3d_skills · get_motion3d_asset_detail · list_asset_files · read_asset_file · compose_motion3d_plan · get_verify_checklist · install_motion3d_asset · list_motion3d_tools · get_shadcn_tsl_block · get_camera_previs_script · get_account_entitlements`,
+    `  Tools:    search_motion3d_works · search_motion3d_skills · get_motion3d_asset_detail · list_asset_files · read_asset_file · compose_motion3d_plan · get_verify_checklist · install_motion3d_asset · list_motion3d_tools · get_shadcn_tsl_block · get_camera_previs_script · get_account_entitlements · video_list_styles · video_setup_runtime · video_render_short · video_check_job`,
     "",
     "  1-Line Setup (Auto-merges config safely & creates backup):",
     "    npx motion3d-mcp setup claude-code   # or cursor | codex | windsurf | antigravity | cline",
+    "    npx motion3d-mcp setup-video         # diagnose Chrome/FFmpeg/Python/ONNX runtime for local Video MCP",
     "    npx motion3d-mcp activate <m3d_key>  # optional for Pro members (saved 0600 in ~/.motion3d/config.json)",
     "    npx motion3d-mcp verify ./src        # 10-second static + optional canvas/video verify",
     "",
@@ -1273,12 +1484,14 @@ async function runCliCheck() {
 function printCliHelp() {
   console.log(
     [
-      `motion3d-mcp v${PKG_VERSION} — Official Motion3D MCP Server & Composable 3D CLI (12 tools)`,
+      `motion3d-mcp v${PKG_VERSION} — Official Motion3D MCP Server & Composable 3D + Video CLI (16 tools)`,
       "",
       "CLI Commands:",
       "  npx motion3d-mcp login [--device] [--no-open] [--json]",
       "  npx motion3d-mcp setup <agent> [--dry-run] [--remote] [--project]",
       "      Auto-configure Claude Code, Cursor, Codex, Windsurf, Antigravity, or Cline.",
+      "  npx motion3d-mcp setup-video [--style all|billboard|layercut|vox-collage|variety-collage] [--download-models] [--json]",
+      "      Diagnose local Chrome/FFmpeg/Python/ONNXRuntime stack and verify SHA-256 locked ONNX matting weights.",
       "  npx motion3d-mcp activate <m3d_token> [--offline]",
       "      Verify and store Pro API Token in ~/.motion3d/config.json (mode 0600).",
       "  npx motion3d-mcp status",
@@ -1297,12 +1510,37 @@ function printCliHelp() {
   );
 }
 
+async function runSetupVideoCommand(argv) {
+  if (argv.includes("--help") || argv.includes("-h")) {
+    console.log(
+      "Usage: npx motion3d-mcp setup-video [--style all|billboard|layercut|vox-collage|variety-collage] [--download-models] [--json]",
+    );
+    return 0;
+  }
+  let styleId = "all";
+  let downloadModels = false;
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--style" && argv[i + 1]) {
+      styleId = argv[++i];
+    } else if (argv[i] === "--download-models") {
+      downloadModels = true;
+    }
+  }
+  const res = await (await getVideoEngine()).setupRuntime(styleId, { downloadModels });
+  console.log(JSON.stringify(res, null, 2));
+  return res.ready ? 0 : 1;
+}
+
 async function main() {
   const argv = process.argv.slice(2);
   const sub = argv[0];
 
   if (sub === "setup") {
     process.exitCode = await runSetupCommand(argv.slice(1));
+    return;
+  }
+  if (sub === "setup-video") {
+    process.exitCode = await runSetupVideoCommand(argv.slice(1));
     return;
   }
   if (sub === "login") {

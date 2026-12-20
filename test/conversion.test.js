@@ -332,7 +332,7 @@ test("A live stdio process observes login, account switching, payment and logout
     clientInfo: { name: "test", version: "1" },
   });
   const tools = (await rpc("tools/list")).tools;
-  assert.equal(tools.length, 12);
+  assert.equal(tools.length, 16);
   assert.deepEqual(tools.filter(t => t._meta?.ui?.resourceUri === CARD_URI).map(t=>t.name), ["get_motion3d_asset_detail"]);
   for (const name of ["list_asset_files","read_asset_file"])
     assert.match(tools.find(t=>t.name === name).description,/without a token/);

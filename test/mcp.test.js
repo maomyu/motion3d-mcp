@@ -90,14 +90,14 @@ function buildTestZip(entries) {
 
 /* ==================== 1. Manifest & Version Parity ==================== */
 
-test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.3.2)", () => {
+test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.4.0)", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(fs.readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   const workerPkg = JSON.parse(fs.readFileSync(new URL("../worker/package.json", import.meta.url), "utf8"));
   const workerLock = JSON.parse(fs.readFileSync(new URL("../worker/package-lock.json", import.meta.url), "utf8"));
   const srv = JSON.parse(fs.readFileSync(new URL("../server.json", import.meta.url), "utf8"));
 
-  assert.equal(pkg.version, "2.3.2");
+  assert.equal(pkg.version, "2.4.0");
   assert.ok(pkg.description.length > 0 && pkg.description.length <= 220, `package.json description must be <= 220 chars (got ${pkg.description.length})`);
   assert.equal(PKG_VERSION, pkg.version);
   assert.equal(SERVER_VERSION, pkg.version);
@@ -1383,7 +1383,19 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       "read_asset_file",
       "search_motion3d_skills",
       "search_motion3d_works",
+      "video_check_job",
+      "video_list_styles",
+      "video_render_short",
+      "video_setup_runtime",
     ]);
+
+    for (const vName of ["video_list_styles", "video_setup_runtime", "video_render_short", "video_check_job"]) {
+      const vt = list.result.tools.find((t) => t.name === vName);
+      assert.ok(vt, `Missing video tool ${vName}`);
+      const schemaStr = JSON.stringify(vt.inputSchema || {});
+      assert.equal(/\"(oneOf|anyOf|\$ref)\"/.test(schemaStr), false, `${vName} schema must be strictly flat`);
+      assert.ok(vt.annotations && typeof vt.annotations.readOnlyHint === "boolean", `${vName} must include MCP annotations`);
+    }
 
     const entitlementsTool = list.result.tools.find((t) => t.name === "get_account_entitlements");
     const entitlementsWords = entitlementsTool.description.trim().split(/\s+/).length;
@@ -1617,7 +1629,7 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       });
       assert.equal(checkOut.code, 0);
       assert.ok(checkOut.out.includes("[OK] Connected"));
-      assert.ok(checkOut.out.includes("12 MCP Tools"));
+      assert.ok(checkOut.out.includes("16 MCP Tools"));
       assert.ok(checkOut.out.includes("53 Free MIT"));
       assert.ok(checkOut.out.includes("26 Shadcn/TSL Blocks"));
       assert.ok(checkOut.out.includes("32 Open Previews"));

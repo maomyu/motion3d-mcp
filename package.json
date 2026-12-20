@@ -1,8 +1,8 @@
 {
   "name": "motion3d-mcp",
-  "version": "2.3.2",
+  "version": "2.4.0",
   "mcpName": "io.github.maomyu/motion3d-mcp",
-  "description": "Official Motion3D MCP server & CLI (HTTP + stdio) — 12 tools with OAuth 2.1 for Three.js/WebGPU/TSL code, Next/Vite/Vue plans, 26 MIT Shadcn blocks, 32 3D previews & 309 MP4 Video Skills.",
+  "description": "Official Motion3D MCP server & CLI (HTTP + stdio) — 16 tools with OAuth 2.1 for Three.js/WebGPU/TSL code, 26 MIT Shadcn blocks, 309 Video Skills & local BT.709 Video MCP.",
   "type": "module",
   "main": "./src/index.js",
   "bin": {
@@ -10,6 +10,13 @@
   },
   "files": [
     "src/",
+    "pipeline/",
+    "schema/",
+    "assets/fonts/",
+    "assets/sfx/",
+    "requirements.txt",
+    "NOTICE",
+    "THIRD_PARTY_LICENSES.md",
     "README.md",
     "README.zh-CN.md",
     "LICENSE",
@@ -19,7 +26,7 @@
   ],
   "scripts": {
     "start": "node ./src/index.js",
-    "check": "node --check ./src/index.js && node --check ./src/client.js && node --check ./src/search.js && node --check ./src/taxonomy.js && node --check ./src/tools-registry.js && node --check ./src/previs-scripts.js && node --check ./src/open-previews.js && node --check ./src/zip-portable.js && node --check ./src/source-inspector.js && node --check ./src/composer.js && node --check ./src/verify-rules.js && node --check ./src/cli-config.js && node --check ./src/cli-verify.js && node --check ./src/zip.js && node --check ./src/zip-download.js && node --check ./src/offline-tools.js && node --check ./src/oauth-cli.js && node --check ./src/conversion-ux.js && node --check ./worker/src/auth.js && node --check ./worker/src/receipts.js && node --check ./worker/src/worker.js && node --check ./scripts/refresh-offline-catalog.mjs",
+    "check": "node --check ./src/index.js && node --check ./src/client.js && node --check ./src/search.js && node --check ./src/taxonomy.js && node --check ./src/tools-registry.js && node --check ./src/previs-scripts.js && node --check ./src/open-previews.js && node --check ./src/zip-portable.js && node --check ./src/source-inspector.js && node --check ./src/composer.js && node --check ./src/verify-rules.js && node --check ./src/cli-config.js && node --check ./src/cli-verify.js && node --check ./src/zip.js && node --check ./src/zip-download.js && node --check ./src/offline-tools.js && node --check ./src/oauth-cli.js && node --check ./src/conversion-ux.js && node --check ./src/video-runtime.mjs && node --check ./src/video-engine.mjs && node --check ./pipeline/render_engine.mjs && node --check ./worker/src/auth.js && node --check ./worker/src/receipts.js && node --check ./worker/src/worker.js && node --check ./scripts/refresh-offline-catalog.mjs",
     "test": "node --test test/*.test.js"
   },
   "engines": {
@@ -63,6 +70,12 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "d3-geo": "^3.1.2",
+    "playwright-core": "^1.52.0",
+    "three": "^0.175.0",
+    "topojson-client": "^3.1.0",
+    "us-atlas": "^3.0.1",
+    "world-atlas": "^2.0.2",
     "zod": "^3.24.0"
   }
 }

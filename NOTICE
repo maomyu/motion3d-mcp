@@ -1,0 +1,27 @@
+Motion3D Render API & Video MCP
+Copyright (c) 2026 Motion3D (https://motion3d.dev)
+
+COMMERCIAL-SAFE OPEN-SOURCE COMPLIANCE STATEMENT
+---------------------------------------------------------------------------
+1. IN-PROCESS APPLICATION CORE (100% Permissive Commercial Licenses):
+   All in-process JavaScript, Python, ONNX model weights, map datasets, and
+   bundled fonts used by Motion3D Video MCP & Cloud Brain are strictly MIT,
+   Apache-2.0, ISC, BSD-3-Clause, HPND, Public Domain (Natural Earth), or
+   SIL Open Font License 1.1.
+
+   - ZERO GPLv3 Robust Video Matting (RVM) code or weights are used.
+   - ZERO in-process GPLv2+ PyAV (`av`) or `faster-whisper` imports exist:
+     ASR word-level alignment runs directly on MIT `ctranslate2` +
+     Apache-2.0 `tokenizers` + BSD `numpy`.
+
+2. ISOLATED EXTERNAL CLI & CONTAINER OS LAYER:
+   - Video/audio transcoding (`ffmpeg` / `ffprobe`) is invoked strictly as
+     an isolated external command-line subprocess (never linked in-process).
+   - When redistributing the optional Linux Docker container image containing
+     Debian `bookworm-slim` system packages (`ffmpeg` GPLv2+/LGPLv2.1+,
+     `chromium` BSD/LGPL, `fonts-dejavu-core`), Debian corresponding source
+     packages are provided per Debian Bookworm source archive instructions
+     documented in THIRD_PARTY_LICENSES.md.
+
+See THIRD_PARTY_LICENSES.md for the complete component & transitive
+dependency inventory with exact versions and license attributions.

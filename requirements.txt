@@ -1,0 +1,12 @@
+# Motion3D Video Render Engine — Zero-GPL / Zero-PyAV Python Runtime Dependencies
+# 100% MIT / Apache-2.0 / BSD-3-Clause / HPND in-process stack (NO faster-whisper, NO av/PyAV!)
+ctranslate2==4.9.3
+tokenizers==0.23.3
+huggingface-hub==2.8.0
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+numpy==2.5.5
+scipy==1.18.1
+pillow==13.0.0
+pymatting==1.1.16
+jsonschema==4.23.0
