@@ -358,10 +358,11 @@ export function analyzeVideoCompositionStatic(filePath, raw, { viewport } = {}) 
     }
 
     // 3. Foreground text coverage ceiling (> 35% of viewport)
-    if (decls.width && decls.height && TEXT_CTA_SEL_RE.test(sel)) {
+    const isExplicitTextBox = TEXT_CTA_SEL_RE.test(sel) || Boolean(decls["font-size"]);
+    if (decls.width && decls.height && isExplicitTextBox) {
       const wf = parseLengthFraction(decls.width, vp.width);
       const hf = parseLengthFraction(decls.height, vp.height);
-      if (wf !== null && hf !== null && wf > 0 && hf > 0) {
+      if (wf !== null && hf !== null && wf > 0 && hf > 0 && (TEXT_CTA_SEL_RE.test(sel) || !(wf >= 0.99 && hf >= 0.99))) {
         checkedCoverage = true;
         const areaRatio = Math.min(1, wf) * Math.min(1, hf);
         if (areaRatio > 0.35) {
