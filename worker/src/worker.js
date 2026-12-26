@@ -1,20 +1,21 @@
 /**
- * Motion3D Hosted Remote Streamable HTTP MCP Server (Cloudflare Worker — v2.3.2)
+ * Motion3D Hosted Remote Streamable HTTP MCP Server (Cloudflare Worker — v2.5.0)
  * ----------------------------------------------------------------------------
  * Zero-install remote MCP endpoint: https://mcp.motion3d.dev/mcp
  *
  * Implements MCP Streamable HTTP (2025-11-25 / 2025-06-18 / 2025-03-26 / 2024-11-05) over
  * stateless Workers, sharing 100% of core logic & flat tool schemas with Local
- * Stdio (`motion3d-mcp`):
+ * Stdio (`motion3d-mcp`, 16 local / 12 remote tools):
  *   - POST /mcp (and POST /)           JSON-RPC 2.0 requests & batches
  *   - DELETE /mcp                      405: signed sessions are stateless and cannot be revoked server-side
  *   - GET /mcp                         Server Card (JSON) / Landing Page (HTML) / 405 for SSE-only
  *   - GET /.well-known/mcp/server-card.json
  *   - GET /health                      Health & version probe
  *
- * Anonymous requests browse all 417 live assets, 32 open watermark-free previews,
- * 26 free MIT Shadcn/TSL blocks, 11 browser tools, 18 camera previs scripts, and
- * read/extract source files of all free MIT assets. Pro assets strictly require
+ * Anonymous requests browse all 428+ live assets (119+ 3D works + 309 Video Skills),
+ * open watermark-free live previews for all 119+ public 3D works, 26 free MIT Shadcn/TSL
+ * blocks, 11 browser tools, 18 camera previs scripts, and read/extract source files of
+ * all free MIT assets. Commercial Pro source archives (`/_pkg/pro/*`) strictly require
  * `Authorization: Bearer m3d_...` (or `X-Motion3D-Api-Key`), forwarded ONLY to
  * same-origin https://motion3d.dev API calls.
  */
@@ -50,14 +51,14 @@ import {
   PREVIS_PASSES,
   getCameraPrevisScript,
 } from "../../src/previs-scripts.js";
-import { getOpenPreviewInfo, OPEN_PREVIEW_COUNTS } from "../../src/open-previews.js";
+import { computeOpenPreviewCounts, getOpenPreviewInfo, OPEN_PREVIEW_COUNTS } from "../../src/open-previews.js";
 import { INSPECT_ASSET_TYPES, isValidSlug, listAssetFiles, readAssetFile } from "../../src/source-inspector.js";
 import { COMPOSER_FRAMEWORKS, composeMotion3DPlan } from "../../src/composer.js";
 import { VERIFY_FRAMEWORKS, VERIFY_RENDERERS, buildVerifyChecklist } from "../../src/verify-rules.js";
 
 export const SERVER_NAME = "motion3d-mcp";
 export const SERVER_TITLE = "Motion3D Remote MCP Server";
-export const SERVER_VERSION = "2.4.0";
+export const SERVER_VERSION = "2.5.0";
 export const DEFAULT_UPSTREAM_ORIGIN = "https://motion3d.dev";
 export const REMOTE_ENDPOINT_URL = "https://mcp.motion3d.dev/mcp";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -303,7 +304,7 @@ export const TOOL_DEFINITIONS = [
     name: "search_motion3d_works",
     title: "Search 3D Websites, Sections, Components & Shaders",
     description:
-      "Find ready-to-use interactive 3D websites, hero sections, 3D UI components, and Three.js / WebGPU / TSL / WebGL2 shaders for Next.js, Vite React, Vue, or HTML. Includes 32 open watermark-free fullscreen live previews (/preview/<slug>/?clean=1) you can share before writing code.",
+      "Search and preview interactive 3D websites, hero sections, UI components, and shader backgrounds before writing code — all 119+ public 3D works include open watermark-free fullscreen previews (/preview/<slug>/?clean=1). Tech: Three.js, WebGPU/TSL & WebGL2 for Next.js, Vite React, Vue, or HTML; commercial source ZIPs remain entitlement-protected.",
     inputSchema: {
       type: "object",
       properties: {
@@ -341,7 +342,7 @@ export const TOOL_DEFINITIONS = [
     name: "search_motion3d_skills",
     title: "Search Deterministic 1080p/4K MP4 Video Skills",
     description:
-      "Find code-driven 1080p/4K MP4 product launch video templates and motion skills (309 total, 41 free MIT) that render deterministically on your own machine for $0/render using Playwright + FFmpeg. Filter by category, aspect ratio (16:9, 9:16, 1:1), or free access.",
+      "Find ready-to-customize product launch videos, UI demos, and social shorts (309 Video Skills, 41 free MIT) that render locally into 1080p/4K MP4 for $0/render. Filter by goal, aspect ratio (16:9, 9:16, 1:1), or free access. Tech: deterministic HTML-to-MP4 via Playwright + FFmpeg.",
     inputSchema: {
       type: "object",
       properties: {
@@ -367,7 +368,7 @@ export const TOOL_DEFINITIONS = [
     name: "get_motion3d_asset_detail",
     title: "Get Motion3D Asset Detail",
     description:
-      "Inspect full specs, tech stack (Three.js / WebGPU / TSL / WebGL2), color palettes, open watermark-free live preview links (?clean=1), and access status for any single 3D website or Video Skill.",
+      "Inspect a single 3D website or launch video template — get its live watermark-free preview link (?clean=1), visual palette, editable slots, access tier, and technical stack (Three.js / WebGPU / TSL / WebGL2).",
     inputSchema: {
       type: "object",
       properties: {
@@ -418,7 +419,7 @@ export const TOOL_DEFINITIONS = [
     name: "compose_motion3d_plan",
     title: "Compose Multi-Framework 3D Integration Plan",
     description:
-      "Combine 1 to 6 Motion3D assets (3D hero/scene + WebGPU/TSL blocks + Video Skill + camera previs) into a pitfall-proof integration plan for Next.js App Router, Vite React, Vue 3, or Vanilla HTML. Includes three@0.187.0 dependencies, editable brand slots, SSR/'use client'/StrictMode guards, 100% WebGL/WebGPU dispose() cleanup, WebGPU->WebGL2 fallback, and optional pure-MIT animejs@5 (animejs/adapters/three) deterministic clock recipe.",
+      "Combine 1 to 6 Motion3D assets into a ready-to-ship integration plan for Next.js App Router, Vite React, Vue 3, or Vanilla HTML with editable brand copy/colors and built-in stability guards. Tech: pinned three@0.187.0, SSR/'use client'/StrictMode guards, full WebGL/WebGPU dispose(), WebGPU->WebGL2 fallback, and optional MIT animejs@5 clock.",
     inputSchema: {
       type: "object",
       properties: {
@@ -453,7 +454,7 @@ export const TOOL_DEFINITIONS = [
     name: "get_verify_checklist",
     title: "Lightweight 3D & Video Self-Verify Checklist",
     description:
-      "Get the 10-second verification checklist & CLI command (`npx motion3d-mcp verify <dir>`) for Next.js, Vite React, Vue 3, Vanilla HTML, or Video Skills — and optionally pass `code_snippet` to run instant static checks (missing 'use client', SSR globals, missing WebGL dispose(), unclamped DPR, external CDN leaks, unguarded WebGPU compute, non-deterministic seek(t)).",
+      "Catch broken 3D pages and unreadable 9:16 videos in 10 seconds (`npx motion3d-mcp verify <dir>`) — optionally pass `code_snippet` to run instant static checks covering Next.js/Vue/WebGPU guards, WebGL disposal, mobile DPR, 9:16 safe zones, font legibility, text coverage, and WCAG contrast.",
     inputSchema: {
       type: "object",
       properties: {
@@ -582,7 +583,7 @@ export const RESOURCE_DEFINITIONS = [
   {
     uri: "motion3d://catalog/summary",
     name: "Motion3D Live Catalog Summary (llms.txt)",
-    description: "Live overview, pricing tiers, MCP & CLI commands, 32 open previews, and catalog counts directly from motion3d.dev/llms.txt.",
+    description: "Live overview, pricing tiers, MCP & CLI commands, all 119+ open previews, and catalog counts directly from motion3d.dev/llms.txt.",
     mimeType: "text/markdown",
   },
   {
@@ -718,7 +719,10 @@ async function handleToolCall(client, name, rawArgs = {}) {
       const filtered = await releaseOrder(client, ranked, "work", args);
       const results = filtered.slice(0, limit).map((it) => {
         const d = deriveWorkV2Fields(it);
-        const preview = getOpenPreviewInfo(it.slug, origin, withMcpUtm, "search_works");
+        const preview = getOpenPreviewInfo(it.slug, origin, withMcpUtm, "search_works", {
+          tier: it.tier,
+          previewAvailable: it.preview_available,
+        });
         return {
           slug: it.slug,
           type: "work",
@@ -763,7 +767,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
       const zeroResultHint =
         filtered.length === 0
           ? appliedFilters.pillar === "websites" && appliedFilters.tier === "free"
-            ? `No free multi-section 3D websites matched those exact filters. Note that stride-carbon-runner is free MIT under websites/ecommerce-store; also try all ${freeWorks.length} free MIT 3D works (${freeSampleSlugs}), remove tier='free' to browse all ${websitesCount} 3D websites (20 flagship Pro have open watermark-free live previews), or call get_shadcn_tsl_block for all 26 free MIT Shadcn & WebGPU/TSL blocks.`
+            ? `No free multi-section 3D websites matched those exact filters. Note that stride-carbon-runner is free MIT under websites/ecommerce-store; also try all ${freeWorks.length} free MIT 3D works (${freeSampleSlugs}), remove tier='free' to browse all ${websitesCount} 3D websites (all ${allItems.length} public 3D works have open watermark-free live previews), or call get_shadcn_tsl_block for all 26 free MIT Shadcn & WebGPU/TSL blocks.`
             : "No works matched all filters. Try removing one filter or using broader keywords."
           : undefined;
 
@@ -771,7 +775,7 @@ async function handleToolCall(client, name, rawArgs = {}) {
         schema_version: cat.schema_version || 2,
         catalog_live_total: allItems.length,
         free_works_count: freeWorks.length,
-        open_live_previews: OPEN_PREVIEW_COUNTS,
+        open_live_previews: computeOpenPreviewCounts(allItems),
         pillar_counts: computeWorkPillarCounts(allItems),
         applied_filters: appliedFilters,
         ...(Object.keys(aliasMappings).length > 0 ? { alias_mappings: aliasMappings } : {}),
@@ -971,7 +975,13 @@ async function handleToolCall(client, name, rawArgs = {}) {
       if (!manifest.download_url || target.origin !== origin || target.username || target.password) throw Error("Invalid package destination");
       const downloadUrl = target.href;
       const defaultDir = resolved === "skill" ? `.agents/skills/${slug}` : `motion3d-${slug}`;
-      const preview = resolved === "work" ? getOpenPreviewInfo(slug, origin, withMcpUtm, "install") : null;
+      const preview =
+        resolved === "work"
+          ? getOpenPreviewInfo(slug, origin, withMcpUtm, "install", {
+              tier: manifest?.is_free ? "free" : manifest?.tier,
+              previewAvailable: manifest?.preview_available,
+            })
+          : null;
 
       const installCommands = {
         ...(resolved === "work" && manifest.is_free
@@ -1087,7 +1097,10 @@ async function handleResourceRead(client, uri) {
     const freeWorks = (cat.items || [])
       .filter((w) => w.tier === "free")
       .map((w) => {
-        const preview = getOpenPreviewInfo(w.slug, client.baseUrl, (u) => u, "free_resource");
+        const preview = getOpenPreviewInfo(w.slug, client.baseUrl, (u) => u, "free_resource", {
+          tier: w.tier,
+          previewAvailable: w.preview_available,
+        });
         return {
           slug: w.slug,
           title_en: w.title_en,
@@ -1115,7 +1128,7 @@ async function handleResourceRead(client, uri) {
           text: JSON.stringify(
             {
               license: "Free MIT commercial starter tier (zero attribution required)",
-              open_live_previews: OPEN_PREVIEW_COUNTS,
+              open_live_previews: computeOpenPreviewCounts(cat.items),
               free_works_count: freeWorks.length,
               free_skills_count: freeSkills.length,
               free_works: freeWorks,
@@ -1387,7 +1400,7 @@ function buildServerCard() {
       title: SERVER_TITLE,
       version: SERVER_VERSION,
       description:
-        "Composable Three.js / WebGPU / TSL 3D & 4K MP4 Video MCP server (12 tools) — granular file inspection & source extraction, Next.js/Vite/Vue/HTML integration plans, lightweight verification, 32 open watermark-free 3D previews, 26 free MIT @motion3d Shadcn/TSL blocks, 18 cinema camera previs scripts, and /studio/ 2-step AI Connect.",
+        "Build interactive 3D websites, render 60fps launch videos, and preview all 119+ live 3D scenes (12 hosted remote tools / 16 local stdio tools) — modular file extraction, Next.js/Vite/Vue/HTML integration plans, 10s verification + 9:16 lint, 26 free MIT @motion3d Shadcn/TSL blocks, 18 camera previs scripts, and /studio/ 2-step AI Connect.",
       websiteUrl: "https://motion3d.dev/studio/?mode=ai",
       repositoryUrl: "https://github.com/maomyu/motion3d-mcp",
     },
@@ -1399,7 +1412,7 @@ function buildServerCard() {
     authentication: {
       required: false,
       anonymousAccess:
-        "Live catalog search + 32 open watermark-free 3D previews + granular source reading for all 53 free MIT works/Video Skills + 26 free MIT Shadcn/TSL blocks + 8 MIT craft skills + 18 cinema camera previs scripts + /studio/ & 11 free browser tools",
+        "Live catalog search (428+ assets) + all 119+ open watermark-free 3D previews + granular source reading for all 53 free MIT works/Video Skills + 26 free MIT Shadcn/TSL blocks + 8 MIT craft skills + 18 cinema camera previs scripts + /studio/ & 11 free browser tools",
       resource_metadata: "https://mcp.motion3d.dev/.well-known/oauth-protected-resource/mcp",
       optionalBearer: "OAuth access token or Authorization: Bearer m3d_... (Pro members can also run `npx motion3d-mcp activate <m3d_token>` for local stdio MCP)",
     },
@@ -1429,7 +1442,7 @@ function buildLandingHtml() {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Motion3D MCP Server v${SERVER_VERSION} — https://mcp.motion3d.dev/mcp</title>
-<meta name="description" content="Composable Three.js, WebGPU/TSL & 4K MP4 Video MCP Server (12 tools): granular source extraction, Next.js/Vite/Vue/HTML integration contracts, 32 open watermark-free 3D previews, 26 free MIT Shadcn/TSL blocks, and 1-line CLI setup." />
+<meta name="description" content="Build interactive 3D websites, preview all 119+ live 3D scenes & render 60fps launch videos via Motion3D MCP (12 hosted remote / 16 local stdio tools, zero-key free tier)." />
 <link rel="canonical" href="https://mcp.motion3d.dev/" />
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
@@ -1441,7 +1454,7 @@ function buildLandingHtml() {
     softwareVersion: SERVER_VERSION,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     description:
-      "Composable Three.js / WebGPU / TSL & 4K MP4 Video MCP server v2.3 (12 tools) — modular file reading, cross-framework integration contracts, lightweight self-verify, 32 open previews, 26 Shadcn/TSL blocks & 18 camera previs scripts.",
+      "Build interactive 3D websites, preview all 119+ live 3D scenes, and render 60fps launch videos — Motion3D MCP Server v2.5 (12 hosted remote / 16 local stdio tools): modular file extraction, cross-framework integration plans, 10s verify + 9:16 lint, 26 Shadcn/TSL blocks & 18 camera previs scripts.",
   })}</script>
 <style>
   :root { color-scheme: dark; --bg:#090b10; --card:#111520; --line:#232a3d; --fg:#f2f5fc; --muted:#9aa5bf; --acc:#f5f89b; }
@@ -1464,9 +1477,9 @@ function buildLandingHtml() {
 </head>
 <body>
 <main>
-  <span class="pill">Streamable HTTP MCP · v${SERVER_VERSION} · 12 Composable Tools · Zero-Key Free Tier</span>
+  <span class="pill">Streamable HTTP MCP · v${SERVER_VERSION} · 12 Remote / 16 Local Tools · Zero-Key Free Tier</span>
   <h1>Motion3D MCP Server</h1>
-  <p class="lead">Connect <strong>Claude Code, Cursor, Codex, Windsurf, Antigravity, or ChatGPT</strong> to inspect and extract individual <strong>Three.js / WebGPU / TSL</strong> modules, compose bug-free <strong>Next.js / Vite React / Vue 3 / HTML</strong> integrations, preview <strong>32 watermark-free live 3D sites</strong>, pull <strong>26 free MIT Shadcn/TSL blocks</strong>, and render <strong>1080p/4K MP4</strong> videos — zero API key required.</p>
+  <p class="lead">Connect <strong>Claude Desktop (.mcpb), Claude Code, Cursor, Codex, Windsurf, Antigravity, or ChatGPT</strong> to build interactive 3D websites, preview <strong>all 119+ live watermark-free 3D scenes</strong>, pull <strong>26 free MIT Shadcn blocks</strong>, and render <strong>1080p/4K 60fps launch videos</strong> — zero API key required.</p>
 
   <div class="grid">
     <div class="card">
@@ -1487,7 +1500,7 @@ function buildLandingHtml() {
       <li><strong>list_asset_files</strong> &amp; <strong>read_asset_file</strong> — Inspect file trees, editable slots, and read exact source lines on demand without downloading full ZIPs.</li>
       <li><strong>compose_motion3d_plan</strong> — Combine 1–6 assets into Next.js App Router, Vite React, Vue 3, or HTML with pinned <code>three@0.187.0</code>, SSR/StrictMode guards, full <code>dispose()</code>, WebGPU→WebGL2 fallback, and optional MIT <code>animejs@5</code>.</li>
       <li><strong>get_verify_checklist</strong> — Run instant static verification &amp; 10-second <code>npx motion3d-mcp verify</code> checks.</li>
-      <li><strong>search_motion3d_works</strong> &amp; <strong>search_motion3d_skills</strong> — Search 108 3D works (32 open watermark-free previews with <code>?clean=1</code>) &amp; 309 deterministic MP4 Video Skills (41 free MIT).</li>
+      <li><strong>search_motion3d_works</strong> &amp; <strong>search_motion3d_skills</strong> — Search all 119+ 3D works (every public work includes an open watermark-free preview with <code>?clean=1</code>) &amp; 309 deterministic MP4 Video Skills (41 free MIT).</li>
       <li><strong>get_motion3d_asset_detail</strong> &amp; <strong>get_motion3d_install_package</strong> — Inspect specs, palettes, open previews, and signed ZIP links.</li>
       <li><strong>get_shadcn_tsl_block</strong> — Pull all 26 free MIT <code>@motion3d</code> Shadcn &amp; WebGPU/TSL React blocks.</li>
       <li><strong>get_camera_previs_script</strong> &amp; <strong>list_motion3d_tools</strong> — Fetch 18 cinema camera previs scripts &amp; open <code>/studio/</code> + 11 free browser 3D tools.</li>

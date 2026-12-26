@@ -90,14 +90,17 @@ function buildTestZip(entries) {
 
 /* ==================== 1. Manifest & Version Parity ==================== */
 
-test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, PKG_VERSION & SERVER_VERSION stay in sync (2.4.0)", () => {
+test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, glama.json, PKG_VERSION & SERVER_VERSION stay in sync (2.5.0) and lock three@0.187.0", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(fs.readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   const workerPkg = JSON.parse(fs.readFileSync(new URL("../worker/package.json", import.meta.url), "utf8"));
   const workerLock = JSON.parse(fs.readFileSync(new URL("../worker/package-lock.json", import.meta.url), "utf8"));
   const srv = JSON.parse(fs.readFileSync(new URL("../server.json", import.meta.url), "utf8"));
+  const glama = JSON.parse(fs.readFileSync(new URL("../glama.json", import.meta.url), "utf8"));
 
-  assert.equal(pkg.version, "2.4.0");
+  assert.equal(pkg.version, "2.5.0");
+  assert.equal(pkg.dependencies.three, "0.187.0");
+  assert.equal(glama.version, pkg.version);
   assert.ok(pkg.description.length > 0 && pkg.description.length <= 220, `package.json description must be <= 220 chars (got ${pkg.description.length})`);
   assert.equal(PKG_VERSION, pkg.version);
   assert.equal(SERVER_VERSION, pkg.version);
@@ -1300,7 +1303,9 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
         JSON.stringify({
-          all_total: 417,
+          all_total: 428,
+          works_total: 119,
+          skills_total: 309,
           free_total: 53,
           works_free: 12,
           skills_free: 41,
@@ -1629,10 +1634,10 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       });
       assert.equal(checkOut.code, 0);
       assert.ok(checkOut.out.includes("[OK] Connected"));
-      assert.ok(checkOut.out.includes("16 MCP Tools"));
+      assert.ok(checkOut.out.includes("16 Local / 12 Remote MCP Tools"));
       assert.ok(checkOut.out.includes("53 Free MIT"));
       assert.ok(checkOut.out.includes("26 Shadcn/TSL Blocks"));
-      assert.ok(checkOut.out.includes("32 Open Previews"));
+      assert.ok(checkOut.out.includes("119 Open Previews"));
       assert.ok(checkOut.out.includes("11 Browser Tools"));
       assert.ok(checkOut.out.includes("8 MIT Craft Skills"));
     } finally {

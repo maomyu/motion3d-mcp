@@ -11,11 +11,53 @@ import os
 import re
 import subprocess
 import tempfile
+import wave
 from pathlib import Path
 
 import numpy as np
-from scipy.io import wavfile
-from scipy.signal import butter, filtfilt, sosfilt
+
+try:
+    from scipy.io import wavfile
+    from scipy.signal import butter, filtfilt, sosfilt
+    HAS_SCIPY = True
+except ImportError:
+    wavfile = None
+    filtfilt = None
+    HAS_SCIPY = False
+
+    def butter(order, cutoff, btype="lowpass", fs=48000, output="sos"):
+        """Pure-numpy spectral filter descriptor fallback when scipy is absent."""
+        return {"order": max(1, int(order)), "cutoff": cutoff, "btype": str(btype), "fs": float(fs)}
+
+    def sosfilt(sos, x):
+        """Pure-numpy Butterworth magnitude FFT filter fallback when scipy is absent."""
+        arr = np.asarray(x, dtype=np.float64)
+        n = arr.size
+        if n == 0:
+            return arr.astype(np.float32)
+        spec = np.fft.rfft(arr)
+        freqs = np.fft.rfftfreq(n, d=1.0 / sos["fs"])
+        order = sos["order"]
+        btype = sos["btype"]
+        cutoff = sos["cutoff"]
+        if btype == "lowpass":
+            fc = max(1.0, float(cutoff))
+            ratio = np.minimum(freqs / fc, 1e6)
+            gain = 1.0 / np.sqrt(1.0 + ratio ** (2 * order))
+        elif btype == "highpass":
+            fc = max(1.0, float(cutoff))
+            ratio = np.minimum(fc / np.maximum(freqs, 1.0), 1e6)
+            gain = np.where(freqs > 0.0, 1.0 / np.sqrt(1.0 + ratio ** (2 * order)), 0.0)
+        elif btype == "bandpass":
+            lo, hi = max(1.0, float(cutoff[0])), max(1.0, float(cutoff[1]))
+            r_lo = np.minimum(lo / np.maximum(freqs, 1.0), 1e6)
+            r_hi = np.minimum(freqs / hi, 1e6)
+            lo_g = np.where(freqs > 0.0, 1.0 / np.sqrt(1.0 + r_lo ** (2 * order)), 0.0)
+            hi_g = 1.0 / np.sqrt(1.0 + r_hi ** (2 * order))
+            gain = lo_g * hi_g
+        else:
+            gain = np.ones_like(freqs)
+        return np.fft.irfft(spec * gain, n=n)
 
 SR = 48000
 
@@ -28,22 +70,83 @@ def run_cmd(cmd: list[str], capture_stderr: bool = False) -> tuple[str, str]:
 
 
 def save_wav(path: Path, stereo: np.ndarray, sr: int = SR):
-    stereo = np.clip(stereo, -0.99, 0.99)
-    pcm = (stereo * 32767.0).astype(np.int16)
-    wavfile.write(str(path), sr, pcm)
-
-
-def load_wav(path: Path) -> tuple[int, np.ndarray]:
-    sr, data = wavfile.read(str(path))
-    if data.dtype == np.int16:
-        arr = data.astype(np.float32) / 32768.0
-    elif data.dtype == np.int32:
-        arr = data.astype(np.float32) / 2147483648.0
-    else:
-        arr = data.astype(np.float32)
+    arr = np.asarray(stereo, dtype=np.float32)
     if arr.ndim == 1:
         arr = np.stack([arr, arr], axis=1)
-    return sr, arr
+    arr = np.clip(arr, -0.99, 0.99)
+    pcm = (arr * 32767.0).astype("<i2")
+    if HAS_SCIPY and wavfile is not None:
+        wavfile.write(str(path), sr, pcm)
+        return
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(pcm.shape[1])
+        wf.setsampwidth(2)
+        wf.setframerate(int(sr))
+        wf.writeframes(pcm.tobytes())
+
+
+def load_wav_pure_numpy(path: Path | str, *, return_orig_channels: bool = False):
+    """Pure-stdlib + numpy WAV reader (supports 8/16/24/32-bit PCM, zero scipy requirement)."""
+    with wave.open(str(path), "rb") as wf:
+        sr = wf.getframerate()
+        n_channels = wf.getnchannels()
+        sampwidth = wf.getsampwidth()
+        n_frames = wf.getnframes()
+        raw = wf.readframes(n_frames)
+
+    if n_frames == 0:
+        empty = np.zeros((0, 2), dtype=np.float32)
+        return (sr, empty, int(n_channels)) if return_orig_channels else (sr, empty)
+
+    if sampwidth == 1:
+        arr = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+    elif sampwidth == 2:
+        arr = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
+    elif sampwidth == 3:
+        b = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 3)
+        vals = (
+            b[:, 0].astype(np.int32)
+            | (b[:, 1].astype(np.int32) << 8)
+            | (b[:, 2].astype(np.int32) << 16)
+        )
+        # Sign-extend 24-bit two's complement
+        vals = np.where(vals >= 0x800000, vals - 0x1000000, vals)
+        arr = vals.astype(np.float32) / 8388608.0
+    elif sampwidth == 4:
+        arr = np.frombuffer(raw, dtype="<i4").astype(np.float32) / 2147483648.0
+    else:
+        raise ValueError(f"Unsupported WAV sample width: {sampwidth} bytes")
+
+    if n_channels == 1:
+        arr = np.stack([arr, arr], axis=1)
+    else:
+        arr = arr.reshape(-1, n_channels)
+        if n_channels > 2:
+            arr = arr[:, :2]
+    out = arr.astype(np.float32, copy=False)
+    return (sr, out, int(n_channels)) if return_orig_channels else (sr, out)
+
+
+def load_wav(path: Path | str) -> tuple[int, np.ndarray]:
+    if not HAS_SCIPY or wavfile is None:
+        return load_wav_pure_numpy(path)
+    try:
+        sr, data = wavfile.read(str(path))
+        if data.dtype == np.int16:
+            arr = data.astype(np.float32) / 32768.0
+        elif data.dtype == np.int32:
+            arr = data.astype(np.float32) / 2147483648.0
+        elif data.dtype == np.uint8:
+            arr = (data.astype(np.float32) - 128.0) / 128.0
+        else:
+            arr = data.astype(np.float32)
+        if arr.ndim == 1:
+            arr = np.stack([arr, arr], axis=1)
+        elif arr.shape[1] > 2:
+            arr = arr[:, :2]
+        return sr, arr
+    except Exception:
+        return load_wav_pure_numpy(path)
 
 
 def pink_noise(n: int, rng: np.random.Generator) -> np.ndarray:
@@ -598,6 +701,552 @@ def measure_ebur128(wav_path: Path) -> dict[str, float]:
     }
 
 
+def _finite(val: float, default: float = 0.0, ndigits: int | None = None) -> float:
+    try:
+        f = float(val)
+    except (TypeError, ValueError):
+        f = float(default)
+    if not math.isfinite(f):
+        f = float(default)
+    return round(f, ndigits) if ndigits is not None else f
+
+
+def _rms_dbfs(x: np.ndarray) -> float:
+    if x.size == 0:
+        return -120.0
+    r = float(np.sqrt(np.mean(np.square(x.astype(np.float64)))))
+    if not math.isfinite(r) or r <= 1e-12:
+        return -120.0
+    return _finite(20.0 * math.log10(r), -120.0)
+
+
+def _extract_speech_spans(
+    aligned_json: Path | str | dict | None,
+    speech_segments: list[dict] | None,
+    duration_s: float,
+    voice_mono: np.ndarray | None,
+    sr: int,
+) -> list[dict]:
+    """Derive phrase/sentence-level speech spans from explicit segments, aligned.json, or voice energy."""
+    spans: list[dict] = []
+
+    if speech_segments:
+        for seg in speech_segments:
+            st = max(0.0, float(seg.get("start", seg.get("start_s", 0.0))))
+            en = min(duration_s, float(seg.get("end", seg.get("end_s", st))))
+            if en - st >= 0.08:
+                spans.append({"start": st, "end": en, "text": str(seg.get("text", "")).strip()})
+        if spans:
+            return spans
+
+    aligned_data = None
+    if isinstance(aligned_json, dict):
+        aligned_data = aligned_json
+    elif aligned_json:
+        ap = Path(aligned_json)
+        if ap.exists():
+            aligned_data = json.loads(ap.read_text(encoding="utf-8"))
+
+    if isinstance(aligned_data, dict):
+        raw_segs = aligned_data.get("segments")
+        if isinstance(raw_segs, list) and raw_segs:
+            for seg in raw_segs:
+                st = max(0.0, float(seg.get("start", 0.0)))
+                en = min(duration_s, float(seg.get("end", st)))
+                if en - st >= 0.08:
+                    spans.append({"start": st, "end": en, "text": str(seg.get("text", "")).strip()})
+            if spans:
+                return spans
+
+        raw_words = aligned_data.get("word_timings") or aligned_data.get("words") or []
+        if isinstance(raw_words, list) and raw_words:
+            # Group adjacent words separated by <= 0.45s into sentence/clause spans
+            cur_s = None
+            cur_e = None
+            cur_words: list[str] = []
+            for w in raw_words:
+                st = max(0.0, float(w.get("start", w.get("t0", 0.0))))
+                en = min(duration_s, float(w.get("end", w.get("t1", st))))
+                tok = str(w.get("word", w.get("text", ""))).strip()
+                if en <= st:
+                    continue
+                if cur_s is None:
+                    cur_s, cur_e, cur_words = st, en, ([tok] if tok else [])
+                elif st - cur_e <= 0.45:
+                    cur_e = max(cur_e, en)
+                    if tok:
+                        cur_words.append(tok)
+                else:
+                    if cur_e - cur_s >= 0.08:
+                        spans.append({"start": cur_s, "end": cur_e, "text": " ".join(cur_words)})
+                    cur_s, cur_e, cur_words = st, en, ([tok] if tok else [])
+            if cur_s is not None and cur_e - cur_s >= 0.08:
+                spans.append({"start": cur_s, "end": cur_e, "text": " ".join(cur_words)})
+            if spans:
+                return spans
+
+    # Fallback: energy-based speech activity spans from isolated voice stem
+    if voice_mono is not None and voice_mono.size > 0:
+        hop = max(1, int(round(sr * 0.02)))
+        n_frames = voice_mono.size // hop
+        if n_frames > 0:
+            frames = voice_mono[: n_frames * hop].reshape(n_frames, hop).astype(np.float64)
+            rms_db = 20.0 * np.log10(np.sqrt(np.mean(frames * frames, axis=1)) + 1e-12)
+            peak_db = float(np.max(rms_db))
+            if peak_db > -45.0:
+                thresh = max(-42.0, peak_db - 28.0)
+                active = rms_db >= thresh
+                raw_runs: list[tuple[float, float]] = []
+                in_run = False
+                r_start = 0
+                for idx, flag in enumerate(active):
+                    if flag and not in_run:
+                        in_run = True
+                        r_start = idx
+                    elif not flag and in_run:
+                        in_run = False
+                        raw_runs.append((r_start * 0.02, idx * 0.02))
+                if in_run:
+                    raw_runs.append((r_start * 0.02, n_frames * 0.02))
+                # Merge gaps <= 0.35s
+                merged: list[list[float]] = []
+                for s_t, e_t in raw_runs:
+                    if merged and s_t - merged[-1][1] <= 0.35:
+                        merged[-1][1] = max(merged[-1][1], e_t)
+                    else:
+                        merged.append([s_t, e_t])
+                for s_t, e_t in merged:
+                    if e_t - s_t >= 0.15:
+                        spans.append({"start": s_t, "end": e_t, "text": ""})
+    return spans
+
+
+def analyze_audio_report(
+    mix_wav: Path | str,
+    *,
+    voice_wav: Path | str | None = None,
+    bed_wav: Path | str | None = None,
+    aligned_json: Path | str | dict | None = None,
+    speech_segments: list[dict] | None = None,
+    snr_threshold_db: float = 6.0,
+    dead_air_threshold_s: float = 1.8,
+    tail_window_ms: float = 80.0,
+    harshness_ratio_threshold: float = 0.45,
+) -> dict:
+    """
+    Pure-MIT blind acoustic QA audit (100% numpy + Python stdlib; zero scipy/heavy deps required).
+
+    Detects 5 broadcast production failure modes:
+      1. Speech-vs-Bed Masking (`MASKED` when any speech span SNR < snr_threshold_db, default 6.0 dB)
+      2. Clicks / Pops / Digital Hard Clipping (`clicks`)
+      3. Abnormal Internal Silence / Dead Air Holes (`dead_air_holes`, > 1.8s)
+      4. 2-5 kHz Harshness / Sibilance Energy Warning (`harshness_2k_5k`)
+      5. Tail Clip / Abrupt Unfaded Ending (`tail_clip` within last 80ms)
+    """
+    sr, mix, orig_channels = load_wav_pure_numpy(mix_wav, return_orig_channels=True)
+    n_samples = int(mix.shape[0])
+    channels = int(orig_channels)
+    duration_s = float(n_samples / sr) if sr > 0 else 0.0
+    mix_mono = np.mean(mix, axis=1).astype(np.float64) if mix.ndim == 2 else mix.astype(np.float64)
+
+    voice_mono = None
+    if voice_wav is not None and Path(voice_wav).exists():
+        v_sr, v_arr = load_wav_pure_numpy(voice_wav)
+        if v_sr == sr and v_arr.shape[0] > 0:
+            voice_mono = np.mean(v_arr, axis=1).astype(np.float64)
+
+    bed_mono = None
+    if bed_wav is not None and Path(bed_wav).exists():
+        b_sr, b_arr = load_wav_pure_numpy(bed_wav)
+        if b_sr == sr and b_arr.shape[0] > 0:
+            bed_mono = np.mean(b_arr, axis=1).astype(np.float64)
+
+    recommendations: list[str] = []
+
+    # ------------------------------------------------------------------
+    # 1. Speech-vs-Bed SNR / Voice Masking Detection (MASKED < 6.0 dB)
+    # ------------------------------------------------------------------
+    spans = _extract_speech_spans(aligned_json, speech_segments, duration_s, voice_mono, sr)
+    snr_segments: list[dict] = []
+    masked_segments: list[dict] = []
+    snr_mode = "mix_only"
+
+    if voice_mono is not None and bed_mono is not None and spans:
+        snr_mode = "pre_mix_stems"
+        n_common = min(voice_mono.size, bed_mono.size)
+        v_c = voice_mono[:n_common]
+        b_c = bed_mono[:n_common]
+        hop_s = max(1, int(round(sr * 0.02)))
+        for sp in spans:
+            i0 = max(0, min(n_common, int(round(sp["start"] * sr))))
+            i1 = min(n_common, int(round(sp["end"] * sr)))
+            if i1 <= i0:
+                continue
+            v_seg = v_c[i0:i1]
+            b_seg = b_c[i0:i1]
+            if v_seg.size == 0 or b_seg.size == 0:
+                continue
+            # Use active voice frames inside span if span is long enough so micro-pauses don't skew speech RMS
+            nf = v_seg.size // hop_s
+            if nf >= 3:
+                vf = v_seg[: nf * hop_s].reshape(nf, hop_s)
+                bf = b_seg[: nf * hop_s].reshape(nf, hop_s)
+                v_f_rms = np.sqrt(np.mean(vf * vf, axis=1))
+                b_f_rms = np.sqrt(np.mean(bf * bf, axis=1))
+                active_mask = v_f_rms > max(1e-4, float(np.max(v_f_rms)) * 0.15)
+                v_rms = float(np.sqrt(np.mean(v_f_rms[active_mask] ** 2))) if np.any(active_mask) else float(np.sqrt(np.mean(v_seg ** 2)))
+                b_rms = float(np.sqrt(np.mean(b_f_rms[active_mask] ** 2))) if np.any(active_mask) else float(np.sqrt(np.mean(b_seg ** 2)))
+            else:
+                v_rms = float(np.sqrt(np.mean(v_seg ** 2)))
+                b_rms = float(np.sqrt(np.mean(b_seg ** 2)))
+
+            if not math.isfinite(v_rms) or not math.isfinite(b_rms):
+                continue
+            if b_rms <= 1e-6:
+                snr_db = 60.0
+            else:
+                snr_db = _finite(np.clip(20.0 * math.log10((v_rms + 1e-9) / (b_rms + 1e-9)), -60.0, 60.0), 0.0)
+            is_masked = snr_db < snr_threshold_db
+            cut_db = _finite(max(1.0, (snr_threshold_db + 3.0) - snr_db), 1.0, 1) if is_masked else 0.0
+            entry = {
+                "start_s": _finite(sp["start"], 0.0, 3),
+                "end_s": _finite(sp["end"], 0.0, 3),
+                "snr_db": _finite(snr_db, 0.0, 2),
+                "voice_dbfs": _finite(20.0 * math.log10(v_rms + 1e-12), -120.0, 2),
+                "bed_dbfs": _finite(20.0 * math.log10(b_rms + 1e-12), -120.0, 2),
+                "status": "MASKED" if is_masked else "OK",
+                **({"suggested_bed_cut_db": cut_db} if is_masked else {}),
+                **({"text": sp["text"]} if sp.get("text") else {}),
+            }
+            snr_segments.append(entry)
+            if is_masked:
+                masked_segments.append(entry)
+    elif voice_mono is not None and spans:
+        # Estimate bed residual from mix - gain * voice
+        snr_mode = "mix_minus_voice"
+        n_common = min(mix_mono.size, voice_mono.size)
+        m_c = mix_mono[:n_common]
+        v_c = voice_mono[:n_common]
+        denom = float(np.dot(v_c, v_c))
+        gain = float(np.dot(m_c, v_c) / denom) if denom > 1e-10 else 1.0
+        gain = max(0.0, gain) if math.isfinite(gain) else 1.0
+        v_scaled = v_c * gain
+        b_est = m_c - v_scaled
+        for sp in spans:
+            i0 = max(0, min(n_common, int(round(sp["start"] * sr))))
+            i1 = min(n_common, int(round(sp["end"] * sr)))
+            if i1 <= i0:
+                continue
+            v_slice = v_scaled[i0:i1]
+            b_slice = b_est[i0:i1]
+            if v_slice.size == 0 or b_slice.size == 0:
+                continue
+            v_rms = float(np.sqrt(np.mean(v_slice ** 2)))
+            b_rms = float(np.sqrt(np.mean(b_slice ** 2)))
+            if not math.isfinite(v_rms) or not math.isfinite(b_rms):
+                continue
+            snr_db = 60.0 if b_rms <= 1e-6 else _finite(np.clip(20.0 * math.log10((v_rms + 1e-9) / (b_rms + 1e-9)), -60.0, 60.0), 0.0)
+            is_masked = snr_db < snr_threshold_db
+            cut_db = _finite(max(1.0, (snr_threshold_db + 3.0) - snr_db), 1.0, 1) if is_masked else 0.0
+            entry = {
+                "start_s": _finite(sp["start"], 0.0, 3),
+                "end_s": _finite(sp["end"], 0.0, 3),
+                "snr_db": _finite(snr_db, 0.0, 2),
+                "status": "MASKED" if is_masked else "OK",
+                **({"suggested_bed_cut_db": cut_db} if is_masked else {}),
+                **({"text": sp["text"]} if sp.get("text") else {}),
+            }
+            snr_segments.append(entry)
+            if is_masked:
+                masked_segments.append(entry)
+    elif spans:
+        # Single mix + alignment timestamps: estimate bed energy from non-speech frames
+        snr_mode = "mix_with_alignment"
+        hop_s = max(1, int(round(sr * 0.02)))
+        nf = mix_mono.size // hop_s
+        bed_rms_est = 0.0
+        if nf > 0:
+            speech_mask = np.zeros(nf, dtype=bool)
+            for sp in spans:
+                f0 = max(0, min(nf, int(sp["start"] / 0.02)))
+                f1 = max(f0, min(nf, int(math.ceil(sp["end"] / 0.02))))
+                speech_mask[f0:f1] = True
+            frames = mix_mono[: nf * hop_s].reshape(nf, hop_s)
+            f_rms = np.sqrt(np.mean(frames * frames, axis=1))
+            non_speech_active = f_rms[(~speech_mask) & (f_rms > 1e-4)]
+            bed_rms_est = float(np.median(non_speech_active)) if non_speech_active.size >= 3 else 0.0
+        for sp in spans:
+            i0 = max(0, min(mix_mono.size, int(round(sp["start"] * sr))))
+            i1 = min(mix_mono.size, int(round(sp["end"] * sr)))
+            if i1 <= i0:
+                continue
+            m_slice = mix_mono[i0:i1]
+            if m_slice.size == 0:
+                continue
+            m_rms = float(np.sqrt(np.mean(m_slice ** 2)))
+            if not math.isfinite(m_rms):
+                continue
+            if bed_rms_est <= 1e-5:
+                snr_db = 60.0
+            else:
+                speech_pow = max(m_rms * m_rms - bed_rms_est * bed_rms_est, 1e-12)
+                snr_db = _finite(np.clip(10.0 * math.log10(speech_pow / (bed_rms_est * bed_rms_est + 1e-12)), -40.0, 60.0), 0.0)
+            is_masked = snr_db < snr_threshold_db
+            cut_db = _finite(max(1.0, (snr_threshold_db + 3.0) - snr_db), 1.0, 1) if is_masked else 0.0
+            entry = {
+                "start_s": _finite(sp["start"], 0.0, 3),
+                "end_s": _finite(sp["end"], 0.0, 3),
+                "snr_db": _finite(snr_db, 0.0, 2),
+                "status": "MASKED" if is_masked else "OK",
+                **({"suggested_bed_cut_db": cut_db} if is_masked else {}),
+                **({"text": sp["text"]} if sp.get("text") else {}),
+            }
+            snr_segments.append(entry)
+            if is_masked:
+                masked_segments.append(entry)
+
+    finite_snrs = [s["snr_db"] for s in snr_segments if math.isfinite(s["snr_db"])]
+    min_snr_db = _finite(min(finite_snrs), 0.0, 2) if finite_snrs else None
+    masking_status = "fail" if masked_segments else "pass"
+    if masked_segments:
+        worst = min(masked_segments, key=lambda x: x["snr_db"])
+        recommendations.append(
+            f"Voice masked by background bed in {len(masked_segments)} segment(s) "
+            f"(worst {worst['start_s']}s-{worst['end_s']}s: SNR={worst['snr_db']} dB < {snr_threshold_db} dB). "
+            f"Reduce bed gain or deepen sidechain ducking by at least {worst['suggested_bed_cut_db']} dB."
+        )
+
+    # ------------------------------------------------------------------
+    # 2. Clicks / Pops / Digital Hard Clipping Detection
+    # ------------------------------------------------------------------
+    click_events: list[dict] = []
+    digital_clip_count = 0
+    transient_click_count = 0
+
+    if n_samples >= 4:
+        arr2 = mix if mix.ndim == 2 else mix[:, None]
+        # 2a. Digital hard clipping: >= 3 consecutive samples with |x| >= 0.995
+        clipped_any = np.any(np.abs(arr2) >= 0.995, axis=1)
+        if np.any(clipped_any):
+            padded = np.concatenate(([False], clipped_any, [False]))
+            edges = np.diff(padded.astype(np.int8))
+            starts = np.where(edges == 1)[0]
+            ends = np.where(edges == -1)[0]
+            last_clip_t = -1.0
+            for s_i, e_i in zip(starts, ends):
+                run_len = int(e_i - s_i)
+                if run_len >= 3:
+                    t_s = float(s_i / sr)
+                    if t_s - last_clip_t >= 0.05:
+                        digital_clip_count += 1
+                        last_clip_t = t_s
+                        click_events.append({
+                            "t_s": round(t_s, 4),
+                            "kind": "digital_clip",
+                            "peak_abs": round(float(np.max(np.abs(arr2[s_i:e_i]))), 4),
+                            "sample_count": run_len,
+                        })
+
+        # 2b. Transient click / pop spikes via 1st & 2nd difference vs local 20ms baseline
+        d1 = np.max(np.abs(np.diff(arr2.astype(np.float64), axis=0)), axis=1)
+        d2 = np.max(np.abs(arr2[2:].astype(np.float64) - 2.0 * arr2[1:-1].astype(np.float64) + arr2[:-2].astype(np.float64)), axis=1)
+        blk = max(64, int(round(sr * 0.02)))
+        n_blk = max(1, d2.size // blk)
+        blk_medians = np.empty(n_blk, dtype=np.float64)
+        for bi in range(n_blk):
+            seg = d2[bi * blk : (bi + 1) * blk]
+            blk_medians[bi] = float(np.median(seg)) if seg.size else 0.0
+        # Map each sample to its block median (robust to the impulse itself!)
+        blk_idx = np.minimum(np.arange(d2.size) // blk, n_blk - 1)
+        local_floor = np.maximum(blk_medians[blk_idx], 0.002)
+        d1_aligned = np.maximum(d1[:-1], d1[1:])
+        ratios = d2 / local_floor
+        spike_indices = np.where((d1_aligned > 0.22) & (d2 > 0.30) & (ratios > 12.0))[0]
+        if spike_indices.size > 0:
+            last_t = -1.0
+            for idx in spike_indices:
+                t_s = float((idx + 1) / sr)
+                if t_s - last_t >= 0.05:
+                    # Pick the strongest peak within this 50ms cluster
+                    win_end = min(d2.size, int(idx + sr * 0.05))
+                    rel = int(np.argmax(d2[idx:win_end]))
+                    peak_i = int(idx + rel)
+                    peak_t = float((peak_i + 1) / sr)
+                    transient_click_count += 1
+                    last_t = peak_t
+                    click_events.append({
+                        "t_s": round(peak_t, 4),
+                        "kind": "transient_click",
+                        "delta_1": round(float(d1_aligned[peak_i]), 4),
+                        "delta_2": round(float(d2[peak_i]), 4),
+                        "crest_ratio": round(float(ratios[peak_i]), 2),
+                    })
+
+    click_events.sort(key=lambda e: e["t_s"])
+    total_clicks = digital_clip_count + transient_click_count
+    clicks_status = "fail" if total_clicks > 0 else "pass"
+    if total_clicks > 0:
+        sample_ts = ", ".join(f"{ev['t_s']}s" for ev in click_events[:5])
+        recommendations.append(
+            f"Detected {total_clicks} click/clip artifact(s) ({transient_click_count} transient click, "
+            f"{digital_clip_count} digital clip) near {sample_ts}. Apply short crossfades on edits or lower peak limiter ceiling."
+        )
+
+    # ------------------------------------------------------------------
+    # 3. Abnormal Internal Silence / Dead Air Holes (> 1.8s)
+    # ------------------------------------------------------------------
+    dead_holes: list[dict] = []
+    hop_da = max(1, int(round(sr * 0.02)))
+    nf_da = mix_mono.size // hop_da
+    if nf_da > 0:
+        frames_da = mix_mono[: nf_da * hop_da].reshape(nf_da, hop_da)
+        rms_da_db = 20.0 * np.log10(np.sqrt(np.mean(frames_da * frames_da, axis=1)) + 1e-12)
+        active_idx = np.where(rms_da_db >= -48.0)[0]
+        if active_idx.size >= 2:
+            first_act = int(active_idx[0])
+            last_act = int(active_idx[-1])
+            silent_inner = rms_da_db[first_act : last_act + 1] < -50.0
+            padded_s = np.concatenate(([False], silent_inner, [False]))
+            edges_s = np.diff(padded_s.astype(np.int8))
+            s_starts = np.where(edges_s == 1)[0]
+            s_ends = np.where(edges_s == -1)[0]
+            for st_rel, en_rel in zip(s_starts, s_ends):
+                dur_hole = float((en_rel - st_rel) * 0.02)
+                if dur_hole > dead_air_threshold_s:
+                    dead_holes.append({
+                        "start_s": round((first_act + int(st_rel)) * 0.02, 3),
+                        "end_s": round((first_act + int(en_rel)) * 0.02, 3),
+                        "duration_s": round(dur_hole, 3),
+                    })
+
+    dead_air_status = "fail" if dead_holes else "pass"
+    if dead_holes:
+        h0 = dead_holes[0]
+        recommendations.append(
+            f"Detected {len(dead_holes)} dead-air silence hole(s) > {dead_air_threshold_s}s "
+            f"(e.g., {h0['start_s']}s-{h0['end_s']}s, {h0['duration_s']}s). Tighten pacing or bridge with subtle room tone / bed."
+        )
+
+    # ------------------------------------------------------------------
+    # 4. 2-5 kHz Harshness Energy Warning (FFT on active voice/mix)
+    # ------------------------------------------------------------------
+    fft_src = voice_mono if (voice_mono is not None and voice_mono.size >= 2048) else mix_mono
+    n_fft = 2048
+    hop_fft = 1024
+    ratio_2k_5k = 0.0
+    rel_mid_db = -12.0
+    analyzed_fft_frames = 0
+    if fft_src.size >= n_fft and sr > 0:
+        win = np.hanning(n_fft)
+        freqs = np.fft.rfftfreq(n_fft, d=1.0 / sr)
+        mask_total = (freqs >= 80.0) & (freqs <= min(12000.0, sr * 0.48))
+        mask_harsh = (freqs >= 2000.0) & (freqs <= 5000.0)
+        mask_mid = (freqs >= 200.0) & (freqs <= 1000.0)
+        e_total = 0.0
+        e_harsh = 0.0
+        e_mid = 0.0
+        for pos in range(0, fft_src.size - n_fft + 1, hop_fft):
+            seg = fft_src[pos : pos + n_fft]
+            if _rms_dbfs(seg) < -42.0:
+                continue
+            spec = np.fft.rfft(seg * win)
+            pwr = (spec.real * spec.real + spec.imag * spec.imag)
+            e_total += float(np.sum(pwr[mask_total]))
+            e_harsh += float(np.sum(pwr[mask_harsh]))
+            e_mid += float(np.sum(pwr[mask_mid]))
+            analyzed_fft_frames += 1
+        if e_total > 1e-12:
+            ratio_2k_5k = float(e_harsh / e_total)
+            rel_mid_db = float(10.0 * math.log10((e_harsh + 1e-12) / (e_mid + 1e-12)))
+
+    harsh_warn = analyzed_fft_frames > 0 and ratio_2k_5k > harshness_ratio_threshold
+    harsh_status = "warn" if harsh_warn else "pass"
+    if harsh_warn:
+        recommendations.append(
+            f"2-5 kHz harshness energy is elevated ({ratio_2k_5k * 100:.1f}% of audible spectrum > {harshness_ratio_threshold * 100:.0f}%). "
+            "Apply a gentle -2.5 to -4.0 dB bell cut around 3.2 kHz or a de-esser."
+        )
+
+    # ------------------------------------------------------------------
+    # 5. Tail Clip / Hard Cutoff Detection (final 80ms)
+    # ------------------------------------------------------------------
+    tail_n = max(1, min(mix_mono.size, int(round(sr * (tail_window_ms / 1000.0)))))
+    fin15_n = max(1, min(mix_mono.size, int(round(sr * 0.015))))
+    fin2_n = max(1, min(mix_mono.size, int(round(sr * 0.002))))
+    tail_80ms_db = _rms_dbfs(mix_mono[-tail_n:]) if mix_mono.size else -120.0
+    fin_15ms_db = _rms_dbfs(mix_mono[-fin15_n:]) if mix_mono.size else -120.0
+    end_2ms_peak = float(np.max(np.abs(mix[-fin2_n:]))) if mix.size else 0.0
+
+    tail_detected = bool(
+        tail_80ms_db > -28.0
+        and ((fin_15ms_db > -32.0 and fin_15ms_db >= tail_80ms_db - 6.0) or end_2ms_peak > 0.04)
+    )
+    tail_status = "fail" if tail_detected else "pass"
+    if tail_detected:
+        recommendations.append(
+            f"Abrupt tail cutoff detected in final {tail_window_ms:.0f}ms "
+            f"(tail_80ms={tail_80ms_db:.1f} dBFS, final_15ms={fin_15ms_db:.1f} dBFS, edge_peak={end_2ms_peak:.3f}). "
+            "Apply a 60-120ms fade-out at the end of the mix."
+        )
+
+    # Overall status rollup
+    if masking_status == "fail" or clicks_status == "fail" or dead_air_status == "fail" or tail_status == "fail":
+        overall_status = "fail"
+    elif harsh_status == "warn":
+        overall_status = "warn"
+    else:
+        overall_status = "pass"
+
+    return {
+        "schema_version": 1,
+        "engine": "numpy-pure-mit",
+        "scipy_available": HAS_SCIPY,
+        "status": overall_status,
+        "duration_s": _finite(duration_s, 0.0, 3),
+        "sample_rate": int(sr),
+        "channels": channels,
+        "speech_masking": {
+            "status": masking_status,
+            "mode": snr_mode,
+            "threshold_db": _finite(snr_threshold_db, 6.0),
+            "segments_checked": len(snr_segments),
+            "masked_count": len(masked_segments),
+            "min_snr_db": min_snr_db,
+            "masked_segments": masked_segments,
+            "segments": snr_segments,
+        },
+        "clicks": {
+            "status": clicks_status,
+            "count": total_clicks,
+            "digital_clip_count": digital_clip_count,
+            "transient_click_count": transient_click_count,
+            "events": click_events[:50],
+        },
+        "dead_air_holes": {
+            "status": dead_air_status,
+            "threshold_s": _finite(dead_air_threshold_s, 1.8),
+            "count": len(dead_holes),
+            "holes": dead_holes,
+        },
+        "harshness_2k_5k": {
+            "status": harsh_status,
+            "ratio_2k_5k": _finite(ratio_2k_5k, 0.0, 4),
+            "threshold_ratio": _finite(harshness_ratio_threshold, 0.45),
+            "relative_to_mid_db": _finite(rel_mid_db, -12.0, 2),
+            "frames_analyzed": analyzed_fft_frames,
+        },
+        "tail_clip": {
+            "status": tail_status,
+            "detected": tail_detected,
+            "tail_window_ms": _finite(tail_window_ms, 80.0),
+            "tail_80ms_dbfs": _finite(tail_80ms_db, -120.0, 2),
+            "final_15ms_dbfs": _finite(fin_15ms_db, -120.0, 2),
+            "end_2ms_peak": _finite(end_2ms_peak, 0.0, 4),
+        },
+        "recommendations": recommendations,
+    }
+
+
 def master_audio(
     voice_wav: Path,
     sfx_dir: Path,
@@ -607,12 +1256,15 @@ def master_audio(
     bed_gain_db: float = -24.0,
     target_lufs: float = -14.0,
     target_tp: float = -1.5,
+    aligned_json: Path | None = None,
+    audio_report_out: Path | None = None,
 ) -> dict:
     sfx_files = generate_sfx_library(sfx_dir)
 
     with tempfile.TemporaryDirectory(prefix="m3d_audio_") as tmp_dir_str:
         tmp_dir = Path(tmp_dir_str)
         tmp_voice = tmp_dir / "voice_proc.wav"
+        tmp_bed = tmp_dir / "bed_ducked.wav"
         tmp_mix = tmp_dir / "pre_norm.wav"
         process_voice_broadcast(voice_wav, tmp_voice)
 
@@ -621,6 +1273,7 @@ def master_audio(
         n_samples = len(voice)
 
         mix = voice.astype(np.float64).copy()
+        bed_mixed = np.zeros((n_samples, 2), dtype=np.float64)
 
         # Mix ducked subtle ambient bed with 150ms equal-power loop crossfade
         if bed_gain_db > -60.0 and bed_name in sfx_files:
@@ -632,7 +1285,10 @@ def master_audio(
             bed_tiled[-fo:] *= np.linspace(1, 0, fo)[:, None]
             duck_env = compute_ducking_envelope(voice, sr=SR, duck_db=-6.5)
             bed_lin = 10.0 ** (bed_gain_db / 20.0)
-            mix += bed_tiled * bed_lin * duck_env[:, None]
+            bed_mixed = bed_tiled * bed_lin * duck_env[:, None]
+            mix += bed_mixed
+
+        save_wav(tmp_bed, bed_mixed.astype(np.float32))
 
         # Overlay millisecond-accurate SFX events
         sfx_cache: dict[str, np.ndarray] = {}
@@ -681,6 +1337,13 @@ def master_audio(
             str(out_wav),
         ])
 
+        audio_report = analyze_audio_report(
+            out_wav,
+            voice_wav=tmp_voice,
+            bed_wav=tmp_bed,
+            aligned_json=aligned_json,
+        )
+
     ebur = measure_ebur128(out_wav)
     result = {
         "out_wav": str(out_wav.resolve()),
@@ -689,22 +1352,56 @@ def master_audio(
         "target_lufs": target_lufs,
         "target_tp": target_tp,
         **ebur,
+        "audio_report": audio_report,
     }
-    print(f"[audio_master] Mastered {out_wav.name}: I={ebur['integrated_lufs']:.2f} LUFS, TP={ebur['true_peak_dbtp']:.2f} dBTP, LRA={ebur['lra_lu']:.2f} LU, SFX={placed_count}")
+    if audio_report_out is not None:
+        out_rp = Path(audio_report_out)
+        out_rp.parent.mkdir(parents=True, exist_ok=True)
+        out_rp.write_text(json.dumps(audio_report, indent=2, allow_nan=False), encoding="utf-8")
+    print(
+        f"[audio_master] Mastered {out_wav.name}: I={ebur['integrated_lufs']:.2f} LUFS, "
+        f"TP={ebur['true_peak_dbtp']:.2f} dBTP, LRA={ebur['lra_lu']:.2f} LU, SFX={placed_count}, "
+        f"audio_report={audio_report['status']}"
+    )
     return result
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Broadcast audio mastering + procedural SFX pipeline")
+    parser = argparse.ArgumentParser(description="Broadcast audio mastering + procedural SFX + blind acoustic QA pipeline")
     parser.add_argument("--gen-sfx-only", action="store_true")
     parser.add_argument("--force-sfx", action="store_true")
+    parser.add_argument("--analyze-only", action="store_true", help="Run standalone blind acoustic audit (audio-report) without FFmpeg mastering")
+    parser.add_argument("--mix-wav", help="Mastered or mixed WAV file to audit in --analyze-only mode")
+    parser.add_argument("--bed-wav", help="Optional pre-mix music/bed WAV stem for exact Speech-vs-Bed SNR audit")
+    parser.add_argument("--aligned-json", help="Optional aligned.json with word/segment timestamps for SNR audit")
+    parser.add_argument("--audio-report-out", help="Optional output path to write audio_report JSON")
+    parser.add_argument("--snr-threshold-db", type=float, default=6.0)
+    parser.add_argument("--dead-air-threshold-s", type=float, default=1.8)
     parser.add_argument("--sfx-dir", default="assets/sfx")
-    parser.add_argument("--voice-wav", help="Input paced voice wav")
+    parser.add_argument("--voice-wav", help="Input paced voice wav (or pre-mix voice stem for --analyze-only)")
     parser.add_argument("--timeline-ir", help="Timeline IR JSON containing tracks.sfx_events")
     parser.add_argument("--out-wav", help="Mastered output wav")
     parser.add_argument("--bed-name", default="subtle_bed", choices=["subtle_bed", "doc_bed", "variety_bed"])
     parser.add_argument("--bed-gain-db", type=float, default=-24.0)
     args = parser.parse_args()
+
+    if args.analyze_only:
+        if not args.mix_wav:
+            raise SystemExit("--mix-wav is required when --analyze-only is set")
+        report = analyze_audio_report(
+            Path(args.mix_wav),
+            voice_wav=Path(args.voice_wav) if args.voice_wav else None,
+            bed_wav=Path(args.bed_wav) if args.bed_wav else None,
+            aligned_json=Path(args.aligned_json) if args.aligned_json else None,
+            snr_threshold_db=args.snr_threshold_db,
+            dead_air_threshold_s=args.dead_air_threshold_s,
+        )
+        if args.audio_report_out:
+            rp = Path(args.audio_report_out)
+            rp.parent.mkdir(parents=True, exist_ok=True)
+            rp.write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
+        print(json.dumps(report, indent=2, allow_nan=False))
+        return
 
     sfx_dir = Path(args.sfx_dir)
     if args.gen_sfx_only:
@@ -713,7 +1410,7 @@ def main():
         return
 
     if not args.voice_wav or not args.out_wav:
-        raise SystemExit("--voice-wav and --out-wav are required unless --gen-sfx-only is set")
+        raise SystemExit("--voice-wav and --out-wav are required unless --gen-sfx-only or --analyze-only is set")
 
     sfx_events = []
     target_lufs = -14.0
@@ -731,6 +1428,8 @@ def main():
         bed_gain_db=args.bed_gain_db,
         target_lufs=target_lufs,
         target_tp=-1.5,
+        aligned_json=Path(args.aligned_json) if args.aligned_json else None,
+        audio_report_out=Path(args.audio_report_out) if args.audio_report_out else None,
     )
     print(json.dumps(res, indent=2))
 

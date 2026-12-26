@@ -1,7 +1,7 @@
 export const SITE = "https://motion3d.dev";
 export const RESOURCE = "https://mcp.motion3d.dev/mcp";
 export const SERVER_INSTRUCTIONS =
-  "Motion3D MCP Server v2.4 (16 tools, zero-key free tier) lets coding agents inspect and extract modular Three.js / WebGPU / TSL / WebGL2 code (`list_asset_files` + `read_asset_file`), compose pitfall-proof Next.js / Vite React / Vue 3 / HTML integrations (`compose_motion3d_plan` with three@0.187.0 & optional pure-MIT animejs@5), verify edits (`get_verify_checklist`), share 32 open watermark-free live previews (`/preview/<slug>/?clean=1`), pull 26 free MIT @motion3d Shadcn/TSL blocks, generate 18 cinema camera previs scripts, render local BT.709 -14 LUFS short videos (`video_list_styles`, `video_setup_runtime`, `video_render_short`, `video_check_job`), and access Motion3D /studio/ + 11 free browser tools.";
+  "Motion3D MCP Server v2.5 (16 local / 12 remote tools, zero-key free tier) helps you build interactive 3D product websites, render 60fps launch videos with mastered audio, and preview all 119+ live 3D scenes before touching code. Browse 428+ live assets (119 3D works with open watermark-free `/preview/<slug>/?clean=1` links + 309 Video Skills), pull 26 free MIT Shadcn blocks, and open 11 free browser tools. Engineering capabilities: extract exact files (`list_asset_files` + `read_asset_file`, zero-leak Pro source protection), generate framework plans for Next.js / Vite React / Vue 3 / HTML (`compose_motion3d_plan` pinned to three@0.187.0 + optional MIT animejs@5), run 10s static & 9:16 visual checks (`get_verify_checklist`), generate 18 cinema camera previs scripts, and render local BT.709 -14 LUFS short videos with blind audio QA (`video_list_styles`, `video_setup_runtime`, `video_render_short`, `video_check_job`).";
 export const ACCOUNT_ENTITLEMENTS_DESCRIPTION =
   "Inspect the signed-in Motion3D account's current subscription plan (Free, Pro Monthly, Pro Yearly, or Lifetime), verify single-purchase or membership ownership for a specific 3D work or video skill, check the free account's remaining monthly Pro module trial excerpt balance, and return recent commercial releases plus license, review, and update links. Strictly read-only with zero side effects; never charges, spends quota, or modifies billing or entitlements.";
 export const ACCOUNT_ENTITLEMENTS_PARAM_DESCRIPTIONS = {
@@ -241,7 +241,7 @@ addEventListener("message",e=>{if(e.source!==host)return;const m=e.data;if(m?.js
   }
   if(m.method==="ui/notifications/tool-result"){lastResult=m.params||{};draw(lastResult)}
 });
-request("ui/initialize",{appInfo:{name:"Motion3D",version:"2.3.2"},appCapabilities:{},protocolVersion:"2026-01-26"});
+request("ui/initialize",{appInfo:{name:"Motion3D",version:"2.5.0"},appCapabilities:{},protocolVersion:"2026-01-26"});
 </script></html>`;
 }
 

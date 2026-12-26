@@ -5,10 +5,10 @@ startCommand:
     properties:
       motion3dApiKey:
         type: string
-        description: "Optional personal MOTION3D_API_KEY to unlock Pro assets (omit for zero-key access to all 417 live assets, 53 free MIT installs, 26 @motion3d Shadcn/TSL blocks, 11 browser 3D tools, 18 ComfyUI camera pre-vis scripts & 8 MIT design skills)."
+        description: "Optional personal MOTION3D_API_KEY to unlock Pro source archives (omit for zero-key access to all 428+ live assets, all 119+ open watermark-free 3D previews, 53 free MIT installs, 26 @motion3d Shadcn/TSL blocks, 11 browser 3D tools, 18 ComfyUI camera pre-vis scripts & 8 MIT design skills)."
   commandFunction: |-
     (config) => ({
       command: "npx",
-      args: ["-y", "motion3d-mcp@2.3.2"],
+      args: ["-y", "motion3d-mcp@2.5.0"],
       env: config.motion3dApiKey ? { MOTION3D_API_KEY: config.motion3dApiKey } : {}
     })

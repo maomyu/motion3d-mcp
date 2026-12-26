@@ -71,6 +71,362 @@ function isNextClientComponent(code) {
   return /^(['"])use client\1\s*;?/.test(head);
 }
 
+/* ==================== 9:16 Video Composition & Safe-Zone Static Lint Helpers ==================== */
+
+function parseCssColorRgb(rawColor) {
+  const s = String(rawColor || "").trim().toLowerCase();
+  if (!s || s === "transparent" || s === "inherit" || s === "initial" || s === "currentcolor") return null;
+  const hex3 = s.match(/^#([0-9a-f]{3})$/i);
+  if (hex3) {
+    const h = hex3[1];
+    return {
+      r: parseInt(h[0] + h[0], 16),
+      g: parseInt(h[1] + h[1], 16),
+      b: parseInt(h[2] + h[2], 16),
+      a: 1,
+    };
+  }
+  const hex6 = s.match(/^#([0-9a-f]{6})$/i);
+  if (hex6) {
+    const h = hex6[1];
+    return {
+      r: parseInt(h.slice(0, 2), 16),
+      g: parseInt(h.slice(2, 4), 16),
+      b: parseInt(h.slice(4, 6), 16),
+      a: 1,
+    };
+  }
+  const hex8 = s.match(/^#([0-9a-f]{8})$/i);
+  if (hex8) {
+    const h = hex8[1];
+    return {
+      r: parseInt(h.slice(0, 2), 16),
+      g: parseInt(h.slice(2, 4), 16),
+      b: parseInt(h.slice(4, 6), 16),
+      a: parseInt(h.slice(6, 8), 16) / 255,
+    };
+  }
+  const rgbm = s.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/);
+  if (rgbm) {
+    return {
+      r: Math.max(0, Math.min(255, Number(rgbm[1]))),
+      g: Math.max(0, Math.min(255, Number(rgbm[2]))),
+      b: Math.max(0, Math.min(255, Number(rgbm[3]))),
+      a: rgbm[4] !== undefined ? Math.max(0, Math.min(1, Number(rgbm[4]))) : 1,
+    };
+  }
+  const named = {
+    white: { r: 255, g: 255, b: 255, a: 1 },
+    black: { r: 0, g: 0, b: 0, a: 1 },
+    yellow: { r: 255, g: 255, b: 0, a: 1 },
+    red: { r: 255, g: 0, b: 0, a: 1 },
+    gray: { r: 128, g: 128, b: 128, a: 1 },
+    grey: { r: 128, g: 128, b: 128, a: 1 },
+  };
+  return named[s] || null;
+}
+
+function compositeOver(fg, bg) {
+  const a = fg.a ?? 1;
+  if (a >= 0.999 || !bg) return { r: fg.r, g: fg.g, b: fg.b };
+  return {
+    r: fg.r * a + bg.r * (1 - a),
+    g: fg.g * a + bg.g * (1 - a),
+    b: fg.b * a + bg.b * (1 - a),
+  };
+}
+
+export function wcagContrastRatio(rgbA, rgbB) {
+  if (!rgbA || !rgbB) return null;
+  const relLum = ({ r, g, b }) => {
+    const ch = [r, g, b].map((v) => {
+      const s = Math.max(0, Math.min(255, v)) / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  };
+  const l1 = relLum(rgbA);
+  const l2 = relLum(rgbB);
+  const hi = Math.max(l1, l2);
+  const lo = Math.min(l1, l2);
+  return Number(((hi + 0.05) / (lo + 0.05)).toFixed(2));
+}
+
+function rgbToHex(rgb) {
+  if (!rgb) return null;
+  const h = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
+  return `#${h(rgb.r)}${h(rgb.g)}${h(rgb.b)}`;
+}
+
+function detectVideoViewport(raw) {
+  const s = String(raw || "");
+  // Look for explicit __KINO_RENDER__ or canvas/CSS dimensions
+  const kinoW = s.match(/__KINO_RENDER__[\s\S]{0,400}\bwidth\s*:\s*(\d{3,4})\b/);
+  const kinoH = s.match(/__KINO_RENDER__[\s\S]{0,400}\bheight\s*:\s*(\d{3,4})\b/);
+  if (kinoW && kinoH) {
+    return { width: Number(kinoW[1]), height: Number(kinoH[1]) };
+  }
+  const whAttr = s.match(/<canvas[^>]*\bwidth\s*=\s*["']?(\d{3,4})["']?[^>]*\bheight\s*=\s*["']?(\d{3,4})["']?/i);
+  if (whAttr) {
+    return { width: Number(whAttr[1]), height: Number(whAttr[2]) };
+  }
+  if (/aspect-ratio\s*:\s*9\s*\/\s*16|1080\s*[x×]\s*1920|width\s*:\s*1080px[\s\S]{0,160}height\s*:\s*1920px/i.test(s)) {
+    return { width: 1080, height: 1920 };
+  }
+  if (/width\s*:\s*390px[\s\S]{0,160}height\s*:\s*844px/i.test(s)) {
+    return { width: 390, height: 844 };
+  }
+  if (/aspect-ratio\s*:\s*16\s*\/\s*9|1920\s*[x×]\s*1080/i.test(s)) {
+    return { width: 1920, height: 1080 };
+  }
+  return { width: 1080, height: 1920 };
+}
+
+function parseLengthFraction(valStr, axisPx) {
+  const v = String(valStr || "").trim().toLowerCase();
+  const pct = v.match(/^(-?[\d.]+)\s*(?:%|vh|vw)$/);
+  if (pct) return Number(pct[1]) / 100;
+  const px = v.match(/^(-?[\d.]+)\s*px$/);
+  if (px && axisPx > 0) return Number(px[1]) / axisPx;
+  if (v === "0") return 0;
+  return null;
+}
+
+function parseDecls(declText) {
+  const map = {};
+  for (const part of String(declText || "").split(";")) {
+    const colon = part.indexOf(":");
+    if (colon <= 0) continue;
+    const prop = part.slice(0, colon).trim().toLowerCase();
+    const val = part.slice(colon + 1).replace(/!important/gi, "").trim();
+    if (prop && val) map[prop] = val;
+  }
+  return map;
+}
+
+function extractColorFromBackground(bgVal) {
+  const s = String(bgVal || "").trim();
+  const hexMatch = s.match(/#[0-9a-f]{3,8}\b/i);
+  if (hexMatch) return parseCssColorRgb(hexMatch[0]);
+  const rgbMatch = s.match(/rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+(?:\s*,\s*[\d.]+)?\s*\)/i);
+  if (rgbMatch) return parseCssColorRgb(rgbMatch[0]);
+  return parseCssColorRgb(s);
+}
+
+/**
+ * Evaluates the 4 pure-MIT 9:16 / short-video composition readability rules statically
+ * on HTML/CSS video-skill source files.
+ */
+export function analyzeVideoCompositionStatic(filePath, raw, { viewport } = {}) {
+  const findings = [];
+  const clean = stripCommentsShallow(String(raw || ""));
+  const vp = viewport && viewport.width && viewport.height ? viewport : detectVideoViewport(clean);
+  const isVertical = vp.height > vp.width;
+  const shortEdge = Math.min(vp.width, vp.height);
+  const minFontPx = Number((shortEdge * 0.019).toFixed(2));
+
+  // Collect style rules from <style> blocks + CSS files + inline style="..."
+  const blocks = [];
+  const isCssOnly = /\.css$/i.test(filePath);
+  if (isCssOnly) {
+    const ruleRe = /([^{}@][^{}]*?)\{([^{}]+)\}/g;
+    let m;
+    while ((m = ruleRe.exec(clean)) !== null) {
+      blocks.push({ selector: m[1].trim(), decls: parseDecls(m[2]), index: m.index, isTextish: true });
+    }
+  } else {
+    const styleTagRe = /<style[^>]*>([\s\S]*?)<\/style>/gi;
+    let sm;
+    while ((sm = styleTagRe.exec(clean)) !== null) {
+      const styleBody = sm[1];
+      const baseIdx = sm.index + sm[0].indexOf(styleBody);
+      const ruleRe = /([^{}@][^{}]*?)\{([^{}]+)\}/g;
+      let rm;
+      while ((rm = ruleRe.exec(styleBody)) !== null) {
+        blocks.push({ selector: rm[1].trim(), decls: parseDecls(rm[2]), index: baseIdx + rm.index, isTextish: true });
+      }
+    }
+    const inlineRe = /<([a-z0-9-]+)([^>]*?)\bstyle\s*=\s*(['"])([\s\S]*?)\3([^>]*)>/gi;
+    let im;
+    while ((im = inlineRe.exec(clean)) !== null) {
+      const tag = im[1].toLowerCase();
+      const attrs = `${im[2]} ${im[5]}`;
+      if (/aria-hidden\s*=\s*['"]true['"]/i.test(attrs)) continue;
+      if (["canvas", "svg", "video", "img", "script", "link", "meta"].includes(tag)) continue;
+      const clsMatch = attrs.match(/\b(?:class|id)\s*=\s*['"]([^'"]+)['"]/i);
+      const label = clsMatch ? `${tag}.${clsMatch[1].trim().split(/\s+/)[0]}` : tag;
+      blocks.push({ selector: label, decls: parseDecls(im[4]), index: im.index, isTextish: true, inlineTag: tag });
+    }
+  }
+
+  // Detect default canvas/page background for contrast fallback
+  let pageBg = null;
+  for (const b of blocks) {
+    if (/^(?:html|body|:root|\.stage|#stage|\.canvas-wrap)$/i.test(b.selector)) {
+      const bg = extractColorFromBackground(b.decls["background-color"] || b.decls.background);
+      if (bg && (bg.a ?? 1) >= 0.85) pageBg = bg;
+    }
+  }
+
+  const TEXT_CTA_SEL_RE = /\b(h[1-6]|p|span|a|button|cta|title|headline|subtitle|subhead|caption|copy|label|badge|pill|card|text|footer|header|overlay|toast|banner|hook)\b/i;
+  const IGNORE_SEL_RE = /\b(sr-only|visually-hidden|debug|canvas|bg|backdrop|stage|video|vignette|grid|glow|orb)\b/i;
+
+  let checkedSafeZone = false;
+  let checkedFont = false;
+  let checkedContrast = false;
+  let checkedCoverage = false;
+
+  for (const b of blocks) {
+    const sel = b.selector;
+    if (!sel || /^(?:html|body|:root|\*|@)/i.test(sel)) continue;
+    const isIgnored = IGNORE_SEL_RE.test(sel) && !TEXT_CTA_SEL_RE.test(sel);
+    if (isIgnored) continue;
+    const isTextOrCta = Boolean(b.inlineTag) || TEXT_CTA_SEL_RE.test(sel) || Boolean(b.decls["font-size"] || b.decls.color);
+    if (!isTextOrCta) continue;
+
+    const line = findLineNumber(clean, b.index);
+    const decls = b.decls;
+
+    // 1. 9:16 Safe Zone check (vertical viewports only)
+    if (isVertical && (decls.position === "absolute" || decls.position === "fixed" || decls.top !== undefined || decls.bottom !== undefined || decls.right !== undefined)) {
+      checkedSafeZone = true;
+      const topFrac = parseLengthFraction(decls.top, vp.height);
+      const bottomFrac = parseLengthFraction(decls.bottom, vp.height);
+      const rightFrac = parseLengthFraction(decls.right, vp.width);
+      if (topFrac !== null && topFrac >= 0 && topFrac < 0.08 && !/inset\s*:\s*0/.test(JSON.stringify(decls))) {
+        findings.push({
+          rule: "VIDEO_SAFE_ZONE_VIOLATION",
+          severity: "error",
+          file: filePath,
+          line,
+          zone: "top_8pct",
+          message: `9:16 safe-zone violation on "${sel}": top=${decls.top} (${(topFrac * 100).toFixed(1)}%) falls inside top 8% platform status bar zone.`,
+          fix: `Move "${sel}" down to at least top: 8% (>= ${Math.ceil(vp.height * 0.08)}px on ${vp.width}x${vp.height}).`,
+        });
+      }
+      if (bottomFrac !== null && bottomFrac >= 0 && bottomFrac < 0.10) {
+        findings.push({
+          rule: "VIDEO_SAFE_ZONE_VIOLATION",
+          severity: "error",
+          file: filePath,
+          line,
+          zone: "bottom_10pct",
+          message: `9:16 safe-zone violation on "${sel}": bottom=${decls.bottom} (${(bottomFrac * 100).toFixed(1)}%) falls inside bottom 10% caption/comment overlay zone.`,
+          fix: `Raise "${sel}" to at least bottom: 10% (>= ${Math.ceil(vp.height * 0.10)}px on ${vp.width}x${vp.height}).`,
+        });
+      }
+      if (
+        rightFrac !== null &&
+        rightFrac >= 0 &&
+        rightFrac < 0.14 &&
+        ((bottomFrac !== null && bottomFrac >= 0.10 && bottomFrac <= 0.55) ||
+          (topFrac !== null && topFrac >= 0.45 && topFrac <= 0.90))
+      ) {
+        findings.push({
+          rule: "VIDEO_SAFE_ZONE_VIOLATION",
+          severity: "error",
+          file: filePath,
+          line,
+          zone: "right_interaction_rail",
+          message: `9:16 safe-zone violation on "${sel}": right=${decls.right} falls inside the right-hand 14% like/comment/share button rail.`,
+          fix: `Keep visible text and CTAs at least 14% (${Math.ceil(vp.width * 0.14)}px) clear of the right edge in the middle-lower rail.`,
+        });
+      }
+    }
+
+    // 2. Minimum readable font size gate (< 1.9% short edge)
+    if (decls["font-size"]) {
+      const fpx = decls["font-size"].match(/^([\d.]+)\s*px$/i);
+      if (fpx) {
+        const sizePx = Number(fpx[1]);
+        if (sizePx > 0) {
+          checkedFont = true;
+          if (sizePx < minFontPx) {
+            findings.push({
+              rule: "VIDEO_MIN_FONT_SIZE",
+              severity: "error",
+              file: filePath,
+              line,
+              font_size_px: sizePx,
+              min_required_px: minFontPx,
+              message: `Text on "${sel}" uses font-size ${sizePx}px, below the 1.9% short-edge legibility gate (${minFontPx}px for ${vp.width}x${vp.height}).`,
+              fix: `Increase font-size on "${sel}" to at least ${Math.ceil(minFontPx)}px so copy stays legible on mobile screens.`,
+            });
+          }
+        }
+      }
+    }
+
+    // 3. Foreground text coverage ceiling (> 35% of viewport)
+    if (decls.width && decls.height && TEXT_CTA_SEL_RE.test(sel)) {
+      const wf = parseLengthFraction(decls.width, vp.width);
+      const hf = parseLengthFraction(decls.height, vp.height);
+      if (wf !== null && hf !== null && wf > 0 && hf > 0) {
+        checkedCoverage = true;
+        const areaRatio = Math.min(1, wf) * Math.min(1, hf);
+        if (areaRatio > 0.35) {
+          findings.push({
+            rule: "VIDEO_TEXT_COVERAGE_OVERFLOW",
+            severity: "error",
+            file: filePath,
+            line,
+            coverage_ratio: Number(areaRatio.toFixed(3)),
+            max_ratio: 0.35,
+            message: `Foreground text container "${sel}" covers ${(areaRatio * 100).toFixed(1)}% of the frame (> 35% subject-occlusion limit).`,
+            fix: `Tighten copy and constrain "${sel}" bounding area to <= 35% of the canvas so the 3D/visual subject remains unobstructed.`,
+          });
+        }
+      }
+    }
+
+    // 4. WCAG text-vs-background contrast warning (< 4.5:1 normal, < 3.0:1 large)
+    if (decls.color) {
+      const fgRaw = parseCssColorRgb(decls.color);
+      const localBgRaw = extractColorFromBackground(decls["background-color"] || decls.background);
+      const bgEffective = localBgRaw
+        ? compositeOver(localBgRaw, pageBg || { r: 12, g: 14, b: 18 })
+        : pageBg;
+      if (fgRaw && bgEffective) {
+        checkedContrast = true;
+        const fgEffective = compositeOver(fgRaw, bgEffective);
+        const fpxMatch = String(decls["font-size"] || "").match(/^([\d.]+)\s*px$/i);
+        const fontSizePx = fpxMatch ? Number(fpxMatch[1]) : 18;
+        const fontWeight = Number(decls["font-weight"]) || (/bold/i.test(String(decls["font-weight"] || "")) ? 700 : 400);
+        const isLarge = fontSizePx >= 24 || (fontSizePx >= 18.66 && fontWeight >= 700);
+        const requiredRatio = isLarge ? 3.0 : 4.5;
+        const ratio = wcagContrastRatio(fgEffective, bgEffective);
+        if (ratio !== null && ratio < requiredRatio) {
+          findings.push({
+            rule: "VIDEO_TEXT_CONTRAST_LOW",
+            severity: "warn",
+            file: filePath,
+            line,
+            contrast_ratio: ratio,
+            required_ratio: requiredRatio,
+            fg_hex: rgbToHex(fgEffective),
+            bg_hex: rgbToHex(bgEffective),
+            message: `Low text contrast on "${sel}": ${ratio}:1 (${rgbToHex(fgEffective)} on ${rgbToHex(bgEffective)}) is below WCAG ${requiredRatio}:1${isLarge ? " (large text)" : ""}.`,
+            fix: `Increase text/background contrast on "${sel}" to >= ${requiredRatio}:1 or add a darker frosted scrim behind the copy.`,
+          });
+        }
+      }
+    }
+  }
+
+  return {
+    viewport: vp,
+    is_vertical: isVertical,
+    min_font_px: minFontPx,
+    checked: {
+      safe_zone: checkedSafeZone,
+      min_font_size: checkedFont,
+      text_coverage: checkedCoverage,
+      text_contrast: checkedContrast,
+    },
+    findings,
+  };
+}
+
 /**
  * Runs 10 deterministic static checks on an array of `{ path, content }` source files.
  * Safe for both Node CLI and Cloudflare Worker (pure string analysis).
@@ -384,7 +740,7 @@ export function analyzeSourceFiles(files = [], { framework = "auto", renderer = 
       });
     }
 
-    // Rule 10: Video Skill seek(t) determinism check
+    // Rule 10: Video Skill seek(t) determinism check + 9:16 composition & safe-zone lint
     if (/__KINO_RENDER__/.test(clean) || resolvedFramework === "video-skill") {
       hasAnyKinoRender = true;
       const seekIdx = clean.search(/\bseek\s*(?:\(|:\s*(?:async\s*)?(?:function|\())/);
@@ -401,6 +757,10 @@ export function analyzeSourceFiles(files = [], { framework = "auto", renderer = 
             fix: "Drive all animation purely from parameter `t` (or use `animejs@5` with `engine.useDefaultMainLoop = false; timeline.seek(t * 1000); engine.update(t * 1000)`).",
           });
         }
+      }
+      if (["html", "htm", "css"].includes(ext) || resolvedFramework === "video-skill") {
+        const comp = analyzeVideoCompositionStatic(filePath, raw);
+        for (const vf of comp.findings) findings.push(vf);
       }
     }
   }
@@ -429,10 +789,37 @@ export function analyzeSourceFiles(files = [], { framework = "auto", renderer = 
   if (!hasAnyKinoRender || !findings.some((f) => f.rule === "VIDEO_NONDETERMINISTIC_SEEK")) {
     passedChecks.add("DETERMINISTIC_SEEK");
   }
+  const videoLintRules = new Set([
+    "VIDEO_SAFE_ZONE_VIOLATION",
+    "VIDEO_MIN_FONT_SIZE",
+    "VIDEO_TEXT_COVERAGE_OVERFLOW",
+    "VIDEO_TEXT_CONTRAST_LOW",
+  ]);
+  const videoLintFindings = findings.filter((f) => videoLintRules.has(f.rule));
+  if (hasAnyKinoRender || resolvedFramework === "video-skill") {
+    if (!videoLintFindings.some((f) => f.rule === "VIDEO_SAFE_ZONE_VIOLATION")) passedChecks.add("VIDEO_9_16_SAFE_ZONE");
+    if (!videoLintFindings.some((f) => f.rule === "VIDEO_MIN_FONT_SIZE")) passedChecks.add("VIDEO_MIN_FONT_SIZE");
+    if (!videoLintFindings.some((f) => f.rule === "VIDEO_TEXT_COVERAGE_OVERFLOW")) passedChecks.add("VIDEO_TEXT_COVERAGE");
+    if (!videoLintFindings.some((f) => f.rule === "VIDEO_TEXT_CONTRAST_LOW")) passedChecks.add("VIDEO_TEXT_CONTRAST");
+  }
 
   const errorCount = findings.filter((f) => f.severity === "error").length;
   const warningCount = findings.filter((f) => f.severity === "warn").length;
   const infoCount = findings.filter((f) => f.severity === "info").length;
+
+  const videoLintSummary =
+    hasAnyKinoRender || resolvedFramework === "video-skill"
+      ? {
+          status: videoLintFindings.some((f) => f.severity === "error")
+            ? "fail"
+            : videoLintFindings.some((f) => f.severity === "warn")
+              ? "warn"
+              : "pass",
+          error_count: videoLintFindings.filter((f) => f.severity === "error").length,
+          warning_count: videoLintFindings.filter((f) => f.severity === "warn").length,
+          issues: videoLintFindings,
+        }
+      : undefined;
 
   return {
     ok: errorCount === 0,
@@ -444,6 +831,7 @@ export function analyzeSourceFiles(files = [], { framework = "auto", renderer = 
     info_count: infoCount,
     passed_checks: [...passedChecks],
     findings,
+    ...(videoLintSummary ? { video_lint: videoLintSummary } : {}),
   };
 }
 
@@ -506,6 +894,22 @@ export function buildVerifyChecklist({
             id: "DETERMINISTIC_SEEK",
             check: "`window.__KINO_RENDER__.seek(t)` is pure in `t` (`max_diff === 0` across repeated seeks; zero `Date.now()`/`Math.random()`).",
           },
+          {
+            id: "VIDEO_SAFE_ZONE_VIOLATION",
+            check: "On 9:16 vertical layouts (`height > width`), visible text and CTAs stay clear of the top 8% status zone, bottom 10% caption/comment zone, and right 14% interaction rail.",
+          },
+          {
+            id: "VIDEO_MIN_FONT_SIZE",
+            check: "Primary visible copy computed `font-size` is >= 1.9% of the short edge (e.g. >= 20.5px on 1080x1920) so text stays legible on phones.",
+          },
+          {
+            id: "VIDEO_TEXT_COVERAGE_OVERFLOW",
+            check: "Foreground text container union area stays <= 35% of the frame so copy never obscures the 3D/visual subject.",
+          },
+          {
+            id: "VIDEO_TEXT_CONTRAST_LOW",
+            check: "Visible text maintains WCAG contrast >= 4.5:1 (>= 3.0:1 for large text >= 24px or >= 18.66px bold) against its real local background.",
+          },
         ]
       : []),
     {
@@ -540,6 +944,7 @@ export function buildVerifyChecklist({
           "Verify `typeof window.__KINO_RENDER__?.seek === 'function'`.",
           "Capture keyframe at `t = 0`, `t = duration * 0.5`, `t = duration * 0.95`, then seek back to `t = duration * 0.5` and confirm pixel `max_diff === 0`.",
           "Confirm non-blank rendered frames (pixel variance > 0, not solid black or solid white) and `0` console/page errors.",
+          "Run 9:16 visual lint on sampled keyframes: safe zones (top 8% / bottom 10% / right 14% rail), font size >= 1.9% short edge, foreground text coverage <= 35%, and local WCAG contrast >= 4.5:1 (>= 3.0:1 large).",
         ]
       : [
           "0 browser `console.error` and 0 uncaught `pageerror` exceptions on initial load and resize.",

@@ -2,28 +2,31 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-# Motion3D MCP Server (`motion3d-mcp` v2.4.0)
+# Motion3D MCP Server (`motion3d-mcp` v2.5.0)
 
-**Motion3D (`https://motion3d.dev`) is a browser AI 3D website builder (`/create/`) and 60fps code-to-video platform backed by `motion3d-mcp@2.4.0` (16 tools in Local Stdio including 4 local BT.709 Video MCP tools + 12 zero-config tools on Remote HTTP `https://mcp.motion3d.dev/mcp`).** Use it to generate or compose 60fps Three.js / WebGPU / TSL websites in Claude Code, Cursor, Codex, Windsurf, Antigravity & ChatGPT, inspect all **119+ open live 3D previews**, install **26 free MIT `@motion3d` Shadcn blocks** (14 WebGPU + TSL), and render **309+ deterministic 1080p/4K MP4 Video Skills** (41 free) with zero API key required to start.
+**Build interactive 3D product websites, render 60fps launch videos with mastered audio, and preview all 119+ live 3D scenes straight from Claude Desktop, Claude Code, Cursor, Codex, Windsurf, Antigravity, or ChatGPT — zero API key required to start.**
+
+<p><sub>Under the hood: <code>motion3d-mcp@2.5.0</code> (16 Local Stdio tools + 12 Remote HTTP tools at <code>https://mcp.motion3d.dev/mcp</code> + 1-click <code>.mcpb</code> Desktop Extension) powered by Three.js <code>0.187.0</code>, WebGPU/TSL, 26 free MIT <code>@motion3d</code> Shadcn blocks, 309 deterministic 1080p/4K MP4 Video Skills, blind acoustic QA, and 9:16 composition lint.</sub></p>
 
 [![Remote MCP](https://img.shields.io/badge/Remote_MCP-mcp.motion3d.dev-0ea5e9)](https://mcp.motion3d.dev/)
 [![npm version](https://img.shields.io/npm/v/motion3d-mcp?color=7c5cff&label=npm)](https://www.npmjs.com/package/motion3d-mcp)
+[![Claude Desktop .mcpb](https://img.shields.io/badge/Claude_Desktop-.mcpb_1--Click-16a34a)](https://github.com/maomyu/motion3d-mcp/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](./LICENSE)
 [![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-active-0ea5e9)](https://registry.modelcontextprotocol.io/v0/servers?search=motion3d)
 [![Free MIT Ecosystem](https://img.shields.io/badge/Free%20MIT-53%20Assets%20%2B%2026%20Shadcn%20%2B%2011%20Tools-f59e0b)](https://motion3d.dev/free/)
 [![Glama Grade](https://img.shields.io/badge/Glama-Grade_A-16a34a)](https://glama.ai/mcp/servers/@maomyu/motion3d-mcp)
 
-[Create 3D Site Online (`/create/`)](https://motion3d.dev/create/) · [简体中文新手指南](README.zh-CN.md) · [Remote MCP](https://mcp.motion3d.dev/) · [Video MCP](https://motion3d.dev/video-mcp/) · [Free MIT Gallery](https://motion3d.dev/free/) · [119+ 3D Blueprints](https://motion3d.dev/templates/) · [309 Video Skills](https://motion3d.dev/skills/) · [26 `@motion3d` Shadcn Blocks](https://motion3d.dev/r/registry.json) · [11 Free Browser 3D Tools](https://motion3d.dev/tools/) · [How to Build a 3D Website](https://motion3d.dev/learn/how-to-build-a-3d-website/)
+[Create 3D Site Online (`/create/`)](https://motion3d.dev/create/) · [Download `.mcpb` for Claude Desktop](https://github.com/maomyu/motion3d-mcp/releases/latest) · [简体中文新手指南](README.zh-CN.md) · [Remote MCP](https://mcp.motion3d.dev/) · [Video MCP](https://motion3d.dev/video-mcp/) · [Free MIT Gallery](https://motion3d.dev/free/) · [119+ 3D Blueprints](https://motion3d.dev/templates/) · [309 Video Skills](https://motion3d.dev/skills/) · [26 `@motion3d` Shadcn Blocks](https://motion3d.dev/r/registry.json) · [11 Free Browser 3D Tools](https://motion3d.dev/tools/)
 
 </div>
 
 ---
 
-## When to Use Motion3D (Browser Studio vs. MCP)
+## Quick Install — Pick Your Path (Zero API Key Needed)
 
-- **No local dev setup — prompt to live 3D website or 1080p MP4 in ~40s:** Open **[Motion3D Create](https://motion3d.dev/create/)** (500 free signup credits; live `*.motion3d.site` sandbox, custom CNAME domain, clean Three.js source ZIP export, and zero-queue browser WebCodecs 1080p MP4 export).
-- **Building inside Claude Code, Cursor, Codex, or Antigravity:** Install `motion3d-mcp@2.4.0` (`npx -y motion3d-mcp`) for **16 tools** (12 core 3D/Shadcn/verification tools + 4 local Video MCP render tools) and direct disk extraction into Next.js, Vite React, Vue 3, or vanilla HTML.
-- **Zero-install browsing from ChatGPT Web or remote agents:** Connect `https://mcp.motion3d.dev/mcp` (OAuth 2.1 + zero-key free tier, 12 hosted tools, Glama TDQS Grade A).
+- **No terminal? (Claude Desktop 1-Click `.mcpb`):** Download **`motion3d-mcp-v2.5.0.mcpb`** from [GitHub Releases](https://github.com/maomyu/motion3d-mcp/releases/latest) and **double-click** it to install directly into Claude Desktop — no command line or JSON editing needed.
+- **Developer? (1-Line CLI Setup):** Run `npx motion3d-mcp setup claude-code` *(or `cursor` | `codex` | `windsurf` | `antigravity` | `cline`)* for all **16 local tools** (including local 1080p launch video rendering), or connect Remote HTTP `https://mcp.motion3d.dev/mcp` (**12 zero-install hosted tools**).
+- **Prefer pure browser (zero local setup)?** Open **[Motion3D Create](https://motion3d.dev/create/)** (500 free signup credits; prompt to a live `*.motion3d.site` 3D website or 1080p MP4 in ~40s).
 
 ---
 
@@ -37,17 +40,14 @@ Local Stdio exposes 16 tools (12 core 3D/Shadcn/verification tools + 4 local BT.
 
 The hosted remote endpoint (`https://mcp.motion3d.dev/mcp`) runs on Cloudflare Workers with OAuth 2.1 verification and signed session receipts. Self-hosters deploying the Worker via the `cf` CLI can follow the environment template in `worker/wrangler.toml` (keep all signing secrets outside version control).
 
-## What's New in `motion3d-mcp` v2.4.0 (OAuth 2.1, 16 Local / 12 Remote Tools & Local Video MCP)
+## What's New in `motion3d-mcp` v2.5.0
 
-- **16 Local Stdio / 12 Remote HTTP Composable MCP Tools (12 core tools shared across Local Stdio & Remote Worker `https://mcp.motion3d.dev/mcp`, plus 4 local BT.709 Video MCP tools in Stdio):**
-  - **NEW `get_account_entitlements` + OAuth 2.1 `npx motion3d-mcp login`** — Sign in cleanly via browser PKCE (`--device` for headless servers), inspect owned blueprints, check monthly Pro trial read reset dates, and read `motion3d://releases/whats-new` for the live release feed.
-  - **`list_asset_files` & `read_asset_file`** — Inspect file trees, module tags (`scene` / `shader` / `tsl` / `motion` / `skill-doc` / `tokens` / `render-script`), editable brand slots, and read exact line slices on demand without downloading full ZIPs. Free MIT assets work anonymously; Pro assets fail closed with zero source leakage until authorized.
-  - **`compose_motion3d_plan`** — Combine 1–6 Motion3D assets into **Next.js App Router, Vite React, Vue 3, or Vanilla HTML** with pinned `three@0.187.0`, editable brand slots, `'use client'` + `ssr: false` + StrictMode guards, 100% WebGL/WebGPU `dispose()` cleanup, WebGPU→WebGL2 fallback, and optional pure-MIT `animejs@^5.0.1` (`animejs/adapters/three`) external deterministic clock recipes.
-  - **`get_verify_checklist` + `npx motion3d-mcp verify <dir>`** — Fast 10-second verification loop catching missing `'use client'`, SSR globals, missing `dispose()`, unclamped mobile DPR, external CDN leaks, unguarded WebGPU compute shaders, non-MIT `@animatorkit/editor` imports, and non-deterministic `seek(t)` — plus optional headless canvas & Video Skill determinism checks.
-  - **1-Line CLI Setup & OAuth 2.1 / Token Auth:**
-    - `npx motion3d-mcp setup <claude-code|cursor|codex|windsurf|antigravity|cline>` (`--dry-run`, safe merge + automatic `.bak` backup)
-    - `npx motion3d-mcp login` (`--device` for headless hosts) or legacy `npx motion3d-mcp activate <m3d_token>` (saves to `~/.motion3d/config.json` with mode `0600`; inspect with `status` or clear with `logout`)
-  - **Aligned with Motion3D v3.3/v4.0 Reality:** Exposes all **119+ open live 3D previews** (`live_preview_url` + `clean_preview_url` with `?clean=1`), Motion3D's unified **`/studio/`** workspace (with 2-step **AI Connect** at `/studio/?mode=ai`), **26 free MIT Shadcn/TSL blocks** (plus legacy slug aliases like `tsl-liquid-glass` → `tsl-liquid-glass-card`), universal CFR **H.264 MP4** browser tool metadata, and **18 cinema camera previs scripts**.
+- **All 119+ Public 3D Works Open for Watermark-Free Live Preview:** Every public 3D website, hero section, component, and shader now returns a live fullscreen preview (`live_preview_url` + `clean_preview_url` with `?clean=1`), while commercial Pro source archives (`/_pkg/pro/*`) remain strictly auth-protected.
+- **Claude Desktop 1-Click `.mcpb` Extension:** Download `motion3d-mcp-v2.5.0.mcpb` and double-click to install all 16 tools into Claude Desktop with zero CLI setup (build locally via `npm run build:mcpb && npm run verify:mcpb`).
+- **Pure-MIT Blind Acoustic QA (`audio_report`):** `pipeline/audio_master.py` automatically audits every rendered audio mix (and runs standalone via `--analyze-only`, pure `numpy` + stdlib fallback when `scipy` is absent) for voice masking (`MASKED` when Speech-vs-Bed SNR `< 6 dB`), clicks/digital clipping, dead-air holes (`> 1.8s`), 2–5 kHz harshness warnings, and abrupt tail cutoffs (`tail_clip`), embedding structured `audio_report` + agent repair recommendations into `_render_report.json`.
+- **Pure-MIT 9:16 Video Composition & Safe-Zone Visual Lint:** `npx motion3d-mcp verify --video-skill` and `get_verify_checklist` now check 9:16 platform safe zones (top 8%, bottom 10%, right 14% interaction rail), minimum readable font size (`>= 1.9%` short edge), foreground text occlusion cap (`<= 35%`), and real local WCAG contrast (`>= 4.5:1` / `>= 3.0:1` large) across static CSS and live Playwright DOM/screenshot pixels.
+- **Non-Destructive Video Output Guard:** `video_render_short` never silently overwrites an existing MP4 unless `overwrite: true` is explicitly passed — automatically incrementing `_2.mp4`, `_3.mp4` alongside synced `_render_report.json` and returning `requested_output_path`, `actual_output_path`, and `auto_renamed`.
+- **16 Local Stdio / 12 Remote HTTP Composable MCP Tools & Locked `three@0.187.0`:** Full parity across `package.json`, `composer.js`, `server.json`, `worker`, and `motion3d-skills` (`428+` live assets: `119` works + `309` Video Skills; `26` free MIT Shadcn/TSL blocks; `18` cinema camera previs scripts; `11` browser tools).
 
 ---
 
@@ -287,9 +287,9 @@ That asset is in the Pro catalog. Run `npx motion3d-mcp login` (OAuth 2.1; `--de
 
 ```text
 AI Agent (Claude Code / Cursor / Codex / Windsurf / Antigravity / Cline / ChatGPT)
-   │  stdio JSON-RPC (16 tools) or Streamable HTTP (12 hosted tools · v2.4.0)
+   │  stdio JSON-RPC (16 tools) or Streamable HTTP (12 hosted tools · v2.5.0)
    ▼
-motion3d-mcp v2.4.0 ──▶ https://motion3d.dev/api/*, /r/* & /agent-skills-public.json
+motion3d-mcp v2.5.0 ──▶ https://motion3d.dev/api/*, /r/* & /agent-skills-public.json
    │  granular source read + cross-framework plan + safe pure-Node ZIP + 10s verify
    ▼
 ./your-project/ (Next.js / Vite React / Vue 3 / HTML) or .agents/skills/<slug>/
@@ -311,6 +311,10 @@ motion3d-mcp v2.4.0 ──▶ https://motion3d.dev/api/*, /r/* & /agent-skills-p
 | `list_motion3d_tools` | List Motion3D's unified **`/studio/`** workspace plus all **11 zero-login, browser-local 3D tools** (`suite`: `all` \| `ecommerce` \| `webgpu-vfx`). | **Zero API key (100% Free)** |
 | `get_shadcn_tsl_block` | List live **26 `@motion3d` Shadcn Registry blocks** (**14 Free MIT WebGPU + TSL blocks** + 12 free 3D blocks) or fetch a specific block's CLI command & drop-in React TSX source. | **Zero API key (100% Free MIT)** |
 | `get_camera_previs_script` | Search **18 collision-free cinema camera pre-vis trajectories** or generate a runnable **ComfyUI-compatible Three.js r180+ script** with `clay` / `depth` / `normal` passes + Seedance/Kling prompts. | **Zero API key (100% Free MIT)** |
+| `video_list_styles` *(Local Stdio)* | List all **4 local short-video styles** (`billboard`, `layercut`, `vox-collage`, `variety-collage`), remaining free trials, and local GPU/CPU readiness. | Optional (3 free trials) |
+| `video_setup_runtime` *(Local Stdio)* | Check local Chrome/FFmpeg/Python/ONNXRuntime readiness and verify locked SHA-256 matting weights. | **Zero API key** |
+| `video_render_short` *(Local Stdio)* | Render a local 1080p BT.709 -14 LUFS short video (0 bytes of media uploaded) with blind acoustic QA (`audio_report`) and non-destructive output naming (`overwrite` defaults `false`). | Free trial (3) or Pro/Lifetime |
+| `video_check_job` *(Local Stdio)* | Poll async render progress, final MP4 path (`requested_output_path` / `actual_output_path`), 4-frame QA sheet, and `audio_report`. | Local job state |
 
 <details>
 <summary>Taxonomy v2.1 Filter Values Reference</summary>

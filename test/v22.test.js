@@ -12,7 +12,7 @@ import { validateAssetRelativePath, listAssetFiles, readAssetFile } from "../src
 import { composeMotion3DPlan, COMPOSER_FRAMEWORKS } from "../src/composer.js";
 import { analyzeSourceFiles, buildVerifyChecklist } from "../src/verify-rules.js";
 import { mergeCodexToml, mergeJsonMcpConfig, SUPPORTED_AGENTS } from "../src/cli-config.js";
-import { Motion3DClient, maskToken } from "../src/client.js";
+import { Motion3DClient, maskToken, resolveConfiguredApiKey } from "../src/client.js";
 import { createWorkerHandler, TOOL_DEFINITIONS } from "../worker/src/worker.js";
 
 const PRO_SECRET_MARKER = "PRO_COMMERCIAL_SOURCE_SHOULD_NEVER_LEAK_99812";
@@ -345,27 +345,104 @@ function makeFixtureApiServer() {
   return server;
 }
 
-/* ==================== 1. 32 Open Watermark-Free Previews SSOT ==================== */
+/* ==================== 1. All 119+ Open Watermark-Free Previews SSOT ==================== */
 
-test("32 open watermark-free previews (12 Free MIT + 20 Pro Flagship) expose real ?clean=1 URLs while locked Pro works do not", () => {
+test("all 119+ public 3D works (12 Free MIT + 107 Pro + future works) expose real ?clean=1 URLs while commercial source stays protected", () => {
   assert.equal(FREE_MIT_WORK_SLUGS.length, 12);
-  assert.equal(OPEN_PRO_PREVIEW_SLUGS.length, 20);
-  assert.equal(OPEN_LIVE_PREVIEW_LIST.length, 32);
+  assert.equal(OPEN_PRO_PREVIEW_SLUGS.length, 107);
+  assert.equal(OPEN_LIVE_PREVIEW_LIST.length, 119);
 
   const openPro = getOpenPreviewInfo("chronos-atelier-film", "https://motion3d.dev");
   assert.equal(openPro.has_open_live_preview, true);
   assert.equal(openPro.watermark_free, true);
+  assert.equal(openPro.commercial_source_protected, true);
   assert.equal(openPro.clean_preview_url, "https://motion3d.dev/preview/chronos-atelier-film/?clean=1");
+
+  // Previously locked Pro works (beyond old 32-slug allowlist) now expose open live previews
+  for (const slug of ["vesper-bistro-lane", "terravault-isle", "headland-breakers", "vorn-helmet", "sorrel", "future-3d-work-120"]) {
+    const info = getOpenPreviewInfo(slug, "https://motion3d.dev");
+    assert.equal(info.has_open_live_preview, true, `Expected ${slug} to have open live preview`);
+    assert.equal(info.watermark_free, true);
+    assert.equal(info.preview_access, "pro-open-preview");
+    assert.equal(info.commercial_source_protected, true);
+    assert.equal(info.clean_preview_url, `https://motion3d.dev/preview/${slug}/?clean=1`);
+  }
 
   const openFree = getOpenPreviewInfo("stratum-echo", "https://motion3d.dev");
   assert.equal(openFree.has_open_live_preview, true);
   assert.equal(openFree.preview_access, "free-mit");
+  assert.equal(openFree.commercial_source_protected, false);
   assert.equal(openFree.clean_preview_url, "https://motion3d.dev/preview/stratum-echo/?clean=1");
 
-  const locked = getOpenPreviewInfo("locked-pro-vault", "https://motion3d.dev");
-  assert.equal(locked.has_open_live_preview, false);
-  assert.equal(locked.clean_preview_url, null);
-  assert.equal(locked.live_preview_url, "https://motion3d.dev/works/locked-pro-vault/");
+  // Explicitly disabled preview or invalid slug falls back cleanly without ever interpolating malformed slugs
+  const disabled = getOpenPreviewInfo("private-draft-work", "https://motion3d.dev", (u) => u, "browse", { previewAvailable: false });
+  assert.equal(disabled.has_open_live_preview, false);
+  assert.equal(disabled.clean_preview_url, null);
+  assert.equal(disabled.live_preview_url, "https://motion3d.dev/works/private-draft-work/");
+
+  const malformedSlugs = ["../secret", "../etc/passwd", "foo?bar", "foo#bar", "foo/bar", "@evil.com", "a\\b", ""];
+  for (const bad of malformedSlugs) {
+    const info = getOpenPreviewInfo(bad, "https://motion3d.dev");
+    assert.equal(info.has_open_live_preview, false, `Malformed slug must not open preview: ${bad}`);
+    assert.equal(info.clean_preview_url, null);
+    assert.equal(info.live_preview_url, "https://motion3d.dev/works/");
+    if (bad) {
+      assert.equal(info.live_preview_url.includes(bad), false, `Malformed slug leaked into URL: ${info.live_preview_url}`);
+    }
+  }
+});
+
+test("resolveConfiguredApiKey and Motion3DClient ignore unexpanded MCPB ${user_config.*} placeholders and stay anonymous (no 401)", async () => {
+  const prevEnv = process.env.MOTION3D_API_KEY;
+  const srv = makeFixtureApiServer();
+  await new Promise((resolve) => srv.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    process.env.MOTION3D_API_KEY = "${user_config.motion3d_api_key}";
+    const resolved = resolveConfiguredApiKey(undefined, null);
+    assert.equal(resolved.apiKey, "");
+    assert.equal(resolved.source, "none");
+
+    const explicitRes = resolveConfiguredApiKey("${user_config.motion3d_api_key}", null);
+    assert.equal(explicitRes.apiKey, "");
+    assert.equal(explicitRes.source, "none");
+
+    const client = new Motion3DClient({ baseUrl });
+    assert.equal(client.hasApiKey, false);
+    assert.equal(client.buildHeaders().Authorization, undefined);
+    const cat = await client.getCatalog();
+    assert.equal(cat.authenticated, false);
+    assert.ok(Array.isArray(cat.items) && cat.items.length >= 3);
+
+    // Also verify preview_available: false propagates cleanly through listAssetFiles
+    const fakeNoPreviewClient = {
+      baseUrl,
+      hasApiKey: false,
+      async getCatalog() {
+        return {
+          items: [{ slug: "no-preview-free-work", title_en: "No Preview", tier: "free", preview_available: false }],
+          skills: [],
+        };
+      },
+      async getWorkDetail() {
+        return {
+          slug: "no-preview-free-work",
+          title_en: "No Preview",
+          tier: "free",
+          preview_available: false,
+          code_files: [{ path: "index.html", content: "<h1>Hi</h1>" }],
+        };
+      },
+    };
+    const listedNoPrev = await listAssetFiles({ client: fakeNoPreviewClient, slug: "no-preview-free-work", type: "work", origin: baseUrl });
+    assert.equal(listedNoPrev.isError, false);
+    assert.equal(listedNoPrev.payload.has_open_live_preview, undefined);
+    assert.equal(listedNoPrev.payload.clean_preview_url, undefined);
+  } finally {
+    if (prevEnv !== undefined) process.env.MOTION3D_API_KEY = prevEnv;
+    else delete process.env.MOTION3D_API_KEY;
+    srv.close();
+  }
 });
 
 /* ==================== 2. Path Traversal & Secret File Defense ==================== */

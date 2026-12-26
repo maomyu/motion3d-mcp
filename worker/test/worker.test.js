@@ -181,10 +181,10 @@ test("GET /health and /.well-known/mcp/server-card.json return valid discovery m
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, "2.3.2");
+  assert.equal(health.version, "2.5.0");
   assert.equal(health.version, SERVER_VERSION);
   assert.equal(health.tools, 12);
-  assert.equal(health.open_live_previews, 32);
+  assert.equal(health.open_live_previews, 119);
   assert.equal(health.transport, "streamable-http");
 
   const cardRes = await worker.fetch(new Request("https://mcp.motion3d.dev/.well-known/mcp/server-card.json"));

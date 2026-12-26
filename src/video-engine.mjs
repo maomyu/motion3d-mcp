@@ -34,6 +34,308 @@ export const VALID_STYLE_IDS = new Set(["billboard", "layercut", "vox-collage", 
 export const VALID_ASPECT_RATIOS = new Set(["9:16", "16:9"]);
 export const IDEM_KEY_RE = /^[\w-]{16,96}$/;
 
+const PROTECTED_SYSTEM_PREFIXES = [
+  "/etc",
+  "/private/etc",
+  "/bin",
+  "/sbin",
+  "/usr",
+  "/System",
+  "/Library",
+  "/proc",
+  "/sys",
+  "/dev",
+  "/var/db",
+  "/var/root",
+  "/var/log",
+  "/private/var/db",
+  "/private/var/root",
+  "/private/var/log",
+];
+
+const PROTECTED_PACKAGE_SUBDIRS = [
+  "src",
+  "pipeline",
+  "schema",
+  "assets",
+  "node_modules",
+  "worker",
+  "scripts",
+  "test",
+  "docs",
+  "dist",
+  ".git",
+  ".github",
+];
+
+const UNEXPANDED_USER_CONFIG_RE = /^\$\{user_config\.[^}]+\}$/;
+
+export function sanitizeCredentialValue(raw) {
+  const s = String(raw ?? "").trim();
+  if (!s || UNEXPANDED_USER_CONFIG_RE.test(s)) return "";
+  return s;
+}
+
+export function getRenderReportPath(mp4Path) {
+  const s = String(mp4Path || "");
+  return /\.mp4$/i.test(s) ? s.replace(/\.mp4$/i, "_render_report.json") : `${s}_render_report.json`;
+}
+
+function isInsideDir(targetAbs, dirAbs) {
+  const normDir = path.resolve(dirAbs);
+  const normTarget = path.resolve(targetAbs);
+  return normTarget === normDir || normTarget.startsWith(normDir + path.sep);
+}
+
+function tryLstat(p) {
+  try {
+    return fs.lstatSync(p);
+  } catch {
+    return null;
+  }
+}
+
+function tryRealpath(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return null;
+  }
+}
+
+function buildCanonicalSet(paths) {
+  const out = new Set();
+  for (const p of paths) {
+    if (!p) continue;
+    const norm = path.resolve(p);
+    out.add(norm);
+    const real = tryRealpath(norm);
+    if (real) out.add(real);
+  }
+  return [...out];
+}
+
+/**
+ * Resolves a target path (even if the leaf or intermediate dirs do not yet exist,
+ * or if an ancestor/leaf is a live or dangling symlink) to its canonical filesystem path.
+ */
+function canonicalizeTargetPath(absPath, depth = 0) {
+  if (depth > 16) {
+    throw Object.assign(
+      new Error(`Unsafe output_path '${absPath}': excessive symbolic link indirection or symlink loop.`),
+      { http_status: 400, error_code: "UNSAFE_OUTPUT_PATH" },
+    );
+  }
+  const norm = path.resolve(absPath);
+  const direct = tryRealpath(norm);
+  if (direct) return direct;
+
+  const tail = [];
+  let cur = norm;
+  while (true) {
+    const st = tryLstat(cur);
+    if (st) {
+      if (st.isSymbolicLink()) {
+        const real = tryRealpath(cur);
+        if (real) {
+          return path.resolve(real, ...tail.reverse());
+        }
+        // Dangling symlink: resolve its link target relative to its parent and recurse
+        const linkTarget = fs.readlinkSync(cur);
+        const resolvedLink = path.resolve(path.dirname(cur), linkTarget);
+        const combined = tail.length ? path.resolve(resolvedLink, ...tail.reverse()) : resolvedLink;
+        return canonicalizeTargetPath(combined, depth + 1);
+      }
+      const real = tryRealpath(cur) || cur;
+      return tail.length ? path.resolve(real, ...tail.reverse()) : real;
+    }
+    const parent = path.dirname(cur);
+    if (parent === cur) {
+      return tail.length ? path.resolve(cur, ...tail.reverse()) : cur;
+    }
+    tail.push(path.basename(cur));
+    cur = parent;
+  }
+}
+
+/**
+ * Non-destructive output path resolver & safety validator for `video_render_short`.
+ *
+ * - Rejects empty/invalid paths, null bytes, filesystem root, OS system dirs (including
+ *   macOS /tmp <-> /private/tmp & /etc <-> /private/etc aliases), read-only package
+ *   source/root files, symbolic link targets (live or dangling), and existing directories.
+ * - Normalizes extensionless paths by appending `.mp4` consistently on first and subsequent calls.
+ * - When `requestedPath` already exists and `overwrite !== true`, NEVER silently
+ *   overwrites prior renders — automatically increments suffix (`_2.mp4`, `_3.mp4`, ...)
+ *   and aligns the sibling `_render_report.json` path.
+ */
+export function resolveSafeOutputPath(
+  requestedPath,
+  { overwrite = false, packageRoot = DEFAULT_VIDEO_RUNTIME_ROOT, reservedPaths = null } = {},
+) {
+  if (typeof requestedPath !== "string" || !requestedPath.trim()) {
+    throw Object.assign(new Error("Invalid output_path: must be a non-empty string."), {
+      http_status: 400,
+      error_code: "INVALID_OUTPUT_PATH",
+    });
+  }
+  const trimmed = requestedPath.trim();
+  if (/[\x00-\x1f\x7f]/.test(trimmed)) {
+    throw Object.assign(new Error("Invalid output_path: control characters or null bytes are forbidden."), {
+      http_status: 400,
+      error_code: "INVALID_OUTPUT_PATH",
+    });
+  }
+
+  const expanded =
+    trimmed === "~"
+      ? os.homedir()
+      : trimmed.startsWith("~/") || trimmed.startsWith("~\\")
+        ? path.join(os.homedir(), trimmed.slice(2))
+        : trimmed;
+
+  const rawAbs = path.resolve(expanded);
+  const parsedRoot = path.parse(rawAbs).root;
+  if (rawAbs === parsedRoot) {
+    throw Object.assign(new Error(`Invalid output_path: cannot write to filesystem root '${rawAbs}'.`), {
+      http_status: 400,
+      error_code: "INVALID_OUTPUT_PATH",
+    });
+  }
+
+  const systemPrefixes = buildCanonicalSet(PROTECTED_SYSTEM_PREFIXES);
+  const pkgRoots = buildCanonicalSet([packageRoot]);
+
+  const assertPathSafe = (targetAbs) => {
+    const leafStat = tryLstat(targetAbs);
+    if (leafStat) {
+      if (leafStat.isSymbolicLink()) {
+        throw Object.assign(
+          new Error(`Unsafe output_path '${targetAbs}': refusing to write through a symbolic link.`),
+          { http_status: 400, error_code: "UNSAFE_OUTPUT_PATH" },
+        );
+      }
+      if (leafStat.isDirectory()) {
+        throw Object.assign(
+          new Error(`Invalid output_path '${targetAbs}': path points to an existing directory, expected a file path such as launch.mp4.`),
+          { http_status: 400, error_code: "INVALID_OUTPUT_PATH" },
+        );
+      }
+    }
+
+    const canonicalAbs = canonicalizeTargetPath(targetAbs);
+    if (canonicalAbs === path.parse(canonicalAbs).root) {
+      throw Object.assign(new Error(`Invalid output_path: cannot write to filesystem root '${canonicalAbs}'.`), {
+        http_status: 400,
+        error_code: "INVALID_OUTPUT_PATH",
+      });
+    }
+
+    const candidates = targetAbs === canonicalAbs ? [targetAbs] : [targetAbs, canonicalAbs];
+    for (const cand of candidates) {
+      // Block OS system directories (POSIX + macOS canonical aliases + Windows)
+      for (const sysPrefix of systemPrefixes) {
+        if (isInsideDir(cand, sysPrefix)) {
+          throw Object.assign(
+            new Error(`Unsafe output_path '${targetAbs}': refusing to write inside system directory '${sysPrefix}'.`),
+            { http_status: 400, error_code: "UNSAFE_OUTPUT_PATH" },
+          );
+        }
+      }
+      if (/^[a-z]:\\(?:windows|program files|program files \(x86\)|programdata)(?:\\|$)/i.test(cand.toLowerCase())) {
+        throw Object.assign(
+          new Error(`Unsafe output_path '${targetAbs}': refusing to write inside Windows system directory.`),
+          { http_status: 400, error_code: "UNSAFE_OUTPUT_PATH" },
+        );
+      }
+
+      // Block overwriting read-only package internals & package root files
+      for (const pkgRoot of pkgRoots) {
+        if (cand === pkgRoot || path.dirname(cand) === pkgRoot) {
+          throw Object.assign(
+            new Error(
+              `Unsafe output_path '${targetAbs}': refusing to write directly inside read-only package root. Choose a dedicated output folder such as ./out/launch.mp4.`,
+            ),
+            { http_status: 400, error_code: "UNSAFE_OUTPUT_PATH" },
+          );
+        }
+        for (const sub of PROTECTED_PACKAGE_SUBDIRS) {
+          const blockedDir = path.join(pkgRoot, sub);
+          if (isInsideDir(cand, blockedDir)) {
+            throw Object.assign(
+              new Error(
+                `Unsafe output_path '${targetAbs}': refusing to write inside read-only package directory '${sub}/'. Choose a dedicated output folder such as ./out/launch.mp4.`,
+              ),
+              { http_status: 400, error_code: "UNSAFE_OUTPUT_PATH" },
+            );
+          }
+        }
+      }
+    }
+  };
+
+  // Validate raw path BEFORE extension normalization (catches existing dirs, leaf symlinks, <pkgRoot>/LICENSE, etc.)
+  assertPathSafe(rawAbs);
+
+  // Normalize extensionless paths consistently to `.mp4` so first & auto-renamed outputs match FFmpeg container expectations
+  const requestedAbs = path.extname(rawAbs) ? rawAbs : `${rawAbs}.mp4`;
+  if (requestedAbs !== rawAbs) {
+    assertPathSafe(requestedAbs);
+  }
+
+  const isTaken = (p) => {
+    if (tryLstat(p)) return true;
+    if (!reservedPaths) return false;
+    if (reservedPaths.has(p)) return true;
+    try {
+      return reservedPaths.has(canonicalizeTargetPath(p));
+    } catch {
+      return false;
+    }
+  };
+
+  if (overwrite === true) {
+    return {
+      requested_output_path: requestedAbs,
+      actual_output_path: requestedAbs,
+      report_path: getRenderReportPath(requestedAbs),
+      auto_renamed: false,
+      overwritten: Boolean(tryLstat(requestedAbs)),
+    };
+  }
+
+  if (!isTaken(requestedAbs)) {
+    return {
+      requested_output_path: requestedAbs,
+      actual_output_path: requestedAbs,
+      report_path: getRenderReportPath(requestedAbs),
+      auto_renamed: false,
+      overwritten: false,
+    };
+  }
+
+  const parsed = path.parse(requestedAbs);
+  const ext = parsed.ext || ".mp4";
+  for (let n = 2; n <= 9999; n++) {
+    const candidate = path.join(parsed.dir, `${parsed.name}_${n}${ext}`);
+    if (!isTaken(candidate)) {
+      assertPathSafe(candidate);
+      return {
+        requested_output_path: requestedAbs,
+        actual_output_path: candidate,
+        report_path: getRenderReportPath(candidate),
+        auto_renamed: true,
+        overwritten: false,
+      };
+    }
+  }
+
+  throw Object.assign(
+    new Error(`Could not allocate a free non-destructive filename near '${requestedAbs}' after 9999 attempts.`),
+    { http_status: 409, error_code: "OUTPUT_PATH_EXHAUSTED" },
+  );
+}
+
 const BED_BY_STYLE = {
   "vox-collage": "doc_bed",
   "variety-collage": "variety_bed",
@@ -54,12 +356,13 @@ function makeIdemKey(prefix = "m3d_mcp") {
  *   explicit -> MOTION3D_B2B_KEY -> MOTION3D_API_KEY -> ~/.motion3d/config.json (oauth.access_token or apiKey)
  */
 export function resolveMotion3dToken(explicitKey) {
-  if (typeof explicitKey === "string" && explicitKey.trim()) {
-    return { token: explicitKey.trim(), source: "explicit" };
+  const explicit = sanitizeCredentialValue(explicitKey);
+  if (explicit) {
+    return { token: explicit, source: "explicit" };
   }
-  const b2b = String(process.env.MOTION3D_B2B_KEY || "").trim();
+  const b2b = sanitizeCredentialValue(process.env.MOTION3D_B2B_KEY);
   if (b2b) return { token: b2b, source: "env:MOTION3D_B2B_KEY" };
-  const api = String(process.env.MOTION3D_API_KEY || "").trim();
+  const api = sanitizeCredentialValue(process.env.MOTION3D_API_KEY);
   if (api) return { token: api, source: "env:MOTION3D_API_KEY" };
 
   const cfgPath = path.resolve(
@@ -68,9 +371,9 @@ export function resolveMotion3dToken(explicitKey) {
   try {
     if (fs.existsSync(cfgPath)) {
       const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
-      const oauthTok = String(cfg?.oauth?.access_token || cfg?.access_token || "").trim();
+      const oauthTok = sanitizeCredentialValue(cfg?.oauth?.access_token || cfg?.access_token);
       if (oauthTok) return { token: oauthTok, source: `config:oauth:${cfgPath}` };
-      const legacyKey = String(cfg?.apiKey || cfg?.api_key || "").trim();
+      const legacyKey = sanitizeCredentialValue(cfg?.apiKey || cfg?.api_key);
       if (legacyKey) return { token: legacyKey, source: `config:apiKey:${cfgPath}` };
     }
   } catch {
@@ -153,6 +456,7 @@ export class VideoLocalEngine {
     this.jobs = new Map();
     this.activeChildren = new Map(); // local_job_id -> Set<ChildProcess>
     this.cancelledJobs = new Set();
+    this.reservedOutputPaths = new Set();
     this.maxConcurrentRenders = Math.max(1, Number(maxConcurrentRenders) || 1);
     this.activeRenders = 0;
   }
@@ -307,7 +611,12 @@ export class VideoLocalEngine {
       tier: job.tier || null,
       watermark: job.watermark || null,
       commercial_resale_license_id: job.commercial_resale_license_id || null,
-      output_path: job.status === "completed" ? job.output_path : null,
+      output_path: job.status === "completed" ? job.actual_output_path || job.output_path : null,
+      requested_output_path: job.requested_output_path || job.output_path || null,
+      actual_output_path: job.actual_output_path || job.output_path || null,
+      auto_renamed: Boolean(job.auto_renamed),
+      report_path: job.report_path || null,
+      audio_report: job.audio_report || null,
       qa_sheet_path: job.qa_sheet_path || null,
       metadata_upload_bytes: job.metadata_upload_bytes ?? 0,
       media_upload_bytes: 0,
@@ -466,12 +775,14 @@ export class VideoLocalEngine {
     let pacedVideoPath = null;
     let baseAudioPath = null;
     let preMasteredAudioPath = null;
+    let alignedJsonPath = null;
 
     const asrModel = process.env.MOTION3D_WHISPER_MODEL || "medium";
     const asrLang = params.language || "auto";
 
     if (reuseCacheDir && fs.existsSync(path.join(reuseCacheDir, "aligned.json"))) {
-      const aligned = JSON.parse(fs.readFileSync(path.join(reuseCacheDir, "aligned.json"), "utf8"));
+      alignedJsonPath = path.join(reuseCacheDir, "aligned.json");
+      const aligned = JSON.parse(fs.readFileSync(alignedJsonPath, "utf8"));
       wordTimings = aligned.word_timings || aligned.words || [];
       durationSec = durationSec || Number(aligned.duration || aligned.paced_duration || 12.0);
       if (fs.existsSync(path.join(reuseCacheDir, "paced.mp4"))) pacedVideoPath = path.join(reuseCacheDir, "paced.mp4");
@@ -494,7 +805,8 @@ export class VideoLocalEngine {
         ],
         { cwd: this.stage1Root },
       );
-      const aligned = JSON.parse(fs.readFileSync(path.join(alignDir, "aligned.json"), "utf8"));
+      alignedJsonPath = path.join(alignDir, "aligned.json");
+      const aligned = JSON.parse(fs.readFileSync(alignedJsonPath, "utf8"));
       wordTimings = aligned.word_timings || aligned.words || [];
       durationSec = Number(aligned.duration || (await probeMediaDuration(inputPath)) || 12.0);
       pacedVideoPath = path.join(alignDir, "paced.mp4");
@@ -516,7 +828,8 @@ export class VideoLocalEngine {
         ],
         { cwd: this.stage1Root },
       );
-      const aligned = JSON.parse(fs.readFileSync(path.join(alignDir, "aligned.json"), "utf8"));
+      alignedJsonPath = path.join(alignDir, "aligned.json");
+      const aligned = JSON.parse(fs.readFileSync(alignedJsonPath, "utf8"));
       wordTimings = aligned.word_timings || aligned.words || [];
       durationSec = Number(aligned.duration || (await probeMediaDuration(voicePath)) || 20.0);
       baseAudioPath = path.join(alignDir, "paced_audio.wav");
@@ -598,6 +911,7 @@ export class VideoLocalEngine {
       fgFramesUrl,
       baseAudioPath,
       preMasteredAudioPath,
+      alignedJsonPath,
     };
   }
 
@@ -772,22 +1086,30 @@ export class VideoLocalEngine {
       fs.writeFileSync(irPath, JSON.stringify(localIr, null, 2), "utf8");
 
       let audioMasterPath = assets.preMasteredAudioPath;
+      const audioReportPath = path.join(job._jobDir, "audio_report.json");
       if (!audioMasterPath || !fs.existsSync(audioMasterPath)) {
         audioMasterPath = path.join(job._jobDir, "audio_master.wav");
         const pythonBin = await findPythonBinary(this.stage1Root);
         const bedName = BED_BY_STYLE[job.style_id] || "subtle_bed";
-        await this._runSubprocess(
-          job.local_job_id,
-          pythonBin,
-          [
-            path.join(this.stage1Root, "pipeline", "audio_master.py"),
-            "--voice-wav", assets.baseAudioPath,
-            "--timeline-ir", irPath,
-            "--out-wav", audioMasterPath,
-            "--bed-name", bedName,
-          ],
-          { cwd: this.stage1Root },
-        );
+        const audioArgs = [
+          path.join(this.stage1Root, "pipeline", "audio_master.py"),
+          "--voice-wav", assets.baseAudioPath,
+          "--timeline-ir", irPath,
+          "--out-wav", audioMasterPath,
+          "--bed-name", bedName,
+          "--audio-report-out", audioReportPath,
+        ];
+        if (assets.alignedJsonPath && fs.existsSync(assets.alignedJsonPath)) {
+          audioArgs.push("--aligned-json", assets.alignedJsonPath);
+        }
+        await this._runSubprocess(job.local_job_id, pythonBin, audioArgs, { cwd: this.stage1Root });
+      }
+      if (fs.existsSync(audioReportPath)) {
+        try {
+          job.audio_report = JSON.parse(fs.readFileSync(audioReportPath, "utf8"));
+        } catch {
+          job.audio_report = null;
+        }
       }
 
       // 6. Local Deterministic Headless Render from verified Cloud Brain bundle!
@@ -800,6 +1122,22 @@ export class VideoLocalEngine {
       const allowDryRun = process.env.MOTION3D_TEST_DRY_RUN === "1" && Boolean(params.skip_render_dry_run);
       if (allowDryRun) {
         fs.writeFileSync(job.output_path, Buffer.from("DRY_RUN_SKIPPED"));
+        fs.writeFileSync(
+          job.report_path,
+          JSON.stringify(
+            {
+              style: job.style_id,
+              requested_output_path: job.requested_output_path,
+              actual_output_path: job.actual_output_path,
+              auto_renamed: job.auto_renamed,
+              out_mp4: job.actual_output_path,
+              dry_run: true,
+              ...(job.audio_report ? { audio_report: job.audio_report } : {}),
+            },
+            null,
+            2,
+          ),
+        );
       } else {
         const renderArgs = [
           path.join(this.stage1Root, "pipeline", "render_engine.mjs"),
@@ -809,6 +1147,12 @@ export class VideoLocalEngine {
           "--bundle-dir", bundleInfo.bundleDir,
           "--root", this.stage1Root,
         ];
+        if (fs.existsSync(audioReportPath)) {
+          renderArgs.push("--audio-report", audioReportPath);
+        }
+        if (job.overwrite) {
+          renderArgs.push("--overwrite");
+        }
         await this._runSubprocess(job.local_job_id, process.execPath, renderArgs, { cwd: this.stage1Root });
       }
 
@@ -873,6 +1217,9 @@ export class VideoLocalEngine {
       return this._saveJob(job);
     } finally {
       this.activeRenders = Math.max(0, this.activeRenders - 1);
+      if (job.actual_output_path) {
+        this.reservedOutputPaths.delete(job.actual_output_path);
+      }
       // Always delete temporary unpacked protected style bundle after render finishes
       if (unpackedBundleDir) {
         await fsp.rm(unpackedBundleDir, { recursive: true, force: true }).catch(() => {});
@@ -922,6 +1269,15 @@ export class VideoLocalEngine {
       );
     }
 
+    const rawRequestedOut = params.output_path !== undefined
+      ? params.output_path
+      : path.join(this.stage1Root, "out", `${styleId}_${crypto.randomBytes(8).toString("hex")}.mp4`);
+    const safeOut = resolveSafeOutputPath(rawRequestedOut, {
+      overwrite: Boolean(params.overwrite),
+      packageRoot: this.stage1Root,
+      reservedPaths: this.reservedOutputPaths,
+    });
+
     // Concurrency semaphore prevents parallel Chromium/ONNX OOM:
     // Reserve the slot SYNCHRONOUSLY before setImmediate / disk I/O so same-tick bursts see it immediately!
     if (this.activeRenders >= this.maxConcurrentRenders) {
@@ -932,16 +1288,13 @@ export class VideoLocalEngine {
     }
 
     this.activeRenders++;
+    this.reservedOutputPaths.add(safeOut.actual_output_path);
     let handedOff = false;
     try {
       const asyncMode = params.async !== false;
       const localJobId = `ljob_${crypto.randomBytes(8).toString("hex")}`;
       const jobDir = path.join(this.jobsRoot, localJobId);
       fs.mkdirSync(jobDir, { recursive: true });
-
-      const outPath = params.output_path
-        ? path.resolve(params.output_path)
-        : path.join(this.stage1Root, "out", `${styleId}_${localJobId}.mp4`);
 
       const now = Math.floor(Date.now() / 1000);
       const job = {
@@ -950,7 +1303,13 @@ export class VideoLocalEngine {
         worker_pid: process.pid,
         style_id: styleId,
         aspect_ratio: aspectRatio,
-        output_path: outPath,
+        output_path: safeOut.actual_output_path,
+        requested_output_path: safeOut.requested_output_path,
+        actual_output_path: safeOut.actual_output_path,
+        report_path: safeOut.report_path,
+        auto_renamed: safeOut.auto_renamed,
+        overwrite: Boolean(params.overwrite),
+        audio_report: null,
         status: "running",
         stage: "queued",
         progress: 2,
@@ -976,6 +1335,7 @@ export class VideoLocalEngine {
     } finally {
       if (!handedOff) {
         this.activeRenders = Math.max(0, this.activeRenders - 1);
+        this.reservedOutputPaths.delete(safeOut.actual_output_path);
       }
     }
   }

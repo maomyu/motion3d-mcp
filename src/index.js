@@ -1,25 +1,32 @@
 #!/usr/bin/env node
 /**
- * Motion3D Official MCP (Model Context Protocol) Server & CLI (v2.3.2)
+ * Motion3D Official MCP (Model Context Protocol) Server & CLI (v2.5.0)
  * ----------------------------------------------------------------------------
- * Dual-runtime bridge to Motion3D (https://motion3d.dev) — aligned with v77:
- *  - search_motion3d_works     Search 108 3D websites, sections, components & shaders (32 open previews)
+ * Dual-runtime bridge to Motion3D (https://motion3d.dev) — aligned with v114:
+ *  - search_motion3d_works     Search 119+ 3D websites, sections, components & shaders (all 119+ open previews)
  *  - search_motion3d_skills    Search 309 deterministic HTML-to-MP4 Video Skills (41 free MIT)
  *  - get_motion3d_asset_detail Inspect specs, palettes, open watermark-free preview URLs & entitlement
  *  - install_motion3d_asset    Download & extract a full free MIT or authorized Pro ZIP to local disk
  *  - list_asset_files          Inspect file tree, module tags & editable slots without full download
  *  - read_asset_file           Read exact source lines (JS/TS/TSX/GLSL/TSL/SKILL.md) on demand
  *  - compose_motion3d_plan     Generate cross-framework (Next.js/Vite/Vue3/HTML) integration contract
- *  - get_verify_checklist      Run instant static verification & framework/WebGPU/Video smoke checklist
+ *  - get_verify_checklist      Run instant static verification, 9:16 video lint & smoke checklist
  *  - list_motion3d_tools       List Motion3D /studio/ workflows & all 11 free local browser 3D tools
  *  - get_shadcn_tsl_block      List or fetch all 26 free MIT @motion3d Shadcn & WebGPU/TSL blocks
  *  - get_camera_previs_script  Search 18 cinema camera trajectories & ComfyUI Three.js r180+ scripts
+ *  - get_account_entitlements  Read account plan, owned works, trial balance & release summaries
+ *  - video_list_styles         List 4 local BT.709 Video MCP styles, entitlements & hardware readiness
+ *  - video_setup_runtime       Diagnose Chrome/FFmpeg/Python/ONNXRuntime & verify locked SHA-256 weights
+ *  - video_render_short        Render local BT.709 -14 LUFS short videos with audio QA & non-destructive output
+ *  - video_check_job           Poll async local render progress, QA sheet, audio report & output path
  *
  * Zero-friction CLI subcommands:
  *  - npx motion3d-mcp setup <agent>     Auto-configure Claude Code/Cursor/Codex/Windsurf/Antigravity/Cline
+ *  - npx motion3d-mcp setup-video       Diagnose local Video MCP Chrome/FFmpeg/Python/ONNX stack
+ *  - npx motion3d-mcp login             Sign in via OAuth 2.1 browser PKCE (--device for headless hosts)
  *  - npx motion3d-mcp activate <token>  Verify & store Pro API Token in ~/.motion3d/config.json (0600)
  *  - npx motion3d-mcp status / logout   Inspect masked auth status or remove saved token
- *  - npx motion3d-mcp verify <target>   10-second static + optional headless canvas/video verify
+ *  - npx motion3d-mcp verify <target>   10-second static + 9:16 visual lint + optional headless verify
  */
 
 import { randomUUID } from "node:crypto";
@@ -60,7 +67,7 @@ import {
   PREVIS_PASSES,
   getCameraPrevisScript,
 } from "./previs-scripts.js";
-import { getOpenPreviewInfo, OPEN_PREVIEW_COUNTS } from "./open-previews.js";
+import { computeOpenPreviewCounts, getOpenPreviewInfo, OPEN_PREVIEW_COUNTS } from "./open-previews.js";
 import { INSPECT_ASSET_TYPES, isValidSlug, listAssetFiles, readAssetFile } from "./source-inspector.js";
 import { COMPOSER_FRAMEWORKS, composeMotion3DPlan } from "./composer.js";
 import { VERIFY_FRAMEWORKS, VERIFY_RENDERERS, buildVerifyChecklist } from "./verify-rules.js";
@@ -258,7 +265,7 @@ function registerTool(name,description,inputSchema,handler,extraOpts={}) {
 /* ---------------- Tool 1: search_motion3d_works ---------------- */
 registerTool(
   "search_motion3d_works",
-  "Find ready-to-use interactive 3D websites, hero sections, 3D UI components, and Three.js / WebGPU / TSL / WebGL2 shaders for Next.js, Vite React, Vue, or HTML. Includes 32 open watermark-free fullscreen live previews (/preview/<slug>/?clean=1) you can share with the user before editing code.",
+  "Search and preview interactive 3D websites, hero sections, UI components, and shader backgrounds before writing code — all 119+ public 3D works include open watermark-free fullscreen previews (/preview/<slug>/?clean=1). Tech: Three.js, WebGPU/TSL & WebGL2 for Next.js, Vite React, Vue, or HTML; commercial source ZIPs remain entitlement-protected.",
   {
     ...releaseInputs,
     query: z.string().optional().describe("Search keywords in EN or ZH (e.g. 'glass hero', 'threejs ecommerce', 'webgpu cloth', '暗黑科技首屏')"),
@@ -359,7 +366,10 @@ registerTool(
       const filtered = await releaseOrder(client, ranked, "work", { sort, since });
       const results = filtered.slice(0, limit).map((it) => {
         const d = deriveWorkV2Fields(it);
-        const preview = getOpenPreviewInfo(it.slug, origin, withMcpUtm, "search_works");
+        const preview = getOpenPreviewInfo(it.slug, origin, withMcpUtm, "search_works", {
+          tier: it.tier,
+          previewAvailable: it.preview_available,
+        });
         return {
           slug: it.slug,
           type: "work",
@@ -404,7 +414,7 @@ registerTool(
       const zeroResultHint =
         filtered.length === 0
           ? appliedFilters.pillar === "websites" && appliedFilters.tier === "free"
-            ? `No free multi-section 3D websites matched those exact filters. Note that stride-carbon-runner is free MIT under websites/ecommerce-store; also try all ${freeWorks.length} free MIT 3D works (${freeSampleSlugs}), remove tier='free' to browse all ${websitesCount} 3D websites (20 flagship Pro have open watermark-free live previews), or call get_shadcn_tsl_block for all 26 free MIT Shadcn & WebGPU/TSL blocks.`
+            ? `No free multi-section 3D websites matched those exact filters. Note that stride-carbon-runner is free MIT under websites/ecommerce-store; also try all ${freeWorks.length} free MIT 3D works (${freeSampleSlugs}), remove tier='free' to browse all ${websitesCount} 3D websites (all ${allItems.length} public 3D works have open watermark-free live previews), or call get_shadcn_tsl_block for all 26 free MIT Shadcn & WebGPU/TSL blocks.`
             : "No works matched all filters. Try removing one filter or using broader keywords."
           : undefined;
 
@@ -412,7 +422,7 @@ registerTool(
         schema_version: cat.schema_version || 2,
         catalog_live_total: allItems.length,
         free_works_count: freeWorks.length,
-        open_live_previews: OPEN_PREVIEW_COUNTS,
+        open_live_previews: computeOpenPreviewCounts(allItems),
         pillar_counts: computeWorkPillarCounts(allItems),
         applied_filters: appliedFilters,
         ...(Object.keys(aliasMappings).length > 0 ? { alias_mappings: aliasMappings } : {}),
@@ -434,7 +444,7 @@ registerTool(
 /* ---------------- Tool 2: search_motion3d_skills ---------------- */
 registerTool(
   "search_motion3d_skills",
-  "Find code-driven 1080p/4K MP4 product launch video templates and motion skills (309 total, 41 free MIT) that render deterministically on your own machine for $0/render using Playwright + FFmpeg. Filter by category, aspect ratio (16:9, 9:16, 1:1), or free access.",
+  "Find ready-to-customize product launch videos, UI demos, and social shorts (309 Video Skills, 41 free MIT) that render locally into 1080p/4K MP4 for $0/render. Filter by goal, aspect ratio (16:9, 9:16, 1:1), or free access. Tech: deterministic HTML-to-MP4 via Playwright + FFmpeg.",
   {
     ...releaseInputs,
     query: z.string().optional().describe("Search keywords in EN or ZH (e.g. 'saas launch', '9:16 reels', '3d hardware', '产品发布片')"),
@@ -567,7 +577,7 @@ registerTool(
 /* ---------------- Tool 3: get_motion3d_asset_detail ---------------- */
 registerTool(
   "get_motion3d_asset_detail",
-  "Inspect full specs, tech stack (Three.js / WebGPU / TSL / WebGL2), color palettes, open watermark-free live preview links (?clean=1), and access status for any single 3D website or Video Skill.",
+  "Inspect a single 3D website or launch video template — get its live watermark-free preview link (?clean=1), visual palette, editable slots, access tier, and technical stack (Three.js / WebGPU / TSL / WebGL2).",
   {
     slug: z.string().min(1).describe("Asset slug from search_motion3d_works or search_motion3d_skills"),
     type: z.enum(["auto", "work", "skill"]).optional().default("auto").describe("Asset type: auto, work, or skill (default: auto)"),
@@ -666,7 +676,7 @@ registerTool(
 /* ---------------- Tool 6: compose_motion3d_plan (NEW in v2.2 — Pillar 2) ---------------- */
 registerTool(
   "compose_motion3d_plan",
-  "Combine 1 to 6 Motion3D assets (3D hero/scene + WebGPU/TSL blocks + Video Skill + camera previs) into a pitfall-proof integration plan for Next.js App Router, Vite React, Vue 3, or Vanilla HTML. Returns pinned three@0.187.0 dependencies, editable brand slots, SSR/'use client'/StrictMode guards, 100% WebGL/WebGPU dispose() cleanup, WebGPU->WebGL2 fallback, and optional pure-MIT animejs@5 (animejs/adapters/three) deterministic clock recipe.",
+  "Combine 1 to 6 Motion3D assets into a ready-to-ship integration plan for Next.js App Router, Vite React, Vue 3, or Vanilla HTML with editable brand copy/colors and built-in stability guards. Tech: pinned three@0.187.0, SSR/'use client'/StrictMode guards, full WebGL/WebGPU dispose(), WebGPU->WebGL2 fallback, and optional MIT animejs@5 clock.",
   {
     slugs: z
       .array(z.string().min(1))
@@ -716,7 +726,7 @@ registerTool(
 /* ---------------- Tool 7: get_verify_checklist (NEW in v2.2 — Pillar 4) ---------------- */
 registerTool(
   "get_verify_checklist",
-  "Get the 10-second lightweight verification checklist & CLI command (`npx motion3d-mcp verify <dir>`) for Next.js, Vite React, Vue 3, Vanilla HTML, or Video Skills — and optionally pass `code_snippet` to run instant static checks (missing 'use client', SSR globals, missing WebGL dispose(), unclamped DPR, external CDN leaks, unguarded WebGPU compute, non-deterministic seek(t)).",
+  "Catch broken 3D pages and unreadable 9:16 videos in 10 seconds (`npx motion3d-mcp verify <dir>`) — optionally pass `code_snippet` to run instant static checks covering Next.js/Vue/WebGPU guards, WebGL disposal, mobile DPR, 9:16 safe zones, font legibility, text coverage, and WCAG contrast.",
   {
     framework: z
       .enum(VERIFY_FRAMEWORKS)
@@ -909,7 +919,13 @@ registerTool(
       const extracted = extractZipToDir(zipBuffer, destAbs, { stripTopFolder: true, overwrite });
 
       const { nextSteps, quickCommands } = buildInstallGuidance(resolved, slug, extracted);
-      const preview = resolved === "work" ? getOpenPreviewInfo(slug, client.baseUrl, withMcpUtm, "install") : null;
+      const preview =
+        resolved === "work"
+          ? getOpenPreviewInfo(slug, client.baseUrl, withMcpUtm, "install", {
+              tier: manifest?.is_free ? "free" : manifest?.tier,
+              previewAvailable: manifest?.preview_available,
+            })
+          : null;
 
       const summary = {
         ok: true,
@@ -949,7 +965,7 @@ registerTool(
       .enum(TOOL_SUITES)
       .optional()
       .default("all")
-      .describe("Tool suite filter: all (12 tools), ecommerce (4 tools), or webgpu-vfx (7 tools). Default: all"),
+      .describe("Tool suite filter: all (11 tools), ecommerce (4 tools), or webgpu-vfx (7 tools). Default: all"),
   },
   async ({ suite }, client) => {
     try {
@@ -1128,7 +1144,7 @@ registerTool(
 
 registerTool(
   "video_render_short",
-  "Render a broadcast-grade 1080p BT.709 -14 LUFS short video locally while keeping raw media 100% on-device (0 bytes uploaded). Uploads <=30KB metadata to Cloud Brain for IR compilation & signed style bundle delivery. Defaults to async=true (<500ms return) — poll progress via video_check_job.",
+  "Turn a talking-head clip, voiceover, or script into a polished 1080p vertical or widescreen short video with mastered audio right on your machine (0 bytes of media uploaded). Automatically protects prior renders with non-destructive output naming unless overwrite=true, runs blind audio QA, and returns a local_job_id immediately when async=true. Tech: BT.709 H.264, -14 LUFS loudness, <=30KB metadata to Cloud Brain.",
   {
     style_id: z
       .enum(["billboard", "layercut", "vox-collage", "variety-collage"])
@@ -1172,7 +1188,12 @@ registerTool(
     output_path: z
       .string()
       .optional()
-      .describe("Optional destination path for the final MP4 file."),
+      .describe("Optional destination path for the final MP4 file. Existing files are never silently overwritten unless overwrite=true (auto-renames to _2.mp4, _3.mp4)."),
+    overwrite: z
+      .boolean()
+      .optional()
+      .default(false)
+      .describe("Explicitly overwrite an existing file at output_path (default: false; auto-renames to _2.mp4, _3.mp4 when false)."),
     async: z
       .boolean()
       .optional()
@@ -1209,6 +1230,7 @@ registerTool(
       beat_hints: parsedBeatHints,
       idem_key: args.idem_key,
       output_path: args.output_path,
+      overwrite: Boolean(args.overwrite),
       async: args.async !== false,
     });
     const isErr = res?.status === "failed";
@@ -1448,22 +1470,25 @@ async function runCliCheck() {
     reachErr = err?.name === "AbortError" ? "Request timed out (5s)" : err?.message || String(err);
   }
 
-  const allTotal = stats?.all_total ?? 417;
+  const worksTotal = stats?.works_total ?? OPEN_PREVIEW_COUNTS.total;
+  const skillsTotal = stats?.skills_total ?? 309;
+  const allTotal = stats?.all_total ?? (worksTotal + skillsTotal);
   const freeTotal = stats?.free_total ?? 53;
   const worksFree = stats?.works_free ?? 12;
   const skillsFree = stats?.skills_free ?? 41;
   const shadcnTotal = stats?.shadcn_blocks_total ?? 26;
   const toolsTotal = stats?.tools_total ?? 11;
   const agentSkillsTotal = stats?.agent_skills_total ?? 8;
+  const openPreviewsTotal = worksTotal;
 
   const lines = [
     "",
-    `  Motion3D MCP Server v${PKG_VERSION} (16 MCP Tools · Composable 3D & Local Video MCP)`,
+    `  Motion3D MCP Server v${PKG_VERSION} (16 Local / 12 Remote MCP Tools · 3D Websites & Local Video)`,
     "  ────────────────────────────────────────────────────────────────────",
     stats
       ? `  [OK] Connected to ${client.baseUrl}`
       : `  [!] Could not reach ${statsUrl} (${reachErr}) — check your network if offline`,
-    `  Catalog:  ${allTotal} live assets · ${freeTotal} Free MIT (${worksFree} 3D Web + ${skillsFree} Video Skills) + ${shadcnTotal} Shadcn/TSL Blocks + 32 Open Previews + ${toolsTotal} Browser Tools + ${agentSkillsTotal} MIT Craft Skills`,
+    `  Catalog:  ${allTotal} live assets (${worksTotal} 3D Works + ${skillsTotal} Video Skills) · ${freeTotal} Free MIT (${worksFree} 3D Web + ${skillsFree} Video Skills) + ${shadcnTotal} Shadcn/TSL Blocks + ${openPreviewsTotal} Open Previews + ${toolsTotal} Browser Tools + ${agentSkillsTotal} MIT Craft Skills`,
     `  Auth:     ${client.hasApiKey ? `Configured (${client.maskedApiKey} via ${client.authSource})` : `Anonymous free tier (zero key needed for all ${freeTotal} free MIT assets & ${shadcnTotal} Shadcn/TSL blocks)`}`,
     `  Tools:    search_motion3d_works · search_motion3d_skills · get_motion3d_asset_detail · list_asset_files · read_asset_file · compose_motion3d_plan · get_verify_checklist · install_motion3d_asset · list_motion3d_tools · get_shadcn_tsl_block · get_camera_previs_script · get_account_entitlements · video_list_styles · video_setup_runtime · video_render_short · video_check_job`,
     "",

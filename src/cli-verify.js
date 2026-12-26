@@ -119,9 +119,9 @@ function detectFrameworkFromPackageJson(files) {
   return "auto";
 }
 
-async function runPythonPlaywrightSmoke({ url, videoSkillUrl }) {
+async function runPythonPlaywrightSmoke({ url, videoSkillUrl, viewport = null }) {
   const pyCode = String.raw`
-import io, json, sys
+import io, json, math, re, sys
 try:
     from playwright.sync_api import sync_playwright
 except Exception as e:
@@ -136,6 +136,253 @@ except Exception:
 
 mode = sys.argv[1]
 target_url = sys.argv[2]
+vp_arg = sys.argv[3] if len(sys.argv) > 3 else ""
+
+def parse_viewport(s):
+    m = re.match(r"^(\d{3,4})x(\d{3,4})$", s.strip().lower())
+    if m:
+        return {"width": int(m.group(1)), "height": int(m.group(2))}
+    return None
+
+def parse_css_rgba(val):
+    if not val:
+        return None
+    m = re.match(r"rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)", str(val).strip())
+    if not m:
+        return None
+    return (float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4)) if m.group(4) is not None else 1.0)
+
+def rel_lum(rgb):
+    ch = []
+    for c in rgb[:3]:
+        s = max(0.0, min(255.0, float(c))) / 255.0
+        ch.append(s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+
+def wcag_contrast(rgb1, rgb2):
+    l1 = rel_lum(rgb1)
+    l2 = rel_lum(rgb2)
+    hi, lo = max(l1, l2), min(l1, l2)
+    return round((hi + 0.05) / (lo + 0.05), 2)
+
+def sample_local_bg_rgb(im, box, fg_rgb):
+    if im is None:
+        return None
+    w_img, h_img = im.size
+    x0 = max(0, int(math.floor(box["x"])))
+    y0 = max(0, int(math.floor(box["y"])))
+    x1 = min(w_img, int(math.ceil(box["x"] + box["width"])))
+    y1 = min(h_img, int(math.ceil(box["y"] + box["height"])))
+    if x1 <= x0 or y1 <= y0:
+        return None
+    # Sample perimeter ring (4px outside) + interior pixels far from fg color
+    px_list = []
+    pad = 4
+    rx0, ry0 = max(0, x0 - pad), max(0, y0 - pad)
+    rx1, ry1 = min(w_img, x1 + pad), min(h_img, y1 + pad)
+    step_x = max(1, (rx1 - rx0) // 24)
+    step_y = max(1, (ry1 - ry0) // 16)
+    pix = im.load()
+    fg_r, fg_g, fg_b = fg_rgb[:3]
+    for yy in range(ry0, ry1, step_y):
+        for xx in range(rx0, rx1, step_x):
+            p = pix[xx, yy]
+            dist = abs(p[0] - fg_r) + abs(p[1] - fg_g) + abs(p[2] - fg_b)
+            # Keep background samples (either outside text glyphs or distinct from fg)
+            if dist > 45 or (xx < x0 or xx >= x1 or yy < y0 or yy >= y1):
+                px_list.append((p[0], p[1], p[2]))
+    if not px_list:
+        for yy in range(y0, y1, max(1, (y1 - y0) // 8)):
+            for xx in range(x0, x1, max(1, (x1 - x0) // 8)):
+                p = pix[xx, yy]
+                px_list.append((p[0], p[1], p[2]))
+    if not px_list:
+        return None
+    rs = sorted(p[0] for p in px_list)
+    gs = sorted(p[1] for p in px_list)
+    bs = sorted(p[2] for p in px_list)
+    mid = len(px_list) // 2
+    return (rs[mid], gs[mid], bs[mid])
+
+def run_video_composition_lint(page, png_bytes, vp, ts_label):
+    vp_w = int(vp["width"])
+    vp_h = int(vp["height"])
+    is_vertical = vp_h > vp_w
+    short_edge = min(vp_w, vp_h)
+    min_font_px = round(short_edge * 0.019, 2)
+
+    dom_items = page.evaluate("""() => {
+        const out = [];
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const seen = new Set();
+        let node;
+        while ((node = walker.nextNode())) {
+            const txt = (node.nodeValue || '').trim();
+            if (!txt) continue;
+            const el = node.parentElement;
+            if (!el || seen.has(el)) continue;
+            if (el.closest('[aria-hidden="true"], script, style, noscript, template')) continue;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') < 0.08) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width < 2 || r.height < 2) continue;
+            if (r.right <= 0 || r.bottom <= 0 || r.left >= vw || r.top >= vh) continue;
+            seen.add(el);
+            // Walk up for nearest non-transparent backgroundColor
+            let bgColor = null;
+            let cur = el;
+            while (cur && cur !== document.documentElement) {
+                const bg = getComputedStyle(cur).backgroundColor;
+                if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+                    bgColor = bg;
+                    break;
+                }
+                cur = cur.parentElement;
+            }
+            if (!bgColor) bgColor = getComputedStyle(document.body).backgroundColor;
+            out.push({
+                tag: el.tagName.toLowerCase(),
+                id: el.id || '',
+                cls: typeof el.className === 'string' ? el.className.slice(0, 60) : '',
+                text: (el.innerText || txt).trim().slice(0, 60),
+                x: Math.max(0, r.left),
+                y: Math.max(0, r.top),
+                width: Math.min(vw, r.right) - Math.max(0, r.left),
+                height: Math.min(vh, r.bottom) - Math.max(0, r.top),
+                fontSize: parseFloat(cs.fontSize || '0') || 0,
+                fontWeight: parseInt(cs.fontWeight || '400', 10) || 400,
+                color: cs.color,
+                bgColor: bgColor,
+            });
+        }
+        return out;
+    }""")
+
+    im = Image.open(io.BytesIO(png_bytes)).convert("RGB") if (HAS_PIL and png_bytes) else None
+    issues = []
+    # 100x100 occupancy grid for union text coverage (zero nested double-counting)
+    grid = bytearray(100 * 100)
+
+    top_lim = vp_h * 0.08
+    bot_lim = vp_h * 0.90
+    right_lim = vp_w * 0.86
+    rail_y0 = vp_h * 0.45
+    rail_y1 = vp_h * 0.90
+
+    for item in dom_items:
+        x, y, w, h = item["x"], item["y"], item["width"], item["height"]
+        if w <= 0 or h <= 0:
+            continue
+        gx0 = max(0, min(99, int((x / max(1, vp_w)) * 100)))
+        gx1 = max(gx0 + 1, min(100, int(math.ceil(((x + w) / max(1, vp_w)) * 100))))
+        gy0 = max(0, min(99, int((y / max(1, vp_h)) * 100)))
+        gy1 = max(gy0 + 1, min(100, int(math.ceil(((y + h) / max(1, vp_h)) * 100))))
+        for gy in range(gy0, gy1):
+            base = gy * 100
+            for gx in range(gx0, gx1):
+                grid[base + gx] = 1
+
+        label = item["tag"] + (f"#{item['id']}" if item["id"] else (f".{item['cls'].split()[0]}" if item["cls"] else ""))
+
+        # 1. 9:16 Safe Zones
+        if is_vertical:
+            if y < top_lim - 1.0:
+                issues.append({
+                    "rule": "VIDEO_SAFE_ZONE_VIOLATION",
+                    "severity": "error",
+                    "frame": ts_label,
+                    "zone": "top_8pct",
+                    "element": label,
+                    "text": item["text"],
+                    "y": round(y, 1),
+                    "limit_y": round(top_lim, 1),
+                })
+            if (y + h) > bot_lim + 1.0:
+                issues.append({
+                    "rule": "VIDEO_SAFE_ZONE_VIOLATION",
+                    "severity": "error",
+                    "frame": ts_label,
+                    "zone": "bottom_10pct",
+                    "element": label,
+                    "text": item["text"],
+                    "bottom_y": round(y + h, 1),
+                    "limit_y": round(bot_lim, 1),
+                })
+            if (x + w) > right_lim + 1.0 and (y + h) > rail_y0 and y < rail_y1:
+                issues.append({
+                    "rule": "VIDEO_SAFE_ZONE_VIOLATION",
+                    "severity": "error",
+                    "frame": ts_label,
+                    "zone": "right_interaction_rail",
+                    "element": label,
+                    "text": item["text"],
+                    "right_x": round(x + w, 1),
+                    "limit_x": round(right_lim, 1),
+                })
+
+        # 2. Min readable font size (< 1.9% short edge)
+        fs_px = float(item["fontSize"] or 0.0)
+        if fs_px > 0 and fs_px < min_font_px:
+            issues.append({
+                "rule": "VIDEO_MIN_FONT_SIZE",
+                "severity": "error",
+                "frame": ts_label,
+                "element": label,
+                "text": item["text"],
+                "font_size_px": round(fs_px, 2),
+                "min_required_px": min_font_px,
+            })
+
+        # 4. WCAG text vs real local background contrast
+        fg_rgba = parse_css_rgba(item["color"])
+        if fg_rgba:
+            bg_rgb = sample_local_bg_rgb(im, item, fg_rgba)
+            if bg_rgb is None:
+                bg_rgba = parse_css_rgba(item["bgColor"])
+                if bg_rgba:
+                    bg_rgb = bg_rgba[:3]
+            if bg_rgb is not None:
+                a = fg_rgba[3]
+                fg_eff = (
+                    fg_rgba[0] * a + bg_rgb[0] * (1 - a),
+                    fg_rgba[1] * a + bg_rgb[1] * (1 - a),
+                    fg_rgba[2] * a + bg_rgb[2] * (1 - a),
+                )
+                is_large = fs_px >= 24.0 or (fs_px >= 18.66 and int(item["fontWeight"]) >= 700)
+                req_ratio = 3.0 if is_large else 4.5
+                ratio = wcag_contrast(fg_eff, bg_rgb)
+                if ratio < req_ratio:
+                    issues.append({
+                        "rule": "VIDEO_TEXT_CONTRAST_LOW",
+                        "severity": "warn",
+                        "frame": ts_label,
+                        "element": label,
+                        "text": item["text"],
+                        "contrast_ratio": ratio,
+                        "required_ratio": req_ratio,
+                        "fg_rgb": [round(fg_eff[0]), round(fg_eff[1]), round(fg_eff[2])],
+                        "bg_rgb": [round(bg_rgb[0]), round(bg_rgb[1]), round(bg_rgb[2])],
+                    })
+
+    # 3. Foreground text coverage ceiling (> 35%)
+    coverage_ratio = round(sum(grid) / 10000.0, 4)
+    if coverage_ratio > 0.35:
+        issues.append({
+            "rule": "VIDEO_TEXT_COVERAGE_OVERFLOW",
+            "severity": "error",
+            "frame": ts_label,
+            "coverage_ratio": coverage_ratio,
+            "max_ratio": 0.35,
+        })
+
+    return {
+        "frame": ts_label,
+        "text_elements_checked": len(dom_items),
+        "coverage_ratio": coverage_ratio,
+        "issues": issues,
+    }
 
 def analyze_png(png_bytes):
     if not HAS_PIL:
@@ -183,7 +430,8 @@ def max_rgba_diff(png_a, png_b):
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--use-gl=angle", "--use-angle=swiftshader"])
-        ctx = browser.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=1)
+        init_vp = parse_viewport(vp_arg) or {"width": 1280, "height": 720}
+        ctx = browser.new_context(viewport=init_vp, device_scale_factor=1)
         page = ctx.new_page()
         console_errors = []
         page_errors = []
@@ -205,17 +453,33 @@ try:
             }""")
             shot = page.screenshot(full_page=False)
             px = analyze_png(shot)
+            lint_res = run_video_composition_lint(page, shot, init_vp, "live") if init_vp["height"] > init_vp["width"] else None
             ok = len(console_errors) == 0 and len(page_errors) == 0 and canvas_info["found"] and canvas_info["width"] > 0 and canvas_info["height"] > 0 and px["non_blank"]
-            print(json.dumps({
+            out_obj = {
                 "available": True,
                 "ok": ok,
                 "mode": "url",
                 "url": target_url,
+                "viewport": init_vp,
                 "console_errors": console_errors,
                 "page_errors": page_errors,
                 "canvas": canvas_info,
                 "visual": px,
-            }))
+            }
+            if lint_res is not None:
+                err_c = sum(1 for i in lint_res["issues"] if i["severity"] == "error")
+                warn_c = sum(1 for i in lint_res["issues"] if i["severity"] == "warn")
+                out_obj["video_lint"] = {
+                    "status": "fail" if err_c > 0 else ("warn" if warn_c > 0 else "pass"),
+                    "viewport": init_vp,
+                    "is_vertical": True,
+                    "min_font_px": round(min(init_vp["width"], init_vp["height"]) * 0.019, 2),
+                    "error_count": err_c,
+                    "warning_count": warn_c,
+                    "max_coverage_ratio": lint_res["coverage_ratio"],
+                    "issues": lint_res["issues"],
+                }
+            print(json.dumps(out_obj))
         else:
             has_api = page.evaluate("() => Boolean(window.__KINO_RENDER__ && typeof window.__KINO_RENDER__.seek === 'function')")
             if not has_api:
@@ -229,6 +493,15 @@ try:
                     "page_errors": page_errors,
                 }))
             else:
+                # Auto-adapt viewport to declared __KINO_RENDER__ width/height unless explicitly overridden
+                active_vp = dict(init_vp)
+                if not parse_viewport(vp_arg):
+                    decl = page.evaluate("() => ({ w: Number(window.__KINO_RENDER__.width || 0), h: Number(window.__KINO_RENDER__.height || 0) })")
+                    if decl["w"] >= 200 and decl["h"] >= 200:
+                        active_vp = {"width": int(decl["w"]), "height": int(decl["h"])}
+                        page.set_viewport_size(active_vp)
+                        page.wait_for_timeout(120)
+
                 dur = page.evaluate("() => Number(window.__KINO_RENDER__.duration || window.__KINO_RENDER__.durationSec || 10)")
                 t_start = 0.0
                 t_mid = round(dur * 0.5, 3)
@@ -240,8 +513,11 @@ try:
                     return page.screenshot(full_page=False)
 
                 s_start = seek_shot(t_start)
+                l_start = run_video_composition_lint(page, s_start, active_vp, f"t={t_start}")
                 s_mid_1 = seek_shot(t_mid)
+                l_mid = run_video_composition_lint(page, s_mid_1, active_vp, f"t={t_mid}")
                 s_end = seek_shot(t_end)
+                l_end = run_video_composition_lint(page, s_end, active_vp, f"t={t_end}")
                 s_mid_2 = seek_shot(t_mid)
 
                 max_diff = max_rgba_diff(s_mid_1, s_mid_2)
@@ -249,17 +525,34 @@ try:
                 v_mid = analyze_png(s_mid_1)
                 v_end = analyze_png(s_end)
                 any_non_blank = v_start["non_blank"] or v_mid["non_blank"] or v_end["non_blank"]
-                ok = len(console_errors) == 0 and len(page_errors) == 0 and max_diff == 0 and any_non_blank
+
+                all_lint_issues = l_start["issues"] + l_mid["issues"] + l_end["issues"]
+                lint_errors = sum(1 for i in all_lint_issues if i["severity"] == "error")
+                lint_warnings = sum(1 for i in all_lint_issues if i["severity"] == "warn")
+                max_cov = max(l_start["coverage_ratio"], l_mid["coverage_ratio"], l_end["coverage_ratio"])
+                video_lint = {
+                    "status": "fail" if lint_errors > 0 else ("warn" if lint_warnings > 0 else "pass"),
+                    "viewport": active_vp,
+                    "is_vertical": active_vp["height"] > active_vp["width"],
+                    "min_font_px": round(min(active_vp["width"], active_vp["height"]) * 0.019, 2),
+                    "error_count": lint_errors,
+                    "warning_count": lint_warnings,
+                    "max_coverage_ratio": max_cov,
+                    "issues": all_lint_issues[:60],
+                }
+                ok = len(console_errors) == 0 and len(page_errors) == 0 and max_diff == 0 and any_non_blank and lint_errors == 0
                 print(json.dumps({
                     "available": True,
                     "ok": ok,
                     "mode": "video-skill",
                     "url": target_url,
+                    "viewport": active_vp,
                     "duration_s": dur,
                     "checked_timestamps": [t_start, t_mid, t_end],
                     "max_diff": max_diff,
                     "deterministic": max_diff == 0,
                     "frames": {"start": v_start, "mid": v_mid, "end": v_end},
+                    "video_lint": video_lint,
                     "console_errors": console_errors,
                     "page_errors": page_errors,
                 }))
@@ -277,6 +570,7 @@ except Exception as e:
 
   const mode = videoSkillUrl ? "video" : "url";
   const target = videoSkillUrl || url;
+  const vpStr = viewport ? String(viewport) : "";
 
   return new Promise((resolve) => {
     let stdout = "";
@@ -292,7 +586,7 @@ except Exception as e:
 
     let proc;
     try {
-      proc = spawn("python3", ["-c", pyCode, mode, target], {
+      proc = spawn("python3", ["-c", pyCode, mode, target, vpStr], {
         stdio: ["ignore", "pipe", "pipe"],
       });
     } catch (err) {
@@ -408,7 +702,8 @@ export async function runVerifyCommand(argv = []) {
         "Options:",
         "  --framework <fw>         nextjs-app-router | vite-react | vue3 | vanilla-html | video-skill",
         "  --url <http://...>       Run lightweight headless canvas smoke check (0 errors, canvas > 0, non-blank)",
-        "  --video-skill <htmlPath> Run Video Skill window.__KINO_RENDER__.seek(t) determinism check (max_diff === 0)",
+        "  --video-skill <htmlPath> Run Video Skill seek(t) determinism (max_diff === 0) + 9:16 visual lint",
+        "  --viewport <WxH>         Optional viewport override for smoke/lint (e.g. 1080x1920 or 390x844)",
         "  --strict                 Treat warnings as errors",
         "  --json                   Output structured JSON report",
         "",
@@ -426,11 +721,12 @@ export async function runVerifyCommand(argv = []) {
   const fwFlag = getFlagValue(argv, "--framework");
   const urlFlag = getFlagValue(argv, "--url");
   const videoSkillFlag = getFlagValue(argv, "--video-skill");
+  const viewportFlag = getFlagValue(argv, "--viewport");
 
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i];
-    if (tok === "--framework" || tok === "--url" || tok === "--video-skill") {
+    if (tok === "--framework" || tok === "--url" || tok === "--video-skill" || tok === "--viewport") {
       i += 1;
       continue;
     }
@@ -460,7 +756,7 @@ export async function runVerifyCommand(argv = []) {
 
   let smokeResult = null;
   if (urlFlag) {
-    smokeResult = await runPythonPlaywrightSmoke({ url: urlFlag });
+    smokeResult = await runPythonPlaywrightSmoke({ url: urlFlag, viewport: viewportFlag });
   } else if (videoSkillFlag) {
     const targetAbs = path.resolve(targetArg);
     const htmlAbs = path.resolve(targetArg === "." ? videoSkillFlag : path.resolve(targetAbs, videoSkillFlag));
@@ -481,7 +777,10 @@ export async function runVerifyCommand(argv = []) {
         .join("/");
       const srv = await startTempStaticServer(serveRoot);
       try {
-        smokeResult = await runPythonPlaywrightSmoke({ videoSkillUrl: `${srv.origin}/${relUrlPath}` });
+        smokeResult = await runPythonPlaywrightSmoke({
+          videoSkillUrl: `${srv.origin}/${relUrlPath}`,
+          viewport: viewportFlag,
+        });
       } finally {
         await srv.close();
       }
@@ -491,13 +790,17 @@ export async function runVerifyCommand(argv = []) {
   const staticPass = strict
     ? staticResult.error_count === 0 && staticResult.warning_count === 0
     : staticResult.error_count === 0;
-  const smokePass = smokeResult && smokeResult.available ? Boolean(smokeResult.ok) : true;
+  const smokeLintWarnFail = strict && (smokeResult?.video_lint?.warning_count || 0) > 0;
+  const smokePass = smokeResult && smokeResult.available ? Boolean(smokeResult.ok) && !smokeLintWarnFail : true;
   const overallOk = staticPass && smokePass;
+
+  const videoLint = smokeResult?.video_lint || staticResult.video_lint || null;
 
   const report = {
     ok: overallOk,
     target: path.resolve(targetArg),
     static_check: staticResult,
+    ...(videoLint ? { video_lint: videoLint } : {}),
     ...(smokeResult ? { runtime_smoke: smokeResult } : {}),
   };
 

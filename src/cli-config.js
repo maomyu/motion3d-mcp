@@ -23,6 +23,7 @@ import {
   maskToken,
   readStoredAuthConfig,
   resolveConfiguredApiKey,
+  sanitizeApiKey,
 } from "./client.js";
 
 export const REMOTE_MCP_URL = "https://mcp.motion3d.dev/mcp";
@@ -618,7 +619,7 @@ export async function runLogoutCommand(argv = []) {
   // null | "revoked" | "not_found" | "unknown" — see revocationStatus() in oauth-cli.js.
   const status = existed ? await clearCredentials(cfgPath) : null;
   const unknown = status === "unknown";
-  const envStillSet = Boolean(String(process.env.MOTION3D_API_KEY || "").trim());
+  const envStillSet = Boolean(sanitizeApiKey(process.env.MOTION3D_API_KEY));
 
   const payload = {
     ok: !unknown,

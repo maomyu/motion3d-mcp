@@ -11,7 +11,7 @@ import { buildLockedPreviewCard, normalizePalette, paletteText, decisionFor } fr
  *  2. Non-free Pro works & Pro Video Skills FAIL CLOSED: without a valid entitled Pro
  *     token verified by upstream, ZERO bytes of Pro source, Pro teasers, or Pro file
  *     trees are ever returned (returns AUTH_REQUIRED / MEMBERSHIP_REQUIRED + open
- *     preview link if in the 32-item whitelist + `npx motion3d-mcp activate` guide).
+ *     live preview link from all 119+ public 3D works + `npx motion3d-mcp activate` guide).
  *  3. Strict path validation blocks `..`, double-encoded `%2e%2e`, backslashes, null
  *     bytes, absolute paths, drive letters, dotfiles/secrets (`.env`, `.git`, etc.),
  *     and binary files. Only exact allowlisted asset files are readable.
@@ -310,9 +310,10 @@ function extractFileEditableHints(content, moduleTag) {
   return hints;
 }
 
-function buildProGateError({ slug, type, code, message, origin, withUtm, campaign = "pro_source_gate" }) {
+function buildProGateError({ slug, type, code, message, origin, withUtm, campaign = "pro_source_gate", previewAvailable }) {
   const baseOrigin = String(origin || "https://motion3d.dev").replace(/\/+$/, "");
-  const previewInfo = type === "work" ? getOpenPreviewInfo(slug, baseOrigin, withUtm, campaign) : null;
+  const previewInfo =
+    type === "work" ? getOpenPreviewInfo(slug, baseOrigin, withUtm, campaign, { previewAvailable }) : null;
   const pageUrl = withUtm(`${baseOrigin}/${type === "skill" ? "skills" : "works"}/${slug}/`, campaign);
   const upgradeUrl = withUtm(`${baseOrigin}/plans/`, campaign);
 
@@ -330,7 +331,7 @@ function buildProGateError({ slug, type, code, message, origin, withUtm, campaig
           has_open_live_preview: true,
           live_preview_url: previewInfo.live_preview_url,
           clean_preview_url: previewInfo.clean_preview_url,
-          preview_note: "This flagship Pro work has a free watermark-free fullscreen interactive preview you can inspect in your browser before unlocking source.",
+          preview_note: "This Pro work has a free watermark-free fullscreen interactive preview you can inspect in your browser before unlocking commercial source.",
         }
       : {
           has_open_live_preview: false,
@@ -632,7 +633,10 @@ export async function listAssetFiles({
         };
       });
 
-    const previewInfo = getOpenPreviewInfo(target.slug, baseOrigin, withUtm, "list_files");
+    const previewInfo = getOpenPreviewInfo(target.slug, baseOrigin, withUtm, "list_files", {
+      tier: "free",
+      previewAvailable: item?.meta?.preview_available,
+    });
     const payload = {
       ok: true,
       slug: target.slug,
@@ -752,7 +756,13 @@ export async function listAssetFiles({
     }
   }
 
-  const previewInfo = target.kind === "work" ? getOpenPreviewInfo(target.slug, baseOrigin, withUtm, "list_files") : null;
+  const previewInfo =
+    target.kind === "work"
+      ? getOpenPreviewInfo(target.slug, baseOrigin, withUtm, "list_files", {
+          tier: isFree ? "free" : detail.tier || target.catalogItem?.tier,
+          previewAvailable: detail.preview_available ?? target.catalogItem?.preview_available,
+        })
+      : null;
   const payload = {
     ok: true,
     slug: target.slug,
@@ -985,6 +995,7 @@ export async function readAssetFile({
       message: `Authorization required before reading source code of "${target.slug}".`,
       origin: baseOrigin,
       withUtm,
+      previewAvailable: detail?.preview_available ?? target.catalogItem?.preview_available,
     });
   }
 
@@ -1026,6 +1037,7 @@ export async function readAssetFile({
           message: err.message || `Not authorized to read "${safePath}" from "${target.slug}".`,
           origin: baseOrigin,
           withUtm,
+          previewAvailable: detail?.preview_available ?? target.catalogItem?.preview_available,
         });
       }
       throw err;

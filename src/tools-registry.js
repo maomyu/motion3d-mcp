@@ -1,5 +1,5 @@
 /**
- * Shared zero-key Motion3D v77 / v3.2 Studio & browser tools catalog + live
+ * Shared zero-key Motion3D v114 / MCP v2.5.0 Studio & browser tools catalog + live
  * @motion3d Shadcn/TSL registry helpers — runtime-agnostic (zero Node-only APIs)
  * so BOTH Local Stdio (src/index.js) and Cloudflare Worker (worker/src/worker.js)
  * share one SSOT.
@@ -202,8 +202,8 @@ export function listMotion3DTools({ suite = "all", origin = "https://motion3d.de
     flagship_studio_workflows: [
       {
         mode: "remix",
-        name_en: "3D Site Remix (32 Open Watermark-Free Previews)",
-        name_zh: "3D 官网改站（32 套无水印实机预览）",
+        name_en: "3D Site Remix (All 119+ Open Watermark-Free Previews)",
+        name_zh: "3D 官网改站（全部 119+ 套无水印实机预览）",
         url: withUtm(`${baseOrigin}/studio/?mode=remix`, "list_tools"),
       },
       {
@@ -424,7 +424,10 @@ export async function fetchShadcnTslBlock({
       registry_item_url: `${baseOrigin}/r/${blockName}.json`,
       page_url: withUtm(meta.url || `${baseOrigin}/works/${blockName}/`, "shadcn_block"),
       ...(() => {
-        const openPrev = getOpenPreviewInfo(blockName, baseOrigin, withUtm, "shadcn_block");
+        const openPrev = getOpenPreviewInfo(blockName, baseOrigin, withUtm, "shadcn_block", {
+          tier: meta.tier || "free",
+          previewAvailable: meta.preview_available,
+        });
         if (openPrev.has_open_live_preview) {
           return {
             has_open_live_preview: true,

@@ -863,7 +863,10 @@ export async function composeMotion3DPlan({
         usesTslAdvanced = true;
       }
       if (isCompute) hasComputeZone = true;
-      const previewInfo = getOpenPreviewInfo(slug, baseOrigin, withUtm, "compose");
+      const previewInfo = getOpenPreviewInfo(slug, baseOrigin, withUtm, "compose", {
+        tier: "free",
+        previewAvailable: block?.meta?.preview_available,
+      });
       resolvedAssets.push({
         slug: block.name || slug,
         type: "block",
@@ -886,7 +889,10 @@ export async function composeMotion3DPlan({
       if ((work.tech_stack || []).some((t) => /three/i.test(t)) || d.renderer === "webgpu-tsl" || d.capabilities.includes("3d-object")) {
         usesThree = true;
       }
-      const previewInfo = getOpenPreviewInfo(work.slug, baseOrigin, withUtm, "compose");
+      const previewInfo = getOpenPreviewInfo(work.slug, baseOrigin, withUtm, "compose", {
+        tier: work.tier,
+        previewAvailable: work.preview_available,
+      });
       resolvedAssets.push({
         slug: work.slug,
         type: "work",

@@ -188,7 +188,7 @@ test("02. Merged motion3d-mcp stdio server exposes 16 tools (flat schemas + anno
         clientInfo: { name: "merge-verify", version: "1.0" },
       });
       assert.equal(init.result.serverInfo.name, "motion3d-mcp");
-      assert.equal(init.result.serverInfo.version, "2.4.0");
+      assert.equal(init.result.serverInfo.version, "2.5.0");
       proc.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
 
       const list = await rpc("tools/list");

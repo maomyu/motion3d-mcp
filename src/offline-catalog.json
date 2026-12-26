@@ -1,6 +1,193 @@
 {
   "items": [
     {
+      "slug": "vesper-bistro-lane",
+      "title_en": "VESPER LANE — Rain-Washed European Bistro Street · 100+ Real-Time Lights & Wet Cobblestone Walkthrough",
+      "tier": "featured",
+      "tech_stack": [
+        "Three.js",
+        "WebGL / GLSL",
+        "HTML5"
+      ],
+      "pillar": "scenes-shaders",
+      "renderer": "webgl2",
+      "capabilities": [
+        "3d-object",
+        "cursor-physics",
+        "live-controller"
+      ]
+    },
+    {
+      "slug": "terravault-isle",
+      "title_en": "TERRAVAULT ISLE — Floating 3D Miniature World, Luminous Waterfall & 4-Sided Subterranean Cutaway",
+      "tier": "featured",
+      "tech_stack": [
+        "Three.js",
+        "WebGL / GLSL",
+        "HTML5"
+      ],
+      "pillar": "scenes-shaders",
+      "renderer": "webgl2",
+      "capabilities": [
+        "3d-object",
+        "cursor-physics",
+        "live-controller"
+      ]
+    },
+    {
+      "slug": "headland-breakers",
+      "title_en": "HEADLAND BREAKERS — Big Sur 100m Sea Cliff & GPU 4-Cascade FFT Ocean",
+      "tier": "featured",
+      "tech_stack": [
+        "Three.js",
+        "WebGPU / TSL",
+        "WebGL / GLSL",
+        "HTML5"
+      ],
+      "pillar": "scenes-shaders",
+      "renderer": "webgpu-tsl",
+      "capabilities": [
+        "webgpu-tsl",
+        "3d-object",
+        "cursor-physics",
+        "live-controller"
+      ]
+    },
+    {
+      "slug": "salone-light-studio",
+      "title_en": "SALONE LIGHT — Real-Time Spatial Material & Daylight-to-Dusk Showroom",
+      "tier": "featured",
+      "tech_stack": [
+        "Three.js",
+        "WebGL / GLSL",
+        "HTML5"
+      ],
+      "pillar": "scenes-shaders",
+      "renderer": "webgl2",
+      "capabilities": [
+        "3d-object",
+        "cursor-physics",
+        "live-controller"
+      ]
+    },
+    {
+      "slug": "solis-dune-atelier",
+      "title_en": "SOLIS DUNE — Sculptural Sand & Aero Atelier",
+      "tier": "featured",
+      "tech_stack": [
+        "WebGL / GLSL",
+        "HTML5"
+      ],
+      "pillar": "scenes-shaders",
+      "renderer": "webgl2",
+      "capabilities": [
+        "3d-object",
+        "cursor-physics",
+        "live-controller"
+      ]
+    },
+    {
+      "slug": "tidal-shore-studio",
+      "title_en": "SOLMAR COVE — Tidal Shore",
+      "tier": "featured",
+      "tech_stack": [
+        "Three.js",
+        "WebGL / GLSL",
+        "HTML5"
+      ],
+      "pillar": "scenes-shaders",
+      "renderer": "webgl2",
+      "capabilities": [
+        "3d-object",
+        "cursor-physics",
+        "live-controller"
+      ]
+    },
+    {
+      "slug": "koen-pavilion",
+      "title_en": "KŌEN PAVILION — Multi-View Kyoto Timber Architectural Showroom",
+      "tier": "featured",
+      "tech_stack": [
+        "Three.js",
+        "WebGL2",
+        "Canvas 2D"
+      ],
+      "pillar": "websites",
+      "renderer": "webgl2",
+      "capabilities": [
+        "3d-object",
+        "cursor-physics",
+        "live-controller"
+      ]
+    },
+    {
+      "slug": "kami-vale",
+      "title_en": "KAMI VALE — Handcrafted 300gsm Papercraft & Terracotta Miniature World",
+      "tier": "featured",
+      "tech_stack": [
+        "Three.js",
+        "WebGL2",
+        "GLSL"
+      ],
+      "pillar": "scenes-shaders",
+      "renderer": "webgl2",
+      "capabilities": [
+        "3d-object",
+        "cursor-physics",
+        "live-controller"
+      ]
+    },
+    {
+      "slug": "prism-type-stage",
+      "title_en": "PRISM TYPE STAGE — Live 3D Spatial Typography & Optical Refraction Stage",
+      "tier": "featured",
+      "tech_stack": [
+        "Three.js",
+        "WebGL / GLSL",
+        "HTML5"
+      ],
+      "pillar": "sections",
+      "renderer": "webgl2",
+      "capabilities": [
+        "3d-object",
+        "cursor-physics",
+        "live-controller"
+      ]
+    },
+    {
+      "slug": "crimson-ink-odyssey",
+      "title_en": "Scarlet Codex — 7-Act Woodcut Graphic-Novel Scroll Experience",
+      "tier": "featured",
+      "tech_stack": [
+        "Three.js",
+        "WebGL / GLSL",
+        "HTML5"
+      ],
+      "pillar": "websites",
+      "renderer": "webgl2",
+      "capabilities": [
+        "scroll-choreography",
+        "cursor-physics"
+      ]
+    },
+    {
+      "slug": "spatial-layer-explode",
+      "title_en": "Spatial Explode — 3D Semantic Layer Explode Gallery & Local Inspector",
+      "tier": "featured",
+      "tech_stack": [
+        "Three.js",
+        "WebGL / GLSL",
+        "HTML5"
+      ],
+      "pillar": "sections",
+      "renderer": "webgl2",
+      "capabilities": [
+        "3d-object",
+        "cursor-physics",
+        "live-controller"
+      ]
+    },
+    {
       "slug": "chronos-atelier-film",
       "title_en": "VALMONT Calibre V-09 — Dual-Output Haute Horlogerie Store",
       "tier": "featured",
@@ -404,23 +591,6 @@
       "capabilities": [
         "3d-object",
         "cursor-physics"
-      ]
-    },
-    {
-      "slug": "wuxia-cloud-realm",
-      "title_en": "Qinglan Cloud Realm v3 — Six-Zone Eastern Shanshui Grand Scroll",
-      "tier": "featured",
-      "tech_stack": [
-        "Three.js",
-        "WebGL / GLSL",
-        "HTML5"
-      ],
-      "pillar": "scenes-shaders",
-      "renderer": "webgl2",
-      "capabilities": [
-        "3d-object",
-        "cursor-physics",
-        "live-controller"
       ]
     },
     {
@@ -1101,6 +1271,23 @@
       "capabilities": [
         "3d-object",
         "cursor-physics"
+      ]
+    },
+    {
+      "slug": "wuxia-cloud-realm",
+      "title_en": "Qinglan Cloud Realm v3 — Six-Zone Eastern Shanshui Grand Scroll",
+      "tier": "featured",
+      "tech_stack": [
+        "Three.js",
+        "WebGL / GLSL",
+        "HTML5"
+      ],
+      "pillar": "scenes-shaders",
+      "renderer": "webgl2",
+      "capabilities": [
+        "3d-object",
+        "cursor-physics",
+        "live-controller"
       ]
     },
     {
@@ -3961,7 +4148,7 @@
   "registry": {
     "name": "motion3d",
     "homepage": "https://motion3d.dev",
-    "description": "Motion3D open Shadcn-compatible component registry featuring 26 permanently free MIT commercial 3D, Three.js WebGPU/TSL & WebGL2 blocks (12 3D blueprints + 14 WebGPU/TSL shaders, $0, zero login). Full catalog (108 3D works + 309 Video Skills) available via npx -y motion3d-mcp.",
+    "description": "Motion3D open Shadcn-compatible component registry featuring 26 permanently free MIT commercial 3D, Three.js WebGPU/TSL & WebGL2 blocks (12 3D blueprints + 14 WebGPU/TSL shaders, $0, zero login). Full catalog (119 3D works + 309 Video Skills) available via npx -y motion3d-mcp.",
     "items": [
       {
         "$schema": "https://ui.shadcn.com/schema/registry-item.json",
@@ -4002,7 +4189,13 @@
             "path": "public/motion3d/neural-silk-hero/index.html",
             "target": "public/motion3d/neural-silk-hero/index.html",
             "type": "registry:file",
-            "bytes": 6163
+            "bytes": 3671
+          },
+          {
+            "path": "public/motion3d/neural-silk-hero/atelier.css",
+            "target": "public/motion3d/neural-silk-hero/atelier.css",
+            "type": "registry:file",
+            "bytes": 9726
           },
           {
             "path": "public/motion3d/neural-silk-hero/fonts.css",
@@ -4014,19 +4207,31 @@
             "path": "public/motion3d/neural-silk-hero/js/clothSolver.js",
             "target": "public/motion3d/neural-silk-hero/js/clothSolver.js",
             "type": "registry:file",
-            "bytes": 36423
+            "bytes": 36055
+          },
+          {
+            "path": "public/motion3d/neural-silk-hero/js/flight.js",
+            "target": "public/motion3d/neural-silk-hero/js/flight.js",
+            "type": "registry:file",
+            "bytes": 5833
           },
           {
             "path": "public/motion3d/neural-silk-hero/js/main.js",
             "target": "public/motion3d/neural-silk-hero/js/main.js",
             "type": "registry:file",
-            "bytes": 24412
+            "bytes": 17896
+          },
+          {
+            "path": "public/motion3d/neural-silk-hero/js/optics.js",
+            "target": "public/motion3d/neural-silk-hero/js/optics.js",
+            "type": "registry:file",
+            "bytes": 7280
           },
           {
             "path": "public/motion3d/neural-silk-hero/js/silkMaterials.js",
             "target": "public/motion3d/neural-silk-hero/js/silkMaterials.js",
             "type": "registry:file",
-            "bytes": 14732
+            "bytes": 24600
           },
           {
             "path": "public/motion3d/neural-silk-hero/js/webgpuRelax.js",
@@ -4038,7 +4243,7 @@
             "path": "public/motion3d/neural-silk-hero/styles.css",
             "target": "public/motion3d/neural-silk-hero/styles.css",
             "type": "registry:file",
-            "bytes": 19028
+            "bytes": 19081
           }
         ]
       },
@@ -4080,7 +4285,13 @@
             "path": "public/motion3d/nocturne-veil/index.html",
             "target": "public/motion3d/nocturne-veil/index.html",
             "type": "registry:file",
-            "bytes": 2920
+            "bytes": 3301
+          },
+          {
+            "path": "public/motion3d/nocturne-veil/darkroom.js",
+            "target": "public/motion3d/nocturne-veil/darkroom.js",
+            "type": "registry:file",
+            "bytes": 11444
           },
           {
             "path": "public/motion3d/nocturne-veil/fonts.css",
@@ -4113,10 +4324,22 @@
             "bytes": 8805
           },
           {
+            "path": "public/motion3d/nocturne-veil/optics.js",
+            "target": "public/motion3d/nocturne-veil/optics.js",
+            "type": "registry:file",
+            "bytes": 17555
+          },
+          {
             "path": "public/motion3d/nocturne-veil/styles/main.css",
             "target": "public/motion3d/nocturne-veil/styles/main.css",
             "type": "registry:file",
             "bytes": 6163
+          },
+          {
+            "path": "public/motion3d/nocturne-veil/veil.css",
+            "target": "public/motion3d/nocturne-veil/veil.css",
+            "type": "registry:file",
+            "bytes": 6637
           }
         ]
       },
@@ -4157,19 +4380,25 @@
             "path": "public/motion3d/cairn-seal/index.html",
             "target": "public/motion3d/cairn-seal/index.html",
             "type": "registry:file",
-            "bytes": 2627
+            "bytes": 3623
           },
           {
             "path": "public/motion3d/cairn-seal/app.js",
             "target": "public/motion3d/cairn-seal/app.js",
             "type": "registry:file",
-            "bytes": 21356
+            "bytes": 11526
+          },
+          {
+            "path": "public/motion3d/cairn-seal/porcelain.js",
+            "target": "public/motion3d/cairn-seal/porcelain.js",
+            "type": "registry:file",
+            "bytes": 7689
           },
           {
             "path": "public/motion3d/cairn-seal/styles.css",
             "target": "public/motion3d/cairn-seal/styles.css",
             "type": "registry:file",
-            "bytes": 10560
+            "bytes": 6066
           }
         ]
       },
@@ -4211,13 +4440,31 @@
             "path": "public/motion3d/halftone-swell/index.html",
             "target": "public/motion3d/halftone-swell/index.html",
             "type": "registry:file",
-            "bytes": 6024
+            "bytes": 5168
           },
           {
             "path": "public/motion3d/halftone-swell/main.js",
             "target": "public/motion3d/halftone-swell/main.js",
             "type": "registry:file",
-            "bytes": 23609
+            "bytes": 13020
+          },
+          {
+            "path": "public/motion3d/halftone-swell/original.js",
+            "target": "public/motion3d/halftone-swell/original.js",
+            "type": "registry:file",
+            "bytes": 16831
+          },
+          {
+            "path": "public/motion3d/halftone-swell/plate.js",
+            "target": "public/motion3d/halftone-swell/plate.js",
+            "type": "registry:file",
+            "bytes": 9722
+          },
+          {
+            "path": "public/motion3d/halftone-swell/press.js",
+            "target": "public/motion3d/halftone-swell/press.js",
+            "type": "registry:file",
+            "bytes": 5973
           },
           {
             "path": "public/motion3d/halftone-swell/shaders/halftoneSwell.glsl.js",
@@ -4229,7 +4476,7 @@
             "path": "public/motion3d/halftone-swell/styles.css",
             "target": "public/motion3d/halftone-swell/styles.css",
             "type": "registry:file",
-            "bytes": 8539
+            "bytes": 10723
           }
         ]
       },
@@ -4270,19 +4517,31 @@
             "path": "public/motion3d/maren-desk/index.html",
             "target": "public/motion3d/maren-desk/index.html",
             "type": "registry:file",
-            "bytes": 39043
+            "bytes": 5200
           },
           {
             "path": "public/motion3d/maren-desk/app.js",
             "target": "public/motion3d/maren-desk/app.js",
             "type": "registry:file",
-            "bytes": 27088
+            "bytes": 28077
+          },
+          {
+            "path": "public/motion3d/maren-desk/dial.js",
+            "target": "public/motion3d/maren-desk/dial.js",
+            "type": "registry:file",
+            "bytes": 8605
           },
           {
             "path": "public/motion3d/maren-desk/fonts.css",
             "target": "public/motion3d/maren-desk/fonts.css",
             "type": "registry:file",
             "bytes": 70
+          },
+          {
+            "path": "public/motion3d/maren-desk/studio.css",
+            "target": "public/motion3d/maren-desk/studio.css",
+            "type": "registry:file",
+            "bytes": 17967
           },
           {
             "path": "public/motion3d/maren-desk/styles.css",
@@ -4329,7 +4588,7 @@
             "path": "public/motion3d/noctis-loom/index.html",
             "target": "public/motion3d/noctis-loom/index.html",
             "type": "registry:file",
-            "bytes": 2407
+            "bytes": 3165
           },
           {
             "path": "public/motion3d/noctis-loom/fonts.css",
@@ -4347,7 +4606,7 @@
             "path": "public/motion3d/noctis-loom/main.js",
             "target": "public/motion3d/noctis-loom/main.js",
             "type": "registry:file",
-            "bytes": 15211
+            "bytes": 13898
           },
           {
             "path": "public/motion3d/noctis-loom/shader.js",
@@ -4356,10 +4615,22 @@
             "bytes": 10320
           },
           {
+            "path": "public/motion3d/noctis-loom/silk.js",
+            "target": "public/motion3d/noctis-loom/silk.js",
+            "type": "registry:file",
+            "bytes": 13094
+          },
+          {
+            "path": "public/motion3d/noctis-loom/sketch.js",
+            "target": "public/motion3d/noctis-loom/sketch.js",
+            "type": "registry:file",
+            "bytes": 2403
+          },
+          {
             "path": "public/motion3d/noctis-loom/styles.css",
             "target": "public/motion3d/noctis-loom/styles.css",
             "type": "registry:file",
-            "bytes": 3277
+            "bytes": 9073
           }
         ]
       },
@@ -4401,7 +4672,31 @@
             "path": "public/motion3d/solaia-louvre/index.html",
             "target": "public/motion3d/solaia-louvre/index.html",
             "type": "registry:file",
-            "bytes": 4530
+            "bytes": 3168
+          },
+          {
+            "path": "public/motion3d/solaia-louvre/dimmer.js",
+            "target": "public/motion3d/solaia-louvre/dimmer.js",
+            "type": "registry:file",
+            "bytes": 10787
+          },
+          {
+            "path": "public/motion3d/solaia-louvre/fallback.js",
+            "target": "public/motion3d/solaia-louvre/fallback.js",
+            "type": "registry:file",
+            "bytes": 3215
+          },
+          {
+            "path": "public/motion3d/solaia-louvre/inlays.js",
+            "target": "public/motion3d/solaia-louvre/inlays.js",
+            "type": "registry:file",
+            "bytes": 3934
+          },
+          {
+            "path": "public/motion3d/solaia-louvre/light.js",
+            "target": "public/motion3d/solaia-louvre/light.js",
+            "type": "registry:file",
+            "bytes": 9995
           },
           {
             "path": "public/motion3d/solaia-louvre/scripts/app.js",
@@ -4422,6 +4717,12 @@
             "bytes": 3095
           },
           {
+            "path": "public/motion3d/solaia-louvre/sculpture.js",
+            "target": "public/motion3d/solaia-louvre/sculpture.js",
+            "type": "registry:file",
+            "bytes": 6923
+          },
+          {
             "path": "public/motion3d/solaia-louvre/shaders/atriumWall.js",
             "target": "public/motion3d/solaia-louvre/shaders/atriumWall.js",
             "type": "registry:file",
@@ -4432,6 +4733,12 @@
             "target": "public/motion3d/solaia-louvre/styles/main.css",
             "type": "registry:file",
             "bytes": 12316
+          },
+          {
+            "path": "public/motion3d/solaia-louvre/wall.css",
+            "target": "public/motion3d/solaia-louvre/wall.css",
+            "type": "registry:file",
+            "bytes": 5615
           }
         ]
       },
@@ -4473,37 +4780,43 @@
             "path": "public/motion3d/tactile-3d-dock/index.html",
             "target": "public/motion3d/tactile-3d-dock/index.html",
             "type": "registry:file",
-            "bytes": 2975
+            "bytes": 3487
+          },
+          {
+            "path": "public/motion3d/tactile-3d-dock/js/details.js",
+            "target": "public/motion3d/tactile-3d-dock/js/details.js",
+            "type": "registry:file",
+            "bytes": 6997
           },
           {
             "path": "public/motion3d/tactile-3d-dock/js/instruments.js",
             "target": "public/motion3d/tactile-3d-dock/js/instruments.js",
             "type": "registry:file",
-            "bytes": 57976
+            "bytes": 53617
           },
           {
             "path": "public/motion3d/tactile-3d-dock/js/main.js",
             "target": "public/motion3d/tactile-3d-dock/js/main.js",
             "type": "registry:file",
-            "bytes": 28533
+            "bytes": 15114
           },
           {
             "path": "public/motion3d/tactile-3d-dock/js/physics.js",
             "target": "public/motion3d/tactile-3d-dock/js/physics.js",
             "type": "registry:file",
-            "bytes": 5216
+            "bytes": 3020
           },
           {
             "path": "public/motion3d/tactile-3d-dock/js/studio.js",
             "target": "public/motion3d/tactile-3d-dock/js/studio.js",
             "type": "registry:file",
-            "bytes": 8541
+            "bytes": 5218
           },
           {
             "path": "public/motion3d/tactile-3d-dock/styles.css",
             "target": "public/motion3d/tactile-3d-dock/styles.css",
             "type": "registry:file",
-            "bytes": 7351
+            "bytes": 8788
           }
         ]
       },
@@ -4545,31 +4858,37 @@
             "path": "public/motion3d/stride-carbon-runner/index.html",
             "target": "public/motion3d/stride-carbon-runner/index.html",
             "type": "registry:file",
-            "bytes": 18285
+            "bytes": 6057
           },
           {
             "path": "public/motion3d/stride-carbon-runner/js/main.js",
             "target": "public/motion3d/stride-carbon-runner/js/main.js",
             "type": "registry:file",
-            "bytes": 32137
+            "bytes": 20225
+          },
+          {
+            "path": "public/motion3d/stride-carbon-runner/js/pattern.js",
+            "target": "public/motion3d/stride-carbon-runner/js/pattern.js",
+            "type": "registry:file",
+            "bytes": 5393
           },
           {
             "path": "public/motion3d/stride-carbon-runner/js/shoeBuilder.js",
             "target": "public/motion3d/stride-carbon-runner/js/shoeBuilder.js",
             "type": "registry:file",
-            "bytes": 51157
+            "bytes": 53384
           },
           {
             "path": "public/motion3d/stride-carbon-runner/js/textures.js",
             "target": "public/motion3d/stride-carbon-runner/js/textures.js",
             "type": "registry:file",
-            "bytes": 13607
+            "bytes": 12703
           },
           {
             "path": "public/motion3d/stride-carbon-runner/styles.css",
             "target": "public/motion3d/stride-carbon-runner/styles.css",
             "type": "registry:file",
-            "bytes": 27872
+            "bytes": 16227
           }
         ]
       },
@@ -4611,37 +4930,55 @@
             "path": "public/motion3d/pelagic-glass/index.html",
             "target": "public/motion3d/pelagic-glass/index.html",
             "type": "registry:file",
-            "bytes": 3490
+            "bytes": 2397
+          },
+          {
+            "path": "public/motion3d/pelagic-glass/src/blur.js",
+            "target": "public/motion3d/pelagic-glass/src/blur.js",
+            "type": "registry:file",
+            "bytes": 531
+          },
+          {
+            "path": "public/motion3d/pelagic-glass/src/bubbles.js",
+            "target": "public/motion3d/pelagic-glass/src/bubbles.js",
+            "type": "registry:file",
+            "bytes": 2328
           },
           {
             "path": "public/motion3d/pelagic-glass/src/engine.js",
             "target": "public/motion3d/pelagic-glass/src/engine.js",
             "type": "registry:file",
-            "bytes": 20117
+            "bytes": 19209
           },
           {
             "path": "public/motion3d/pelagic-glass/src/hud.js",
             "target": "public/motion3d/pelagic-glass/src/hud.js",
             "type": "registry:file",
-            "bytes": 6241
+            "bytes": 3483
           },
           {
             "path": "public/motion3d/pelagic-glass/src/main.js",
             "target": "public/motion3d/pelagic-glass/src/main.js",
             "type": "registry:file",
-            "bytes": 1161
+            "bytes": 1456
           },
           {
             "path": "public/motion3d/pelagic-glass/src/shaders.js",
             "target": "public/motion3d/pelagic-glass/src/shaders.js",
             "type": "registry:file",
-            "bytes": 22860
+            "bytes": 10269
+          },
+          {
+            "path": "public/motion3d/pelagic-glass/src/water.js",
+            "target": "public/motion3d/pelagic-glass/src/water.js",
+            "type": "registry:file",
+            "bytes": 4745
           },
           {
             "path": "public/motion3d/pelagic-glass/styles.css",
             "target": "public/motion3d/pelagic-glass/styles.css",
             "type": "registry:file",
-            "bytes": 6708
+            "bytes": 3989
           }
         ]
       },
@@ -4761,7 +5098,19 @@
             "path": "public/motion3d/dither-tide/index.html",
             "target": "public/motion3d/dither-tide/index.html",
             "type": "registry:file",
-            "bytes": 693
+            "bytes": 3007
+          },
+          {
+            "path": "public/motion3d/dither-tide/engine.js",
+            "target": "public/motion3d/dither-tide/engine.js",
+            "type": "registry:file",
+            "bytes": 17598
+          },
+          {
+            "path": "public/motion3d/dither-tide/field.js",
+            "target": "public/motion3d/dither-tide/field.js",
+            "type": "registry:file",
+            "bytes": 13663
           },
           {
             "path": "public/motion3d/dither-tide/js/interaction.js",
@@ -4786,6 +5135,12 @@
             "target": "public/motion3d/dither-tide/js/webgl-renderer.js",
             "type": "registry:file",
             "bytes": 5978
+          },
+          {
+            "path": "public/motion3d/dither-tide/print.css",
+            "target": "public/motion3d/dither-tide/print.css",
+            "type": "registry:file",
+            "bytes": 4528
           },
           {
             "path": "public/motion3d/dither-tide/shaders/dither-tide.frag.glsl",

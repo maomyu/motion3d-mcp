@@ -769,7 +769,10 @@ export function computeWorkPillarCounts(allItems) {
 export function formatWorkDetail(d, origin, withUtm, installTool = "install_motion3d_asset") {
   const derived = deriveWorkV2Fields(d);
   const isFree = d.tier === "free";
-  const preview = getOpenPreviewInfo(d.slug, origin, withUtm, "work_detail");
+  const preview = getOpenPreviewInfo(d.slug, origin, withUtm, "work_detail", {
+    tier: d.tier,
+    previewAvailable: d.preview_available,
+  });
   return {
     type: "work",
     slug: d.slug,

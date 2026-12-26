@@ -12,7 +12,7 @@ const MAX_REDIRECTS = 5;
 const pkg = JSON.parse(
   fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")
 );
-export const PKG_VERSION = String(pkg.version || "2.4.0");
+export const PKG_VERSION = String(pkg.version || "2.5.0");
 
 export function maskToken(rawToken) {
   const tok = String(rawToken || "").trim();
@@ -25,18 +25,26 @@ export function readStoredAuthConfig() {
   return readConfig();
 }
 
+const UNEXPANDED_USER_CONFIG_RE = /^\$\{user_config\.[^}]+\}$/;
+
+export function sanitizeApiKey(raw) {
+  const k = String(raw ?? "").trim();
+  if (!k || UNEXPANDED_USER_CONFIG_RE.test(k)) return "";
+  return k;
+}
+
 export function resolveConfiguredApiKey(explicitKey, config) {
   if (explicitKey !== undefined) {
-    const k = String(explicitKey || "").trim();
+    const k = sanitizeApiKey(explicitKey);
     return { apiKey: k, source: k ? "explicit" : "none" };
   }
-  const envKey = String(process.env.MOTION3D_API_KEY || "").trim();
+  const envKey = sanitizeApiKey(process.env.MOTION3D_API_KEY);
   if (envKey) {
     return { apiKey: envKey, source: "env:MOTION3D_API_KEY" };
   }
   const stored = config === undefined ? readStoredAuthConfig() : config;
   if (stored?.auth_mode === "oauth") return {apiKey:"", source:"oauth"};
-  const cfgKey = String(stored?.apiKey || "").trim();
+  const cfgKey = sanitizeApiKey(stored?.apiKey);
   if (cfgKey) {
     return { apiKey: cfgKey, source: `config:${getConfigFilePath()}` };
   }

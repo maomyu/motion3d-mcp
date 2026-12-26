@@ -17,6 +17,7 @@ import path from "node:path";
 import http from "node:http";
 import { spawn, execFileSync } from "node:child_process";
 import { chromium } from "playwright-core";
+import { resolveSafeOutputPath } from "../src/video-engine.mjs";
 
 const ALLOWED_STYLES = new Set(["billboard", "layercut", "vox-collage", "variety-collage"]);
 
@@ -330,10 +331,13 @@ function assertBroadcastMp4Spec(mp4Path) {
 async function run() {
   const args = parseArgs(process.argv);
   const irPath = path.resolve(args.ir || "");
-  const outMp4 = path.resolve(args.out || "");
+  const rootDir = path.resolve(args.root || process.cwd());
+  const overwrite = Boolean(args.overwrite);
+  const safeOut = resolveSafeOutputPath(args.out || "", { overwrite, packageRoot: rootDir });
+  const outMp4 = safeOut.actual_output_path;
   const styleOverride = args.style;
   const audioOverride = args.audio ? path.resolve(args.audio) : null;
-  const rootDir = path.resolve(args.root || process.cwd());
+  const audioReportPath = args["audio-report"] ? path.resolve(args["audio-report"]) : null;
   const videoOnly = Boolean(args["video-only"]);
 
   if (!fs.existsSync(irPath)) {
@@ -648,8 +652,20 @@ async function run() {
     const renderSec = (performance.now() - tRenderStart) / 1000;
     const totalSec = (performance.now() - tStartAll) / 1000;
 
+    let audioReport = null;
+    if (audioReportPath && fs.existsSync(audioReportPath)) {
+      try {
+        audioReport = JSON.parse(fs.readFileSync(audioReportPath, "utf8"));
+      } catch {
+        audioReport = null;
+      }
+    }
+
     const telemetry = {
       style,
+      requested_output_path: safeOut.requested_output_path,
+      actual_output_path: outMp4,
+      auto_renamed: safeOut.auto_renamed,
       out_mp4: outMp4,
       width,
       height,
@@ -666,13 +682,12 @@ async function run() {
       determinism_max_diff: worstMaxDiff,
       determinism_checks: detDetails,
       ffprobe_vui_verified: ffprobeSpec,
+      ...(audioReport ? { audio_report: audioReport } : {}),
       blocked_external_urls: blockedUrls,
       console_errors: consoleErrors,
     };
 
-    const reportPath = /\.mp4$/i.test(outMp4)
-      ? outMp4.replace(/\.mp4$/i, "_render_report.json")
-      : `${outMp4}_render_report.json`;
+    const reportPath = safeOut.report_path;
     fs.writeFileSync(reportPath, JSON.stringify(telemetry, null, 2));
     console.log(`[render_engine] SUCCESS -> ${outMp4} (${renderSec.toFixed(2)}s, det_max_diff=${worstMaxDiff}, VUI=${ffprobeSpec.color_range}/${ffprobeSpec.color_primaries}/${ffprobeSpec.color_transfer}/${ffprobeSpec.color_space}, icc=${ffprobeSpec.has_icc_profile})`);
   } finally {

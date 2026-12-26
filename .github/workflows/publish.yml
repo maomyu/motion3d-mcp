@@ -29,11 +29,18 @@ jobs:
       - name: Ensure npm >= 11.5.1 for Trusted Publishing OIDC
         run: npm install -g npm@latest
 
-      - name: Install, test & validate release metadata
+      - name: Install Python numpy & FFmpeg for audio/video QA tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-numpy ffmpeg
+
+      - name: Install, test, build .mcpb & validate release metadata
         run: |
           npm ci --registry=https://registry.npmjs.org
           npm run check
           npm test
+          npm run build:mcpb
+          npm run verify:mcpb
           node -e '
             const fs = require("node:fs");
             const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
@@ -114,16 +121,19 @@ jobs:
             exit "$STATUS"
           done
 
-      - name: Create GitHub Release (on version tags)
+      - name: Create GitHub Release & attach .mcpb (on version tags)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF#refs/tags/}"
+          PKG_VER=$(node -p "require('./package.json').version")
+          MCPB_FILE="dist/motion3d-mcp-v${PKG_VER}.mcpb"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "GitHub Release $TAG already exists."
+            echo "GitHub Release $TAG already exists; uploading .mcpb asset."
+            gh release upload "$TAG" "$MCPB_FILE" --clobber
           else
-            gh release create "$TAG" \
+            gh release create "$TAG" "$MCPB_FILE" \
               --title "motion3d-mcp $TAG" \
               --generate-notes
           fi
