@@ -944,13 +944,15 @@ export function buildVerifyChecklist({
       ? [
           "Verify `typeof window.__KINO_RENDER__?.seek === 'function'`.",
           "Capture keyframe at `t = 0`, `t = duration * 0.5`, `t = duration * 0.95`, then seek back to `t = duration * 0.5` and confirm pixel `max_diff === 0`.",
-          "Confirm non-blank rendered frames (pixel variance > 0, not solid black or solid white) and `0` console/page errors.",
+          "Confirm non-blank rendered frames (pixel variance > 0, not solid black or solid white), `0` console/page errors, and `0` external network requests under `--offline`.",
           "Run 9:16 visual lint on sampled keyframes: safe zones (top 8% / bottom 10% / right 14% rail), font size >= 1.9% short edge, foreground text coverage <= 35%, and local WCAG contrast >= 4.5:1 (>= 3.0:1 large).",
+          "Emit a single scene-midpoint contact sheet via `--sheet out/sheet.png` (auto-reads `window.__SCENES__` or adapts 6/12/15/30 segments) so agents visually audit the full video in 1 image.",
         ]
       : [
-          "0 browser `console.error` and 0 uncaught `pageerror` exceptions on initial load and resize.",
-          "`<canvas>` exists with bounding box `width > 0` and `height > 0`.",
-          "Canvas pixel variance > 0 (confirms real rendered 3D/shader output, not a solid black or solid white blank screen).",
+          "0 browser `console.error`, 0 uncaught `pageerror`, and 0 `EXTERNAL_NETWORK_REQUEST` hits under `newContext({ offline: true, serviceWorkers: 'block' })` (`--offline` / `--mobile-qa`).",
+          "5-viewport responsive matrix (`1440x900`, `1024x650`, `390x844`, `320x568`, `720x365`): `scrollWidth <= innerWidth`, interactive elements within viewport bounds, zero pairwise DOM overlap `> 1px x 1px` (`DOM_OVERLAP`), `<canvas>` non-empty & synced with container, and `390x844` touch targets `>= 30px` (`MOBILE_TOUCH_TARGET_SMALL`).",
+          "`390x844` CDP real touch emulation (`Emulation.setTouchEmulationEnabled` + `Input.dispatchTouchEvent`): single-finger vertical swipe + two-finger pinch-zoom leave 0 console errors, responsive event loop, and live canvas.",
+          "Generate a single 3x2 multi-viewport contact sheet via `--sheet out/sheet.png` so agents inspect all breakpoints in 1 compact image.",
           "Route unmount/remount cycle leaves 0 leaked WebGL contexts or runaway rAF callbacks.",
         ];
 
@@ -977,9 +979,10 @@ export function buildVerifyChecklist({
     fast_cli_commands: {
       static_scan: `npx motion3d-mcp verify ./src --framework ${fw} --json`,
       smoke_check_url: `npx motion3d-mcp verify ./src --url http://127.0.0.1:3000 --json`,
+      mobile_qa_sheet: `npx motion3d-mcp verify ./src --url http://127.0.0.1:3000 --mobile-qa --sheet out/verify-sheet.png --json`,
       ...(fw === "video-skill"
         ? {
-            video_determinism: `npx motion3d-mcp verify . --video-skill references/starter-template.html --json`,
+            video_determinism: `npx motion3d-mcp verify . --video-skill references/starter-template.html --offline --sheet out/video-sheet.png --json`,
           }
         : {}),
     },

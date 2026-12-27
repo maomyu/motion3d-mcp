@@ -1,8 +1,8 @@
 {
   "name": "motion3d-mcp",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "mcpName": "io.github.maomyu/motion3d-mcp",
-  "description": "Build interactive 3D websites, render 60fps launch videos with mastered audio & preview all 119+ live 3D scenes — 16 local / 12 remote MCP tools + .mcpb.",
+  "description": "Build interactive 3D websites, extract public Brand DNA (0 credits), render 60fps launch videos with mastered audio & preview all 119+ live 3D scenes — 17 local / 13 remote MCP tools + .mcpb.",
   "type": "module",
   "main": "./src/index.js",
   "bin": {
@@ -28,7 +28,7 @@
     "start": "node ./src/index.js",
     "build:mcpb": "node ./scripts/build-mcpb.mjs",
     "verify:mcpb": "node ./scripts/verify-mcpb.mjs",
-    "check": "node --check ./src/index.js && node --check ./src/client.js && node --check ./src/search.js && node --check ./src/taxonomy.js && node --check ./src/tools-registry.js && node --check ./src/previs-scripts.js && node --check ./src/open-previews.js && node --check ./src/zip-portable.js && node --check ./src/source-inspector.js && node --check ./src/composer.js && node --check ./src/verify-rules.js && node --check ./src/cli-config.js && node --check ./src/cli-verify.js && node --check ./src/zip.js && node --check ./src/zip-download.js && node --check ./src/offline-tools.js && node --check ./src/oauth-cli.js && node --check ./src/conversion-ux.js && node --check ./src/video-runtime.mjs && node --check ./src/video-engine.mjs && node --check ./pipeline/render_engine.mjs && node --check ./worker/src/auth.js && node --check ./worker/src/receipts.js && node --check ./worker/src/worker.js && node --check ./scripts/refresh-offline-catalog.mjs && node --check ./scripts/build-mcpb.mjs && node --check ./scripts/verify-mcpb.mjs",
+    "check": "node --check ./src/index.js && node --check ./src/client.js && node --check ./src/studio-tools.js && node --check ./src/search.js && node --check ./src/taxonomy.js && node --check ./src/tools-registry.js && node --check ./src/previs-scripts.js && node --check ./src/open-previews.js && node --check ./src/zip-portable.js && node --check ./src/source-inspector.js && node --check ./src/composer.js && node --check ./src/verify-rules.js && node --check ./src/cli-config.js && node --check ./src/cli-verify.js && node --check ./src/zip.js && node --check ./src/zip-download.js && node --check ./src/offline-tools.js && node --check ./src/oauth-cli.js && node --check ./src/conversion-ux.js && node --check ./src/video-runtime.mjs && node --check ./src/video-engine.mjs && node --check ./pipeline/render_engine.mjs && node --check ./worker/src/auth.js && node --check ./worker/src/receipts.js && node --check ./worker/src/worker.js && node --check ./scripts/refresh-offline-catalog.mjs && node --check ./scripts/build-mcpb.mjs && node --check ./scripts/verify-mcpb.mjs",
     "test": "node --test test/*.test.js"
   },
   "engines": {

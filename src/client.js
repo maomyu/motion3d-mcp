@@ -6,7 +6,7 @@ import fs from "node:fs";
 
 const DEFAULT_BASE_URL = "https://motion3d.dev";
 const remoteTools = new Set(["search_motion3d_works", "search_motion3d_skills", "get_account_entitlements",
-  "get_motion3d_asset_detail", "list_asset_files", "read_asset_file", "get_motion3d_install_package", "list_motion3d_tools"]);
+  "get_motion3d_asset_detail", "list_asset_files", "read_asset_file", "get_motion3d_install_package", "list_motion3d_tools", "extract_brand_dna"]);
 const MAX_REDIRECTS = 5;
 
 const pkg = JSON.parse(
@@ -153,7 +153,7 @@ export class Motion3DClient {
    * strictly attached ONLY on same-origin Motion3D hops and NEVER leaked across
    * cross-origin redirects or non-origin URLs.
    */
-  async _fetchSafe(initialUrl, extraHeaders = {}, actionLabel = "reach Motion3D API", { method = "GET", body } = {}) {
+  async _fetchSafe(initialUrl, extraHeaders = {}, actionLabel = "reach Motion3D API", { method = "GET", body, timeoutMs = 12000 } = {}) {
     this.syncCredentials();
     let currentUrl = initialUrl;
     let res = null;
@@ -187,7 +187,7 @@ export class Motion3DClient {
         if (hop === 0 && body !== undefined) {
           init.body = body;
         }
-        res = await this.fetchImpl(currentUrl, {...init,signal:AbortSignal.timeout(12000)});
+        res = await this.fetchImpl(currentUrl, {...init,signal:AbortSignal.timeout(timeoutMs)});
       } catch (err) {
         throw new Motion3DApiError(
           `Failed to ${actionLabel}`,
@@ -213,7 +213,7 @@ export class Motion3DClient {
     return res;
   }
 
-  async requestJson(routePath, { method = "GET", body } = {}) {
+  async requestJson(routePath, { method = "GET", body, timeoutMs = 12000 } = {}) {
     const targetUrl = /^https?:\/\//i.test(routePath)
       ? routePath
       : `${this.baseUrl}${routePath.startsWith("/") ? routePath : `/${routePath}`}`;
@@ -221,6 +221,7 @@ export class Motion3DClient {
     const res = await this._fetchSafe(targetUrl, extraHeaders, "reach Motion3D API", {
       method,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      timeoutMs,
     });
 
     const data = await res.json().catch(() => ({}));
@@ -324,7 +325,8 @@ export class Motion3DClient {
     if (validJourney(this.journeyId)) meta["dev.motion3d/journey-id"] = this.journeyId;
     const key=this.oauth?.access_token || this.apiKey;
     let res;
-    try {res=await this.fetchImpl(RESOURCE,{method:"POST",redirect:"error",signal:AbortSignal.timeout(10000),
+    const remoteTimeoutMs = name === "extract_brand_dna" ? 30000 : 10000;
+    try {res=await this.fetchImpl(RESOURCE,{method:"POST",redirect:"error",signal:AbortSignal.timeout(remoteTimeoutMs),
       headers:{"Content-Type":"application/json",Accept:"application/json, text/event-stream",
         "Accept-Language":this.lang === "zh" ? "zh" : "en",
         "X-Motion3D-Transport":"stdio",
@@ -363,5 +365,17 @@ export class Motion3DClient {
   async prepareInstall(type, slug) {
     const kindPath = type === "skill" ? "skill" : "work";
     return this.requestJson(`/api/download/${kindPath}/${encodeURIComponent(slug)}?format=json`);
+  }
+
+  async extractBrandDna({ url, visual_dna = true, refresh = false } = {}) {
+    return this.requestJson("/api/v2/studio/brand-extract", {
+      method: "POST",
+      timeoutMs: 30000,
+      body: {
+        url,
+        visual_dna: Boolean(visual_dna),
+        ...(refresh ? { refresh: true } : {}),
+      },
+    });
   }
 }

@@ -296,7 +296,7 @@ test("Apps negotiation is session-local, resources are self-contained, URL elici
     const { result } = await (
       await s.request("tools/list", {}, { headers: { "mcp-session-id": id } })
     ).json();
-    assert.equal(result.tools.length, 12);
+    assert.equal(result.tools.length, 13);
     assert.equal(
       result.tools.find((t) => t.name === "get_motion3d_asset_detail")._meta.ui?.resourceUri,
       apps ? CARD_URI : undefined,

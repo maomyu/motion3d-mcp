@@ -61,7 +61,7 @@ export async function verifyMcpbArchive(mcpbPath) {
     assert.ok(Array.isArray(manifest.server?.mcp_config?.args));
     assert.equal(manifest.user_config?.motion3d_api_key?.sensitive, true);
     assert.equal(manifest.user_config?.motion3d_api_key?.required, false);
-    assert.equal(manifest.tools?.length, 16);
+    assert.equal(manifest.tools?.length, 17);
     assert.equal(manifest.prompts?.length, 5);
     for (const p of manifest.prompts) {
       const referencedArgs = [...String(p.text || "").matchAll(/\$\{arguments\.([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]);
@@ -141,7 +141,7 @@ export async function verifyMcpbArchive(mcpbPath) {
 
       const list = await rpc(2, "tools/list");
       const tools = list.result.tools || [];
-      assert.equal(tools.length, 16, `Expected 16 tools, got ${tools.length}`);
+      assert.equal(tools.length, 17, `Expected 17 tools, got ${tools.length}`);
       const toolNames = tools.map((t) => t.name).sort();
       const manifestNames = manifest.tools.map((t) => t.name).sort();
       assert.deepEqual(toolNames, manifestNames, "manifest.json tools must match live stdio tools/list exactly");

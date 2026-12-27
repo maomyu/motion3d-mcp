@@ -1128,9 +1128,15 @@ def analyze_audio_report(
         )
 
     # ------------------------------------------------------------------
-    # 4. 2-5 kHz Harshness Energy Warning (FFT on active voice/mix)
+    # 4. 2-5 kHz Harshness Energy Warning (FFT on active voice, or full stereo mix in mix_only mode)
     # ------------------------------------------------------------------
-    fft_src = voice_mono if (voice_mono is not None and voice_mono.size >= 2048) else mix_mono
+    voice_has_signal = (
+        voice_mono is not None
+        and voice_mono.size >= 2048
+        and snr_mode != "mix_only"
+        and _rms_dbfs(voice_mono) > -50.0
+    )
+    fft_src = voice_mono if voice_has_signal else mix_mono
     n_fft = 2048
     hop_fft = 1024
     ratio_2k_5k = 0.0

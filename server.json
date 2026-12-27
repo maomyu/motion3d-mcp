@@ -3,7 +3,7 @@
   "name": "io.github.maomyu/motion3d-mcp",
   "title": "Motion3D MCP Server",
   "description": "Build interactive 3D sites, render 60fps launch videos & preview all 119+ live 3D scenes.",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "websiteUrl": "https://motion3d.dev/studio/?mode=ai",
   "repository": {
     "source": "github",
@@ -19,7 +19,7 @@
     {
       "registryType": "npm",
       "identifier": "motion3d-mcp",
-      "version": "2.5.0",
+      "version": "2.6.0",
       "transport": {
         "type": "stdio"
       },

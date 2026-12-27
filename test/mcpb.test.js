@@ -13,7 +13,7 @@ import { extractZipToDir } from "../src/zip.js";
 const MCP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(MCP_ROOT, "package.json"), "utf8"));
 
-test("MCPB Desktop Extension builds cleanly, passes security/schema validation, and responds to stdio initialize + tools/list (16 tools) when unpacked in isolation", async () => {
+test("MCPB Desktop Extension builds cleanly, passes security/schema validation, and responds to stdio initialize + tools/list (17 tools) when unpacked in isolation", async () => {
   const buildOut = execFileSync(process.execPath, [path.join(MCP_ROOT, "scripts", "build-mcpb.mjs")], {
     cwd: MCP_ROOT,
     encoding: "utf8",
@@ -27,7 +27,7 @@ test("MCPB Desktop Extension builds cleanly, passes security/schema validation, 
   const result = await verifyMcpbArchive(built.output);
   assert.equal(result.ok, true);
   assert.equal(result.version, pkg.version);
-  assert.equal(result.tools_count, 16);
+  assert.equal(result.tools_count, 17);
   assert.equal(result.prompts_count, 5);
 });
 

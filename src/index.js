@@ -71,6 +71,12 @@ import { computeOpenPreviewCounts, getOpenPreviewInfo, OPEN_PREVIEW_COUNTS } fro
 import { INSPECT_ASSET_TYPES, isValidSlug, listAssetFiles, readAssetFile } from "./source-inspector.js";
 import { COMPOSER_FRAMEWORKS, composeMotion3DPlan } from "./composer.js";
 import { VERIFY_FRAMEWORKS, VERIFY_RENDERERS, buildVerifyChecklist } from "./verify-rules.js";
+import {
+  BRAND_EXTRACT_TOOL_NAME,
+  BRAND_EXTRACT_TOOL_DESCRIPTION,
+  BRAND_EXTRACT_URL_MAX_LEN,
+  runExtractBrandDna,
+} from "./studio-tools.js";
 import { extractZipToDir } from "./zip.js";
 import {
   runActivateCommand,
@@ -1093,6 +1099,49 @@ registerTool("get_account_entitlements", ACCOUNT_ENTITLEMENTS_DESCRIPTION, {
   intent: z.enum(["inspect", "link"]).optional().describe(ACCOUNT_ENTITLEMENTS_PARAM_DESCRIPTIONS.intent),
 }, (args, client) => accountResult(client, args));
 
+/* ---------------- Tool 17 (Route A): extract_brand_dna (0 credits, SSRF-safe) ---------------- */
+
+registerTool(
+  BRAND_EXTRACT_TOOL_NAME,
+  BRAND_EXTRACT_TOOL_DESCRIPTION,
+  {
+    url: z
+      .string()
+      .min(1)
+      .max(BRAND_EXTRACT_URL_MAX_LEN)
+      .describe("Public http:// or https:// website URL to extract Brand DNA from (e.g. 'https://linear.app'). Private/local/metadata URLs are blocked."),
+    visual_dna: z
+      .boolean()
+      .optional()
+      .default(true)
+      .describe("Allow Tier-1 measured CSS palette & typography extraction when needed (default: true)."),
+    refresh: z
+      .boolean()
+      .optional()
+      .default(false)
+      .describe("Bypass the 24h structured cache (signed-in accounts only; ignored for anonymous callers)."),
+  },
+  async ({ url, visual_dna, refresh }, scopedClient) => {
+    const res = await runExtractBrandDna({
+      client: scopedClient,
+      args: { url, visual_dna, refresh },
+      baseUrl: scopedClient.baseUrl,
+    });
+    if (res.isError) {
+      return { isError: true, content: [{ type: "text", text: res.text }] };
+    }
+    return jsonToolResponse(res.payload);
+  },
+  {
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+  }
+);
+
 /* ---------------- Tools 13-16: Motion3D Video MCP (Local Muscle + Cloud Brain) ---------------- */
 
 registerTool(
@@ -1483,14 +1532,14 @@ async function runCliCheck() {
 
   const lines = [
     "",
-    `  Motion3D MCP Server v${PKG_VERSION} (16 Local / 12 Remote MCP Tools · 3D Websites & Local Video)`,
+    `  Motion3D MCP Server v${PKG_VERSION} (17 Local / 13 Remote MCP Tools · 3D Websites, Brand DNA & Local Video)`,
     "  ────────────────────────────────────────────────────────────────────",
     stats
       ? `  [OK] Connected to ${client.baseUrl}`
       : `  [!] Could not reach ${statsUrl} (${reachErr}) — check your network if offline`,
     `  Catalog:  ${allTotal} live assets (${worksTotal} 3D Works + ${skillsTotal} Video Skills) · ${freeTotal} Free MIT (${worksFree} 3D Web + ${skillsFree} Video Skills) + ${shadcnTotal} Shadcn/TSL Blocks + ${openPreviewsTotal} Open Previews + ${toolsTotal} Browser Tools + ${agentSkillsTotal} MIT Craft Skills`,
     `  Auth:     ${client.hasApiKey ? `Configured (${client.maskedApiKey} via ${client.authSource})` : `Anonymous free tier (zero key needed for all ${freeTotal} free MIT assets & ${shadcnTotal} Shadcn/TSL blocks)`}`,
-    `  Tools:    search_motion3d_works · search_motion3d_skills · get_motion3d_asset_detail · list_asset_files · read_asset_file · compose_motion3d_plan · get_verify_checklist · install_motion3d_asset · list_motion3d_tools · get_shadcn_tsl_block · get_camera_previs_script · get_account_entitlements · video_list_styles · video_setup_runtime · video_render_short · video_check_job`,
+    `  Tools:    search_motion3d_works · search_motion3d_skills · get_motion3d_asset_detail · list_asset_files · read_asset_file · compose_motion3d_plan · get_verify_checklist · install_motion3d_asset · list_motion3d_tools · get_shadcn_tsl_block · get_camera_previs_script · get_account_entitlements · extract_brand_dna · video_list_styles · video_setup_runtime · video_render_short · video_check_job`,
     "",
     "  1-Line Setup (Auto-merges config safely & creates backup):",
     "    npx motion3d-mcp setup claude-code   # or cursor | codex | windsurf | antigravity | cline",
@@ -1509,7 +1558,7 @@ async function runCliCheck() {
 function printCliHelp() {
   console.log(
     [
-      `motion3d-mcp v${PKG_VERSION} — Official Motion3D MCP Server & Composable 3D + Video CLI (16 tools)`,
+      `motion3d-mcp v${PKG_VERSION} — Official Motion3D MCP Server & Composable 3D + Video CLI (17 tools)`,
       "",
       "CLI Commands:",
       "  npx motion3d-mcp login [--device] [--no-open] [--json]",

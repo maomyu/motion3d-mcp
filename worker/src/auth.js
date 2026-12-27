@@ -110,6 +110,13 @@ export function createAuth(fetchImpl, siteOrigin) {
   }
 
   return function forEnv(env) {
+    function canSign(aud) {
+      const base = aud === "site" ? siteOrigin : env.LEDGER_ORIGIN;
+      const prefix = aud === "site" ? "MCP_SITE" : "MCP_LEDGER";
+      const kid = env[prefix + "_HMAC_KID"],
+        secret = env[prefix + "_HMAC_KEY"];
+      return Boolean(base && serviceKid.test(kid || "") && secret);
+    }
     async function signed(aud, target, init = {}, actor = null) {
       const base = aud === "site" ? siteOrigin : env.LEDGER_ORIGIN;
       const prefix = aud === "site" ? "MCP_SITE" : "MCP_LEDGER";
@@ -182,7 +189,14 @@ export function createAuth(fetchImpl, siteOrigin) {
       headers.set("X-M3D-Internal-Ts", String(ts));
       headers.set("X-M3D-Internal-Nonce", nonce);
       headers.set("X-M3D-Internal-Sig", "v1." + kid + "." + hex(await hmac(secret, input)));
-      const res = await fetchImpl(url.href, { ...init, headers, redirect: "manual", signal: AbortSignal.timeout(8000) });
+      const { timeoutMs, ...fetchRest } = init;
+      const effectiveTimeoutMs = Number(timeoutMs) > 0 ? Number(timeoutMs) : 8000;
+      const res = await fetchImpl(url.href, {
+        ...fetchRest,
+        headers,
+        redirect: "manual",
+        signal: AbortSignal.timeout(effectiveTimeoutMs),
+      });
       if ((res.status >= 300 && res.status < 400) || res.type === "opaqueredirect") throw unavailable();
       return res;
     }
@@ -261,7 +275,7 @@ export function createAuth(fetchImpl, siteOrigin) {
       if (active !== true) throw unavailable();
       return { sub, client_id, scope: [...new Set(scope.split(" "))].sort().join(" ") };
     }
-    return { authenticate, signed, post };
+    return { authenticate, signed, post, canSign };
   };
 }
 

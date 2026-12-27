@@ -188,11 +188,11 @@ test("02. Merged motion3d-mcp stdio server exposes 16 tools (flat schemas + anno
         clientInfo: { name: "merge-verify", version: "1.0" },
       });
       assert.equal(init.result.serverInfo.name, "motion3d-mcp");
-      assert.equal(init.result.serverInfo.version, "2.5.0");
+      assert.equal(init.result.serverInfo.version, "2.6.0");
       proc.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
 
       const list = await rpc("tools/list");
-      assert.equal(list.result.tools.length, 16);
+      assert.equal(list.result.tools.length, 17);
       for (const name of ["video_list_styles", "video_setup_runtime", "video_render_short", "video_check_job"]) {
         const tool = list.result.tools.find((t) => t.name === name);
         assert.ok(tool, `Missing ${name}`);

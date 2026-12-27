@@ -90,7 +90,7 @@ function buildTestZip(entries) {
 
 /* ==================== 1. Manifest & Version Parity ==================== */
 
-test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, glama.json, PKG_VERSION & SERVER_VERSION stay in sync (2.5.0) and lock three@0.187.0", () => {
+test("manifest parity: package.json, package-lock.json, worker/package.json, server.json, glama.json, PKG_VERSION & SERVER_VERSION stay in sync (2.6.0) and lock three@0.187.0", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(fs.readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   const workerPkg = JSON.parse(fs.readFileSync(new URL("../worker/package.json", import.meta.url), "utf8"));
@@ -98,7 +98,7 @@ test("manifest parity: package.json, package-lock.json, worker/package.json, ser
   const srv = JSON.parse(fs.readFileSync(new URL("../server.json", import.meta.url), "utf8"));
   const glama = JSON.parse(fs.readFileSync(new URL("../glama.json", import.meta.url), "utf8"));
 
-  assert.equal(pkg.version, "2.5.0");
+  assert.equal(pkg.version, "2.6.0");
   assert.equal(pkg.dependencies.three, "0.187.0");
   assert.equal(glama.version, pkg.version);
   assert.ok(pkg.description.length > 0 && pkg.description.length <= 220, `package.json description must be <= 220 chars (got ${pkg.description.length})`);
@@ -1377,6 +1377,7 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
     const toolNames = list.result.tools.map((t) => t.name).sort();
     assert.deepEqual(toolNames, [
       "compose_motion3d_plan",
+      "extract_brand_dna",
       "get_account_entitlements",
       "get_camera_previs_script",
       "get_motion3d_asset_detail",
@@ -1634,7 +1635,7 @@ test("stdio JSON-RPC end-to-end: initialize, tools/list, and Taxonomy v2 tools/c
       });
       assert.equal(checkOut.code, 0);
       assert.ok(checkOut.out.includes("[OK] Connected"));
-      assert.ok(checkOut.out.includes("16 Local / 12 Remote MCP Tools"));
+      assert.ok(checkOut.out.includes("17 Local / 13 Remote MCP Tools"));
       assert.ok(checkOut.out.includes("53 Free MIT"));
       assert.ok(checkOut.out.includes("26 Shadcn/TSL Blocks"));
       assert.ok(checkOut.out.includes("119 Open Previews"));

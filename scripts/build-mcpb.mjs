@@ -428,6 +428,10 @@ function buildMcpbManifest() {
         description: "Read current Motion3D plan, owned works, monthly Pro trial balance, and recent releases.",
       },
       {
+        name: "extract_brand_dna",
+        description: "Extract verified public color palette, open-source font mapping, theme tone, and highlights from any public URL (0 credits).",
+      },
+      {
         name: "video_list_styles",
         description: "List all 4 local short-video styles, remaining free trials, and local hardware readiness.",
       },

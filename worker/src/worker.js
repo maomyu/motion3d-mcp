@@ -55,10 +55,17 @@ import { computeOpenPreviewCounts, getOpenPreviewInfo, OPEN_PREVIEW_COUNTS } fro
 import { INSPECT_ASSET_TYPES, isValidSlug, listAssetFiles, readAssetFile } from "../../src/source-inspector.js";
 import { COMPOSER_FRAMEWORKS, composeMotion3DPlan } from "../../src/composer.js";
 import { VERIFY_FRAMEWORKS, VERIFY_RENDERERS, buildVerifyChecklist } from "../../src/verify-rules.js";
+import {
+  BRAND_EXTRACT_TOOL_NAME,
+  BRAND_EXTRACT_TOOL_TITLE,
+  BRAND_EXTRACT_TOOL_DESCRIPTION,
+  BRAND_EXTRACT_INPUT_SCHEMA,
+  runExtractBrandDna,
+} from "../../src/studio-tools.js";
 
 export const SERVER_NAME = "motion3d-mcp";
 export const SERVER_TITLE = "Motion3D Remote MCP Server";
-export const SERVER_VERSION = "2.5.0";
+export const SERVER_VERSION = "2.6.0";
 export const DEFAULT_UPSTREAM_ORIGIN = "https://motion3d.dev";
 export const REMOTE_ENDPOINT_URL = "https://mcp.motion3d.dev/mcp";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -107,7 +114,7 @@ export class UpstreamApiError extends Error {
   }
 }
 
-function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, actor = null, service, fresh = false, fetchImpl = fetch } = {}) {
+function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, actor = null, service, fresh = false, clientIp = "", fetchImpl = fetch } = {}) {
   const origin = String(baseUrl).replace(/\/+$/, "");
 
   async function safeFetch(routePath, { accept = "application/json", method = "GET", body } = {}) {
@@ -137,12 +144,17 @@ function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, actor = null,
       if (hop === 0 && body !== undefined) {
         headers["Content-Type"] = "application/json";
       }
+      const isBrandExtract = parsed.pathname === "/api/v2/studio/brand-extract";
+      if (hop === 0 && clientIp && isBrandExtract) {
+        headers["X-M3D-Studio-Client-Ip"] = clientIp;
+      }
       if (!sameOrigin || parsed.username || parsed.password) throw new UpstreamApiError("Untrusted upstream destination", {code:"UNSAFE_URL"});
 
       const fetchInit = {
         method: hop === 0 ? method : "GET",
         redirect: "manual",
         headers,
+        ...(isBrandExtract ? { timeoutMs: 30000 } : {}),
       };
       if (hop === 0 && body !== undefined) {
         fetchInit.body = body;
@@ -164,8 +176,15 @@ function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, actor = null,
       }
 
       try {
-        const privateRoute = /^\/api\/(?:works\/|skills\/|download\/(?:work|skill)\/|v2\/me\/entitlements$)/.test(parsed.pathname);
-        res = actor && privateRoute ? await service.signed("site", parsed.pathname+parsed.search, fetchInit, actor)
+        const privateRoute = /^\/api\/(?:works\/|skills\/|download\/(?:work|skill)\/|v2\/me\/entitlements$|v2\/studio\/brand-extract$)/.test(parsed.pathname);
+        // Always sign `/api/v2/studio/brand-extract` with `mcp` HMAC (even when anonymous!) when site
+        // signing secrets are configured, so Netlify trusts our authoritative `X-M3D-Studio-Client-Ip`
+        // (`cf-connecting-ip`) and enforces independent 3/day/IP quotas per anonymous MCP user.
+        const shouldSign =
+          (Boolean(actor) && privateRoute) ||
+          (isBrandExtract && typeof service?.canSign === "function" && service.canSign("site"));
+        res = shouldSign
+          ? await service.signed("site", parsed.pathname + parsed.search, fetchInit, actor)
           : await fetchImpl(currentUrl, fetchInit);
       } catch (err) {
         throw new UpstreamApiError("Failed to reach Motion3D API", {
@@ -260,6 +279,15 @@ function createUpstreamClient({ baseUrl = DEFAULT_UPSTREAM_ORIGIN, actor = null,
       return requestJson(`/api/download/${kind}/${encodeURIComponent(slug)}?format=json`);
     },
     downloadUint8Array,
+    extractBrandDna: ({ url, visual_dna = true, refresh = false } = {}) =>
+      requestJson("/api/v2/studio/brand-extract", {
+        method: "POST",
+        body: {
+          url,
+          visual_dna: Boolean(visual_dna),
+          ...(refresh ? { refresh: true } : {}),
+        },
+      }),
     getLlmsTxt: () => requestText("/llms.txt"),
   };
 }
@@ -574,6 +602,13 @@ export const TOOL_DEFINITIONS = [
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
+  },
+  {
+    name: BRAND_EXTRACT_TOOL_NAME,
+    title: BRAND_EXTRACT_TOOL_TITLE,
+    description: BRAND_EXTRACT_TOOL_DESCRIPTION,
+    inputSchema: BRAND_EXTRACT_INPUT_SCHEMA,
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
 ].map(tool => ({...tool,securitySchemes:securitySchemes(tool.name),_meta:{securitySchemes:securitySchemes(tool.name)}}));
 
@@ -1077,6 +1112,18 @@ async function handleToolCall(client, name, rawArgs = {}) {
       return jsonToolResponse(res.payload);
     }
 
+    if (name === BRAND_EXTRACT_TOOL_NAME) {
+      const res = await runExtractBrandDna({
+        client,
+        args,
+        baseUrl: origin,
+      });
+      if (res.isError) {
+        return { isError: true, content: [{ type: "text", text: res.text }] };
+      }
+      return jsonToolResponse(res.payload);
+    }
+
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   } catch (err) {
     return formatToolError(err, origin, name);
@@ -1400,7 +1447,7 @@ function buildServerCard() {
       title: SERVER_TITLE,
       version: SERVER_VERSION,
       description:
-        "Build interactive 3D websites, render 60fps launch videos, and preview all 119+ live 3D scenes (12 hosted remote tools / 16 local stdio tools) — modular file extraction, Next.js/Vite/Vue/HTML integration plans, 10s verification + 9:16 lint, 26 free MIT @motion3d Shadcn/TSL blocks, 18 camera previs scripts, and /studio/ 2-step AI Connect.",
+        "Build interactive 3D websites, extract public Brand DNA (0 credits), render 60fps launch videos, and preview all 119+ live 3D scenes (13 hosted remote tools / 17 local stdio tools) — modular file extraction, Next.js/Vite/Vue/HTML integration plans, universal --mobile-qa + --sheet verification, 26 free MIT @motion3d Shadcn/TSL blocks, 18 camera previs scripts, and /studio/ 2-step AI Connect.",
       websiteUrl: "https://motion3d.dev/studio/?mode=ai",
       repositoryUrl: "https://github.com/maomyu/motion3d-mcp",
     },
@@ -1442,7 +1489,7 @@ function buildLandingHtml() {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Motion3D MCP Server v${SERVER_VERSION} — https://mcp.motion3d.dev/mcp</title>
-<meta name="description" content="Build interactive 3D websites, preview all 119+ live 3D scenes & render 60fps launch videos via Motion3D MCP (12 hosted remote / 16 local stdio tools, zero-key free tier)." />
+<meta name="description" content="Build interactive 3D websites, extract public Brand DNA, preview all 119+ live 3D scenes & render 60fps launch videos via Motion3D MCP (13 hosted remote / 17 local stdio tools, zero-key free tier)." />
 <link rel="canonical" href="https://mcp.motion3d.dev/" />
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
@@ -1454,7 +1501,7 @@ function buildLandingHtml() {
     softwareVersion: SERVER_VERSION,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     description:
-      "Build interactive 3D websites, preview all 119+ live 3D scenes, and render 60fps launch videos — Motion3D MCP Server v2.5 (12 hosted remote / 16 local stdio tools): modular file extraction, cross-framework integration plans, 10s verify + 9:16 lint, 26 Shadcn/TSL blocks & 18 camera previs scripts.",
+      "Build interactive 3D websites, extract public Brand DNA (0 credits), preview all 119+ live 3D scenes, and render 60fps launch videos — Motion3D MCP Server v2.6 (13 hosted remote / 17 local stdio tools): modular file extraction, cross-framework integration plans, universal --mobile-qa + --sheet verify, 26 Shadcn/TSL blocks & 18 camera previs scripts.",
   })}</script>
 <style>
   :root { color-scheme: dark; --bg:#090b10; --card:#111520; --line:#232a3d; --fg:#f2f5fc; --muted:#9aa5bf; --acc:#f5f89b; }
@@ -1477,7 +1524,7 @@ function buildLandingHtml() {
 </head>
 <body>
 <main>
-  <span class="pill">Streamable HTTP MCP · v${SERVER_VERSION} · 12 Remote / 16 Local Tools · Zero-Key Free Tier</span>
+  <span class="pill">Streamable HTTP MCP · v${SERVER_VERSION} · 13 Remote / 17 Local Tools · Zero-Key Free Tier</span>
   <h1>Motion3D MCP Server</h1>
   <p class="lead">Connect <strong>Claude Desktop (.mcpb), Claude Code, Cursor, Codex, Windsurf, Antigravity, or ChatGPT</strong> to build interactive 3D websites, preview <strong>all 119+ live watermark-free 3D scenes</strong>, pull <strong>26 free MIT Shadcn blocks</strong>, and render <strong>1080p/4K 60fps launch videos</strong> — zero API key required.</p>
 
@@ -1494,8 +1541,9 @@ function buildLandingHtml() {
   </div>
 
   <div class="card">
-    <h2>12 Composable MCP Tools</h2>
+    <h2>13 Composable MCP Tools</h2>
     <ul>
+      <li><strong>extract_brand_dna</strong> — Extract verified color palettes, open-source zero-CDN font mappings, theme tone, and product highlights from any public URL (0 credits; 3/day anonymous, 20/day signed in).</li>
       <li><strong>get_account_entitlements</strong> — View ownership, monthly trial balance, releases, certificates and review links.</li>
       <li><strong>list_asset_files</strong> &amp; <strong>read_asset_file</strong> — Inspect file trees, editable slots, and read exact source lines on demand without downloading full ZIPs.</li>
       <li><strong>compose_motion3d_plan</strong> — Combine 1–6 assets into Next.js App Router, Vite React, Vue 3, or HTML with pinned <code>three@0.187.0</code>, SSR/StrictMode guards, full <code>dispose()</code>, WebGPU→WebGL2 fallback, and optional MIT <code>animejs@5</code>.</li>
@@ -1685,7 +1733,9 @@ export function createWorkerHandler({ fetchImpl = fetch, upstreamOrigin = DEFAUL
         }
         const fresh=request.headers.has("X-Motion3D-Connect-Handle") ||
           (Array.isArray(parsed)?parsed:[parsed]).some(m=>m?.params?.arguments?.connect_code);
-        const client = createUpstreamClient({ baseUrl: upstreamOrigin, actor, service, fresh, fetchImpl });
+        // Only trust Cloudflare's authoritative edge IP header (`cf-connecting-ip`), never spoofable XFF.
+        const clientIp = (request.headers.get("cf-connecting-ip") || "").trim();
+        const client = createUpstreamClient({ baseUrl: upstreamOrigin, actor, service, fresh, clientIp, fetchImpl });
         const isInit = !Array.isArray(parsed) && parsed?.method === "initialize";
         const requested=parsed?.params?.protocolVersion;
         const sessionId=isInit ? await sessions.issue(env,parsed.params?.capabilities,
