@@ -652,10 +652,43 @@ export class VideoLocalEngine {
     const entParsed = entRes ? await readJsonSafe(entRes) : null;
     const entitlements = entRes && entRes.ok ? entParsed.data : stylesParsed.data.entitlements || null;
 
+    const commercialLaunchFlagship = {
+      slug: "mori-desk-foldable-promo",
+      name_en: "Mori — 3D Foldable Desk App Launch Film",
+      name_zh: "Mori 实木桌面 3D 折叠屏 App 宣传片",
+      tier: "free",
+      access_level: "free",
+      category: "launch-film",
+      aspect_ratio: "16:9",
+      resolution: "1920x1080",
+      duration_s: 30,
+      fps: 60,
+      has_audio: true,
+      skins: [
+        "warm-oak",
+        "hinoki-morning",
+        "walnut-atelier",
+        "kyoto-stone",
+        "linen-studio",
+        "cedar-sun",
+        "slate-gallery",
+        "terracotta-warm",
+      ],
+      license: "MIT (code & procedural SFX) + CC0-1.0 (Downtown Boogie soundtrack)",
+      render_protocol: "window.__KINO_RENDER__.seek(t) / seekBlurred(t, 0.40/60, 16)",
+      install_tool: "install_motion3d_asset",
+      install_args: { slug: "mori-desk-foldable-promo", type: "skill" },
+      render_command: "python3 scripts/render_mori_60fps.py --skin warm-oak --out out/mori_1080p60.mp4",
+      verify_command: "npx motion3d-mcp verify index.html --video-skill --offline --strict",
+      preview_url: "https://motion3d.dev/preview/mori-desk-foldable-promo/",
+      page_url: "https://motion3d.dev/skills/mori-desk-foldable-promo/",
+    };
+
     return {
       brain_url: this.brainUrl,
       bundle_version: stylesParsed.data.bundle_version,
       styles: stylesParsed.data.styles,
+      commercial_launch_flagship: commercialLaunchFlagship,
       entitlements,
       local_runtime: {
         ready: hw.ready,

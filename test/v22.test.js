@@ -349,8 +349,8 @@ function makeFixtureApiServer() {
 
 test("all 119+ public 3D works (12 Free MIT + 107 Pro + future works) expose real ?clean=1 URLs while commercial source stays protected", () => {
   assert.equal(FREE_MIT_WORK_SLUGS.length, 12);
-  assert.equal(OPEN_PRO_PREVIEW_SLUGS.length, 107);
-  assert.equal(OPEN_LIVE_PREVIEW_LIST.length, 119);
+  assert.equal(OPEN_PRO_PREVIEW_SLUGS.length, 108);
+  assert.equal(OPEN_LIVE_PREVIEW_LIST.length, 120);
 
   const openPro = getOpenPreviewInfo("chronos-atelier-film", "https://motion3d.dev");
   assert.equal(openPro.has_open_live_preview, true);

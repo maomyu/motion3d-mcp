@@ -65,7 +65,7 @@ import {
 
 export const SERVER_NAME = "motion3d-mcp";
 export const SERVER_TITLE = "Motion3D Remote MCP Server";
-export const SERVER_VERSION = "2.6.0";
+export const SERVER_VERSION = "2.7.0";
 export const DEFAULT_UPSTREAM_ORIGIN = "https://motion3d.dev";
 export const REMOTE_ENDPOINT_URL = "https://mcp.motion3d.dev/mcp";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -370,7 +370,7 @@ export const TOOL_DEFINITIONS = [
     name: "search_motion3d_skills",
     title: "Search Deterministic 1080p/4K MP4 Video Skills",
     description:
-      "Find ready-to-customize product launch videos, UI demos, and social shorts (309 Video Skills, 41 free MIT) that render locally into 1080p/4K MP4 for $0/render. Filter by goal, aspect ratio (16:9, 9:16, 1:1), or free access. Tech: deterministic HTML-to-MP4 via Playwright + FFmpeg.",
+      "Find ready-to-customize product launch videos, UI demos, and social shorts (310 Video Skills, 42 free MIT — led by Mori 30s 60fps 3D foldable desk flagship `mori-desk-foldable-promo`) that render locally into 1080p/4K MP4 for $0/render. Filter by goal, aspect ratio (16:9, 9:16, 1:1), or free access. Tech: deterministic HTML-to-MP4 via Playwright + FFmpeg.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1459,7 +1459,7 @@ function buildServerCard() {
     authentication: {
       required: false,
       anonymousAccess:
-        "Live catalog search (428+ assets) + all 119+ open watermark-free 3D previews + granular source reading for all 53 free MIT works/Video Skills + 26 free MIT Shadcn/TSL blocks + 8 MIT craft skills + 18 cinema camera previs scripts + /studio/ & 11 free browser tools",
+        "Live catalog search (430+ assets) + all 120+ open watermark-free 3D previews + granular source reading for all 54 free MIT works/Video Skills (incl. Mori 3D desk launch film) + 26 free MIT Shadcn/TSL blocks + 8 MIT craft skills + 18 cinema camera previs scripts + /studio/ & 13 free browser tools",
       resource_metadata: "https://mcp.motion3d.dev/.well-known/oauth-protected-resource/mcp",
       optionalBearer: "OAuth access token or Authorization: Bearer m3d_... (Pro members can also run `npx motion3d-mcp activate <m3d_token>` for local stdio MCP)",
     },
@@ -1489,7 +1489,7 @@ function buildLandingHtml() {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Motion3D MCP Server v${SERVER_VERSION} — https://mcp.motion3d.dev/mcp</title>
-<meta name="description" content="Build interactive 3D websites, extract public Brand DNA, preview all 119+ live 3D scenes & render 60fps launch videos via Motion3D MCP (13 hosted remote / 17 local stdio tools, zero-key free tier)." />
+<meta name="description" content="Build interactive 3D websites, extract public Brand DNA, preview all 120+ live 3D scenes & render 60fps launch videos via Motion3D MCP (13 hosted remote / 17 local stdio tools, zero-key free tier)." />
 <link rel="canonical" href="https://mcp.motion3d.dev/" />
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
@@ -1501,7 +1501,7 @@ function buildLandingHtml() {
     softwareVersion: SERVER_VERSION,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     description:
-      "Build interactive 3D websites, extract public Brand DNA (0 credits), preview all 119+ live 3D scenes, and render 60fps launch videos — Motion3D MCP Server v2.6 (13 hosted remote / 17 local stdio tools): modular file extraction, cross-framework integration plans, universal --mobile-qa + --sheet verify, 26 Shadcn/TSL blocks & 18 camera previs scripts.",
+      "Build interactive 3D websites, extract public Brand DNA (0 credits), preview all 120+ live 3D scenes, and render 60fps launch videos — Motion3D MCP Server v2.7 (13 hosted remote / 17 local stdio tools): modular file extraction, cross-framework integration plans, universal --mobile-qa + --sheet verify, 26 Shadcn/TSL blocks & 18 camera previs scripts.",
   })}</script>
 <style>
   :root { color-scheme: dark; --bg:#090b10; --card:#111520; --line:#232a3d; --fg:#f2f5fc; --muted:#9aa5bf; --acc:#f5f89b; }
@@ -1526,7 +1526,7 @@ function buildLandingHtml() {
 <main>
   <span class="pill">Streamable HTTP MCP · v${SERVER_VERSION} · 13 Remote / 17 Local Tools · Zero-Key Free Tier</span>
   <h1>Motion3D MCP Server</h1>
-  <p class="lead">Connect <strong>Claude Desktop (.mcpb), Claude Code, Cursor, Codex, Windsurf, Antigravity, or ChatGPT</strong> to build interactive 3D websites, preview <strong>all 119+ live watermark-free 3D scenes</strong>, pull <strong>26 free MIT Shadcn blocks</strong>, and render <strong>1080p/4K 60fps launch videos</strong> — zero API key required.</p>
+  <p class="lead">Connect <strong>Claude Desktop (.mcpb), Claude Code, Cursor, Codex, Windsurf, Antigravity, or ChatGPT</strong> to build interactive 3D websites, preview <strong>all 120+ live watermark-free 3D scenes</strong>, pull <strong>26 free MIT Shadcn blocks</strong>, and render <strong>1080p/4K 60fps launch videos</strong> — zero API key required.</p>
 
   <div class="grid">
     <div class="card">
@@ -1548,7 +1548,7 @@ function buildLandingHtml() {
       <li><strong>list_asset_files</strong> &amp; <strong>read_asset_file</strong> — Inspect file trees, editable slots, and read exact source lines on demand without downloading full ZIPs.</li>
       <li><strong>compose_motion3d_plan</strong> — Combine 1–6 assets into Next.js App Router, Vite React, Vue 3, or HTML with pinned <code>three@0.187.0</code>, SSR/StrictMode guards, full <code>dispose()</code>, WebGPU→WebGL2 fallback, and optional MIT <code>animejs@5</code>.</li>
       <li><strong>get_verify_checklist</strong> — Run instant static verification &amp; 10-second <code>npx motion3d-mcp verify</code> checks.</li>
-      <li><strong>search_motion3d_works</strong> &amp; <strong>search_motion3d_skills</strong> — Search all 119+ 3D works (every public work includes an open watermark-free preview with <code>?clean=1</code>) &amp; 309 deterministic MP4 Video Skills (41 free MIT).</li>
+      <li><strong>search_motion3d_works</strong> &amp; <strong>search_motion3d_skills</strong> — Search all 120+ 3D works (every public work includes an open watermark-free preview with <code>?clean=1</code>) &amp; 310 deterministic MP4 Video Skills (42 free MIT, led by Mori 3D foldable desk flagship).</li>
       <li><strong>get_motion3d_asset_detail</strong> &amp; <strong>get_motion3d_install_package</strong> — Inspect specs, palettes, open previews, and signed ZIP links.</li>
       <li><strong>get_shadcn_tsl_block</strong> — Pull all 26 free MIT <code>@motion3d</code> Shadcn &amp; WebGPU/TSL React blocks.</li>
       <li><strong>get_camera_previs_script</strong> &amp; <strong>list_motion3d_tools</strong> — Fetch 18 cinema camera previs scripts &amp; open <code>/studio/</code> + 11 free browser 3D tools.</li>

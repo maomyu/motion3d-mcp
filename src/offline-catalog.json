@@ -1,6 +1,24 @@
 {
   "items": [
     {
+      "slug": "chrono-m-rangefinder",
+      "title_en": "CHRONO-M — Retro Rangefinder Photoreal 3D Optical & Mechanical Cutaway",
+      "tier": "featured",
+      "tech_stack": [
+        "Three.js",
+        "WebGL2",
+        "Blender CAD",
+        "HTML5"
+      ],
+      "pillar": "scenes-shaders",
+      "renderer": "webgl2",
+      "capabilities": [
+        "3d-object",
+        "cursor-physics",
+        "live-controller"
+      ]
+    },
+    {
       "slug": "vesper-bistro-lane",
       "title_en": "VESPER LANE — Rain-Washed European Bistro Street · 100+ Real-Time Lights & Wet Cobblestone Walkthrough",
       "tier": "featured",
@@ -1948,6 +1966,55 @@
   ],
   "skills": [
     {
+      "slug": "mori-desk-foldable-promo",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Mori — 3D Foldable Desk App Launch Film",
+      "aspect_ratio": "16:9",
+      "name_zh": "Mori 实木桌面 3D 折叠屏 App 宣传片",
+      "tagline_en": "30s 60fps tactile warm-oak 3D foldable hardware App launch film with 16-sample RGBA16F GPU linear-light motion blur, 8 calibrated studio desk skins & 108 BPM CC0 brass soundtrack.",
+      "category": "launch-film",
+      "default_duration_s": 30,
+      "fps": 60,
+      "has_audio": true,
+      "skins_count": 8,
+      "featured": true,
+      "free": true,
+      "version": "v5.0",
+      "license": "MIT (code & procedural SFX) + CC0-1.0 (Downtown Boogie soundtrack)",
+      "tags": [
+        "launch-demo",
+        "foldable-3d",
+        "desk-cut",
+        "app-promo",
+        "threejs-webgl2",
+        "gpu-motion-blur",
+        "beat-synced-audio"
+      ],
+      "open_preview_url": "/preview/mori-desk-foldable-promo/"
+    },
+    {
+      "slug": "camera-pullback-hero-launch",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Camera Pullback Gallery Hero Launch",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "exploded-security-chip-ui",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Exploded Security Silicon & Quad-Core Vault UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "demo-studio-reveal-launch",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "High-Key Studio Reveal Launch Film",
+      "aspect_ratio": "16:9"
+    },
+    {
       "slug": "kinetic-orb-showreel-ident",
       "tier": "free",
       "access_level": "free",
@@ -1955,94 +2022,24 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "vertical-3d-map-route-reel",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Vertical 3D Map Route Reel",
-      "aspect_ratio": "9:16"
-    },
-    {
-      "slug": "vertical-neon-growth-graph-reel",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Vertical Neon Growth Graph Reel",
-      "aspect_ratio": "9:16"
-    },
-    {
-      "slug": "vertical-editorial-listicle-reel",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Vertical Editorial Listicle Reel",
-      "aspect_ratio": "9:16"
-    },
-    {
-      "slug": "vertical-3d-hardware-breakdown-reel",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Vertical 3D Hardware Breakdown Reel",
-      "aspect_ratio": "9:16"
-    },
-    {
-      "slug": "vertical-ios-kinetic-ui-reel",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Vertical iOS Kinetic UI Reel",
-      "aspect_ratio": "9:16"
-    },
-    {
-      "slug": "vertical-stick-figure-explainer-reel",
+      "slug": "order-notify-stack-launch",
       "tier": "standard",
       "access_level": "pro",
-      "name_en": "Vertical Stick-Figure Explainer Reel",
-      "aspect_ratio": "9:16"
+      "name_en": "Lock-Screen Order Stack & Revenue Surge Launch Film",
+      "aspect_ratio": "16:9"
     },
     {
-      "slug": "vertical-minimal-orbit-quote-reel",
+      "slug": "card-array-pullback-launch",
       "tier": "standard",
       "access_level": "pro",
-      "name_en": "Vertical Minimal Orbit Quote Reel",
-      "aspect_ratio": "9:16"
-    },
-    {
-      "slug": "seven-agent-workspaces-ui",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Seven-Agent Orchestrated Workspaces UI Demo",
+      "name_en": "Card Array Pullback Launch Film",
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "horizon-arc-3d-morph-reel",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Horizon-Arc 3D Morph Reel",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "product-mode-flip-launch",
+      "slug": "elastic-jelly-physics-craft",
       "tier": "featured",
       "access_level": "pro",
-      "name_en": "Product Mode-Flip Studio Launch Film",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "hardware-key-pro-launch",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Monolith Hardware Security Key Launch Film",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "pencil-garden-paint-craft",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Pencil Garden to Luminous Paint Craft",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "optic-cinema-launch-film",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Optic Cinema Flagship Launch Film",
+      "name_en": "Elastic Jelly Soft-Body Physics Craft",
       "aspect_ratio": "16:9"
     },
     {
@@ -2053,10 +2050,108 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "tactile-knob-slider-ui",
+      "slug": "editorial-hardcut-grid-launch",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Editorial Hard-Cut Grid & Viewfinder Launch",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "explainer-editorial-collage-pack",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Explainer Editorial Collage Atomic Pack",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "device-turn-showcase-launch",
       "tier": "featured",
       "access_level": "pro",
-      "name_en": "Tactile Knob & Calibrated Slider Studio UI",
+      "name_en": "Dual-Hardware 3D Turn OS Launch Film",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "brand-surround-bloom-ident",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Surround Bloom Brand Ident & Acoustic Studio Card",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "horizon-arc-3d-morph-reel",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Horizon-Arc 3D Morph Reel",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "cloud-folder-montage-launch",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Cloud Folder Montage Launch Film",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "color-dot-burst-craft",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Chromatic Dot Burst & Kinetic Swatch Matrix",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "explainer-spotlight-callout-pack",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Explainer UI Spotlight & Callout Shot Pack",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "copper-device-orbit-launch",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Obsidian Copper 3D Device Orbit Launch",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "column-annotation-compare-explainer",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Column Annotation Compare Explainer",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "presenter-slash-flow-explainer",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Presenter Depth-Occlusion Slash-Flow Explainer",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "optic-cinema-launch-film",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Optic Cinema Flagship Launch Film",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "vertical-quote-underline-reel",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Vertical Editorial Quote & Marker Underline Reel",
+      "aspect_ratio": "9:16"
+    },
+    {
+      "slug": "metric-spotlight-drilldown-ui",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Metric Spotlight & Cohort Drilldown UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "shortcut-target-spotlight-ui",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Shortcut Target Spotlight & Deck Morph UI",
       "aspect_ratio": "16:9"
     },
     {
@@ -2067,10 +2162,255 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "exploded-security-chip-ui",
+      "slug": "blueprint-flash-mark-ident",
       "tier": "featured",
       "access_level": "pro",
-      "name_en": "Exploded Security Silicon & Quad-Core Vault UI",
+      "name_en": "Blueprint Flash Mark Brand Ident",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "research-evidence-workbench-ui",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Research Evidence Workbench & Synthesis UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "prompt-loader-sequence-ui",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Prompt Loader Sequence UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "copper-emblem-ignite-ident",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Copper Emblem Ignite Brand Ident",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "catalog-genre-zoom-ui",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Catalog Genre Zoom & Interactive Scene Shop UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "coding-agent-lockups-launch",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Coding Agent Lockups Darkroom Launch Film",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "fleet-lineup-whip-launch",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Fleet Lineup Whip-Zoom Launch Film",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "pipeline-package-diagram-explainer",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Pipeline Package Diagram Explainer",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "token-choices-builder-ui",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Token Choices Builder UI Showcase",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "workflow-ticket-dispatch-ui",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Multi-Channel Ticket Dispatch & Auto-Triage UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "ink-crumble-dissolve-craft",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Ink Crumble & Optical Scan Dissolve Craft",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "url-headline-metric-explainer",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Editorial URL-to-Metric Cross-Device Explainer",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "booked-call-crm-ui",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Booked-Call CRM Attribution & Funnel UI Demo",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "code-tiles-converge-launch",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Code Tiles Converge Brand Launch Film",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "fleet-hub-emblem-ident",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Obsidian Fleet Hub Emblem Ident & Automation Cascade",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "funnel-absorption-explainer",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Editorial Funnel Absorption & Distillation Explainer",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "hub-routing-network-explainer",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Hub-Routing Network Architecture Explainer",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "keystroke-responder-card-ui",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Keystroke Responder Card Stack UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "knowledge-accumulate-ui",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Knowledge Accumulation Orb & Instant Recall UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "live-widgets-grid-ui",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Live Widgets Bento Grid & Query Insight UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "opening-identity-handoff-ident",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Opening Identity Handoff & Porcelain Squircle Ident",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "phone-approval-push-ui",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Cross-Device Mobile Push Approval UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "pip-chat-response-explainer",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "PiP Chat Response Workspace Explainer",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "pip-slides-focus-explainer",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "PiP Slides Focus Explainer Stage",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "radar-benchmark-explainer",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Six-Axis Radar Benchmark Explainer",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "radial-emblem-assemble-ident",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Radial Emblem Assemble Brand Ident",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "records-donut-audit-explainer",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Records Ledger & Donut Audit Explainer",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "region-callout-spotlight-explainer",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Region Callout Spotlight Explainer",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "routing-agent-card-ui",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Routing Agent Card UI Showcase",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "signal-agent-scanner-ui",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Optical Beam Signal Agent Scanner UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "team-chat-browser-ui",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Multi-Surface Team Chat & Browser Workspace UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "tier-pyramid-hierarchy-explainer",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Tier Pyramid Hierarchy Explainer",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "voice-message-router-ui",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Voice Command Router & Multi-Worker Sync UI",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "vertical-3d-hardware-breakdown-reel",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Vertical 3D Hardware Breakdown Reel",
+      "aspect_ratio": "9:16"
+    },
+    {
+      "slug": "hardware-key-pro-launch",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Monolith Hardware Security Key Launch Film",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "tactile-knob-slider-ui",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Tactile Knob & Calibrated Slider Studio UI",
       "aspect_ratio": "16:9"
     },
     {
@@ -2088,31 +2428,10 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "glowing-orb-prompt-ui",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Glowing Orb Prompt UI & Eclipse Slate Showcase",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "origami-paper-fold-craft",
       "tier": "featured",
       "access_level": "pro",
       "name_en": "Origami Paper Fold Craft & Archival Stamp",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "autonomous-kitchen-fleet-explainer",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Autonomous Kitchen Fleet Diorama Explainer",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "sketch-pod-snap-launch",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Blueprint-to-Real Acoustic Pod Launch Film",
       "aspect_ratio": "16:9"
     },
     {
@@ -2127,13 +2446,6 @@
       "tier": "featured",
       "access_level": "pro",
       "name_en": "Cross-Screen Mobile Token Wallet & Share Card UI",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "camera-pullback-hero-launch",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Camera Pullback Gallery Hero Launch",
       "aspect_ratio": "16:9"
     },
     {
@@ -2165,20 +2477,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "elastic-jelly-physics-craft",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Elastic Jelly Soft-Body Physics Craft",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "blueprint-flash-mark-ident",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Blueprint Flash Mark Brand Ident",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "audio-fingerprint-spectrogram-explainer",
       "tier": "featured",
       "access_level": "pro",
@@ -2207,20 +2505,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "research-evidence-workbench-ui",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Research Evidence Workbench & Synthesis UI",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "prompt-loader-sequence-ui",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Prompt Loader Sequence UI",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "ink-bloom-calligraphy-ident",
       "tier": "featured",
       "access_level": "pro",
@@ -2235,13 +2519,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "copper-device-orbit-launch",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Obsidian Copper 3D Device Orbit Launch",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "tilted-showcase-wall-ui",
       "tier": "featured",
       "access_level": "pro",
@@ -2253,13 +2530,6 @@
       "tier": "free",
       "access_level": "free",
       "name_en": "Editorial Offset Poster Brand Ident",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "device-turn-showcase-launch",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Dual-Hardware 3D Turn OS Launch Film",
       "aspect_ratio": "16:9"
     },
     {
@@ -2295,13 +2565,6 @@
       "tier": "featured",
       "access_level": "pro",
       "name_en": "Cobalt Fintech Treasury Ledger UI Demo",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "copper-emblem-ignite-ident",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Copper Emblem Ignite Brand Ident",
       "aspect_ratio": "16:9"
     },
     {
@@ -2403,13 +2666,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "catalog-genre-zoom-ui",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Catalog Genre Zoom & Interactive Scene Shop UI",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "cellular-automata-logic-explainer",
       "tier": "featured",
       "access_level": "pro",
@@ -2435,13 +2691,6 @@
       "tier": "featured",
       "access_level": "pro",
       "name_en": "Mechanical Gear Train & Escapement Explainer",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "coding-agent-lockups-launch",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Coding Agent Lockups Darkroom Launch Film",
       "aspect_ratio": "16:9"
     },
     {
@@ -2512,13 +2761,6 @@
       "tier": "featured",
       "access_level": "pro",
       "name_en": "Flagship Launch Montage Suite",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "fleet-lineup-whip-launch",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Fleet Lineup Whip-Zoom Launch Film",
       "aspect_ratio": "16:9"
     },
     {
@@ -2627,13 +2869,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "pipeline-package-diagram-explainer",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Pipeline Package Diagram Explainer",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "prompt-carousel-gallery-ui",
       "tier": "featured",
       "access_level": "pro",
@@ -2687,13 +2922,6 @@
       "tier": "featured",
       "access_level": "pro",
       "name_en": "Tactile Plush Mascot Studio Launch",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "token-choices-builder-ui",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Token Choices Builder UI Showcase",
       "aspect_ratio": "16:9"
     },
     {
@@ -2753,13 +2981,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "workflow-ticket-dispatch-ui",
-      "tier": "featured",
-      "access_level": "pro",
-      "name_en": "Multi-Channel Ticket Dispatch & Auto-Triage UI",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "xray-optics-hardware-teardown",
       "tier": "featured",
       "access_level": "pro",
@@ -2816,27 +3037,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "code-diff-devtool-launch",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Code Diff Devtool Launch",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "color-dot-burst-craft",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Chromatic Dot Burst & Kinetic Swatch Matrix",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "editorial-chalk-card-explainer",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Editorial Chalk Card & Metaphor Explainer",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "halftone-dots-kinetic-loop",
       "tier": "free",
       "access_level": "free",
@@ -2851,13 +3051,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "ink-crumble-dissolve-craft",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Ink Crumble & Optical Scan Dissolve Craft",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "kinetic-stretch-type-ident",
       "tier": "free",
       "access_level": "free",
@@ -2869,20 +3062,6 @@
       "tier": "free",
       "access_level": "free",
       "name_en": "Kinetic Word-Build Capability Ident",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "liquid-mercury-logo-reveal",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Liquid Mercury Logo Reveal",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "orbital-particle-ring-sting",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Orbital Particle Ring Brand Sting",
       "aspect_ratio": "16:9"
     },
     {
@@ -2949,13 +3128,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "url-headline-metric-explainer",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Editorial URL-to-Metric Cross-Device Explainer",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "vertical-burst-statement-reel",
       "tier": "free",
       "access_level": "free",
@@ -2984,13 +3156,6 @@
       "aspect_ratio": "9:16"
     },
     {
-      "slug": "vertical-quote-underline-reel",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Vertical Editorial Quote & Marker Underline Reel",
-      "aspect_ratio": "9:16"
-    },
-    {
       "slug": "vertical-stat-manifesto-reel",
       "tier": "free",
       "access_level": "free",
@@ -3002,13 +3167,6 @@
       "tier": "free",
       "access_level": "free",
       "name_en": "Vertical Topic Tag Burst Reel",
-      "aspect_ratio": "9:16"
-    },
-    {
-      "slug": "vertical-velocity-sting",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Vertical Velocity Sting",
       "aspect_ratio": "9:16"
     },
     {
@@ -3037,13 +3195,6 @@
       "tier": "free",
       "access_level": "free",
       "name_en": "Explainer Seam Transition Atomic Pack",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "launch-prompt-command-pack",
-      "tier": "free",
-      "access_level": "free",
-      "name_en": "Launch Prompt & Command Shot Pack",
       "aspect_ratio": "16:9"
     },
     {
@@ -3131,20 +3282,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "booked-call-crm-ui",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Booked-Call CRM Attribution & Funnel UI Demo",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "brand-surround-bloom-ident",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Surround Bloom Brand Ident & Acoustic Studio Card",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "brush-wipe-horizon-ident",
       "tier": "standard",
       "access_level": "pro",
@@ -3159,20 +3296,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "card-array-pullback-launch",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Card Array Pullback Launch Film",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "cloud-folder-montage-launch",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Cloud Folder Montage Launch Film",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "co-brand-partnership-film",
       "tier": "standard",
       "access_level": "pro",
@@ -3184,20 +3307,6 @@
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Code-Driven Kinetic Showreel & Dashboard UI",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "code-tiles-converge-launch",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Code Tiles Converge Brand Launch Film",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "column-annotation-compare-explainer",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Column Annotation Compare Explainer",
       "aspect_ratio": "16:9"
     },
     {
@@ -3250,13 +3359,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "demo-studio-reveal-launch",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "High-Key Studio Reveal Launch Film",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "design-token-frame-launch",
       "tier": "standard",
       "access_level": "pro",
@@ -3268,13 +3370,6 @@
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Editorial Dossier Collage Story Explainer",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "editorial-hardcut-grid-launch",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Editorial Hard-Cut Grid & Viewfinder Launch",
       "aspect_ratio": "16:9"
     },
     {
@@ -3306,13 +3401,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "fleet-hub-emblem-ident",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Obsidian Fleet Hub Emblem Ident & Automation Cascade",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "floating-device-canvas-demo",
       "tier": "standard",
       "access_level": "pro",
@@ -3324,13 +3412,6 @@
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Optical Prism Glass Spatial UI & Bento Gallery",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "funnel-absorption-explainer",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Editorial Funnel Absorption & Distillation Explainer",
       "aspect_ratio": "16:9"
     },
     {
@@ -3373,13 +3454,6 @@
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Optical Aperture Flythrough Grid Launch",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "hub-routing-network-explainer",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Hub-Routing Network Architecture Explainer",
       "aspect_ratio": "16:9"
     },
     {
@@ -3432,13 +3506,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "keystroke-responder-card-ui",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Keystroke Responder Card Stack UI",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "kinetic-beat-typography-craft",
       "tier": "standard",
       "access_level": "pro",
@@ -3453,13 +3520,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "knowledge-accumulate-ui",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Knowledge Accumulation Orb & Instant Recall UI",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "line-glyphs-pop-craft",
       "tier": "standard",
       "access_level": "pro",
@@ -3467,24 +3527,10 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "live-widgets-grid-ui",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Live Widgets Bento Grid & Query Insight UI",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "material-swatch-brand-film",
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Material Swatch Brand Film",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "metric-spotlight-drilldown-ui",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Metric Spotlight & Cohort Drilldown UI",
       "aspect_ratio": "16:9"
     },
     {
@@ -3565,13 +3611,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "opening-identity-handoff-ident",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Opening Identity Handoff & Porcelain Squircle Ident",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "orbital-telemetry-mission-explainer",
       "tier": "standard",
       "access_level": "pro",
@@ -3583,13 +3622,6 @@
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Orbiting Photo Deck & Blueprint Collapse Launch Film",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "order-notify-stack-launch",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Lock-Screen Order Stack & Revenue Surge Launch Film",
       "aspect_ratio": "16:9"
     },
     {
@@ -3635,13 +3667,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "phone-approval-push-ui",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Cross-Device Mobile Push Approval UI",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "photo-ring-burst-launch",
       "tier": "standard",
       "access_level": "pro",
@@ -3656,31 +3681,10 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "pip-chat-response-explainer",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "PiP Chat Response Workspace Explainer",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "pip-slides-focus-explainer",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "PiP Slides Focus Explainer Stage",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "pipeline-fanout-diagram-explainer",
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Editorial Pipeline Fan-Out Diagram Explainer",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "presenter-slash-flow-explainer",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Presenter Depth-Occlusion Slash-Flow Explainer",
       "aspect_ratio": "16:9"
     },
     {
@@ -3705,20 +3709,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "radar-benchmark-explainer",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Six-Axis Radar Benchmark Explainer",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "radial-emblem-assemble-ident",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Radial Emblem Assemble Brand Ident",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "real-device-sync-ui",
       "tier": "standard",
       "access_level": "pro",
@@ -3726,31 +3716,10 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "records-donut-audit-explainer",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Records Ledger & Donut Audit Explainer",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "region-callout-spotlight-explainer",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Region Callout Spotlight Explainer",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "retro-arcade-launch-anthem",
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Retro Arcade Launch Anthem",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "routing-agent-card-ui",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Routing Agent Card UI Showcase",
       "aspect_ratio": "16:9"
     },
     {
@@ -3786,20 +3755,6 @@
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Self-Organizing Files & Frosted Folders UI",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "shortcut-target-spotlight-ui",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Shortcut Target Spotlight & Deck Morph UI",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "signal-agent-scanner-ui",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Optical Beam Signal Agent Scanner UI",
       "aspect_ratio": "16:9"
     },
     {
@@ -3866,24 +3821,10 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "team-chat-browser-ui",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Multi-Surface Team Chat & Browser Workspace UI",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "thermal-heat-signature-ident",
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Thermal Heat Signature Brand Ident",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "tier-pyramid-hierarchy-explainer",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Tier Pyramid Hierarchy Explainer",
       "aspect_ratio": "16:9"
     },
     {
@@ -4020,13 +3961,6 @@
       "aspect_ratio": "16:9"
     },
     {
-      "slug": "voice-message-router-ui",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Voice Command Router & Multi-Worker Sync UI",
-      "aspect_ratio": "16:9"
-    },
-    {
       "slug": "voice-transcript-spotlight-ui",
       "tier": "standard",
       "access_level": "pro",
@@ -4038,13 +3972,6 @@
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Warp Tunnel Verb Kinetic & Singularity Orb Launch",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "explainer-editorial-collage-pack",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Explainer Editorial Collage Atomic Pack",
       "aspect_ratio": "16:9"
     },
     {
@@ -4066,13 +3993,6 @@
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Explainer Split-Screen Atomic Pack",
-      "aspect_ratio": "16:9"
-    },
-    {
-      "slug": "explainer-spotlight-callout-pack",
-      "tier": "standard",
-      "access_level": "pro",
-      "name_en": "Explainer UI Spotlight & Callout Shot Pack",
       "aspect_ratio": "16:9"
     },
     {
@@ -4108,6 +4028,132 @@
       "tier": "standard",
       "access_level": "pro",
       "name_en": "Launch Workflow & Pipeline Shot Pack",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "vertical-stick-figure-explainer-reel",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Vertical Stick-Figure Explainer Reel",
+      "aspect_ratio": "9:16"
+    },
+    {
+      "slug": "vertical-neon-growth-graph-reel",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Vertical Neon Growth Graph Reel",
+      "aspect_ratio": "9:16"
+    },
+    {
+      "slug": "vertical-editorial-listicle-reel",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Vertical Editorial Listicle Reel",
+      "aspect_ratio": "9:16"
+    },
+    {
+      "slug": "vertical-minimal-orbit-quote-reel",
+      "tier": "standard",
+      "access_level": "pro",
+      "name_en": "Vertical Minimal Orbit Quote Reel",
+      "aspect_ratio": "9:16"
+    },
+    {
+      "slug": "vertical-3d-map-route-reel",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Vertical 3D Map Route Reel",
+      "aspect_ratio": "9:16"
+    },
+    {
+      "slug": "vertical-ios-kinetic-ui-reel",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Vertical iOS Kinetic UI Reel",
+      "aspect_ratio": "9:16"
+    },
+    {
+      "slug": "seven-agent-workspaces-ui",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Seven-Agent Orchestrated Workspaces UI Demo",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "product-mode-flip-launch",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Product Mode-Flip Studio Launch Film",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "pencil-garden-paint-craft",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Pencil Garden to Luminous Paint Craft",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "glowing-orb-prompt-ui",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Glowing Orb Prompt UI & Eclipse Slate Showcase",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "autonomous-kitchen-fleet-explainer",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Autonomous Kitchen Fleet Diorama Explainer",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "sketch-pod-snap-launch",
+      "tier": "featured",
+      "access_level": "pro",
+      "name_en": "Blueprint-to-Real Acoustic Pod Launch Film",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "liquid-mercury-logo-reveal",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Liquid Mercury Logo Reveal",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "orbital-particle-ring-sting",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Orbital Particle Ring Brand Sting",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "vertical-velocity-sting",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Vertical Velocity Sting",
+      "aspect_ratio": "9:16"
+    },
+    {
+      "slug": "launch-prompt-command-pack",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Launch Prompt & Command Shot Pack",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "code-diff-devtool-launch",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Code Diff Devtool Launch",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "slug": "editorial-chalk-card-explainer",
+      "tier": "free",
+      "access_level": "free",
+      "name_en": "Editorial Chalk Card & Metaphor Explainer",
       "aspect_ratio": "16:9"
     }
   ],
@@ -4148,7 +4194,7 @@
   "registry": {
     "name": "motion3d",
     "homepage": "https://motion3d.dev",
-    "description": "Motion3D open Shadcn-compatible component registry featuring 26 permanently free MIT commercial 3D, Three.js WebGPU/TSL & WebGL2 blocks (12 3D blueprints + 14 WebGPU/TSL shaders, $0, zero login). Full catalog (119 3D works + 309 Video Skills) available via npx -y motion3d-mcp.",
+    "description": "Motion3D open Shadcn-compatible component registry featuring 26 permanently free MIT commercial 3D, Three.js WebGPU/TSL & WebGL2 blocks (12 3D blueprints + 14 WebGPU/TSL shaders, $0, zero login). Full catalog (120 3D works + 310 Video Skills, led by Mori 3D foldable launch film) available via npx -y motion3d-mcp.",
     "items": [
       {
         "$schema": "https://ui.shadcn.com/schema/registry-item.json",

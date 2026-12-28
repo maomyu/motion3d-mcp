@@ -1,8 +1,8 @@
 {
   "name": "motion3d-mcp",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "mcpName": "io.github.maomyu/motion3d-mcp",
-  "description": "Build interactive 3D websites, extract public Brand DNA (0 credits), render 60fps launch videos with mastered audio & preview all 119+ live 3D scenes — 17 local / 13 remote MCP tools + .mcpb.",
+  "description": "Build interactive 3D websites, extract public Brand DNA (0 credits), render 60fps launch videos (incl. Mori 3D desk flagship) & preview all 120+ live 3D scenes — 17 local / 13 remote MCP tools + .mcpb.",
   "type": "module",
   "main": "./src/index.js",
   "bin": {

@@ -331,9 +331,9 @@ function buildMcpbManifest() {
     display_name: "Motion3D — 3D Websites & 60fps Launch Videos",
     version: VERSION,
     description:
-      "Build interactive 3D websites, render 60fps launch videos with mastered audio, and preview all 119+ live 3D scenes.",
+      "Build interactive 3D websites, render 60fps launch videos with mastered audio, and preview all 120+ live 3D scenes.",
     long_description:
-      "Motion3D lets Claude Desktop build interactive 3D product websites, preview all 119+ live watermark-free 3D scenes before writing code, pull 26 free MIT Shadcn blocks, verify 3D & 9:16 video quality in 10 seconds, and render local 1080p launch videos with mastered audio. Works immediately with zero API key across 53 free MIT assets, all 119+ open previews, 26 Shadcn blocks, 18 cinema camera scripts, and 11 free browser tools.",
+      "Motion3D lets Claude Desktop build interactive 3D product websites, preview all 120+ live watermark-free 3D scenes before writing code, pull 26 free MIT Shadcn blocks, verify 3D & 9:16 video quality in 10 seconds, and render local 1080p launch videos with mastered audio (led by Mori 30s 60fps 3D foldable desk flagship). Works immediately with zero API key across 54 free MIT assets, all 120+ open previews, 26 Shadcn blocks, 18 cinema camera scripts, and 13 free browser tools.",
     author: {
       name: "Motion3D",
       email: "support@motion3d.dev",
@@ -373,7 +373,7 @@ function buildMcpbManifest() {
         type: "string",
         title: "Motion3D API Token (Optional)",
         description:
-          "Leave blank for zero-key access to 53 free MIT works & Video Skills, all 119+ open 3D previews, 26 Shadcn blocks, 18 camera scripts, and 11 browser tools. Paste your personal m3d_... token to unlock commercial Pro source archives.",
+          "Leave blank for zero-key access to 54 free MIT works & Video Skills, all 120+ open 3D previews, 26 Shadcn blocks, 18 camera scripts, and 13 browser tools. Paste your personal m3d_... token to unlock commercial Pro source archives.",
         sensitive: true,
         required: false,
       },
@@ -381,11 +381,11 @@ function buildMcpbManifest() {
     tools: [
       {
         name: "search_motion3d_works",
-        description: "Search and preview all 119+ live interactive 3D websites, hero sections, components, and shaders.",
+        description: "Search and preview all 120+ live interactive 3D websites, hero sections, components, and shaders.",
       },
       {
         name: "search_motion3d_skills",
-        description: "Find ready-to-customize 1080p/4K MP4 product launch videos and social shorts (309 Video Skills, 41 free MIT).",
+        description: "Find ready-to-customize 1080p/4K MP4 product launch videos and social shorts (310 Video Skills, 42 free MIT, led by Mori).",
       },
       {
         name: "get_motion3d_asset_detail",

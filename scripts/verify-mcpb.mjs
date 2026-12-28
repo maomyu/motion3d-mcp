@@ -135,7 +135,7 @@ export async function verifyMcpbArchive(mcpbPath) {
       });
       assert.equal(init.result.serverInfo.name, "motion3d-mcp");
       assert.equal(init.result.serverInfo.version, pkg.version);
-      assert.ok(init.result.instructions.includes("119+"));
+      assert.ok(init.result.instructions.includes("120+"));
 
       child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
 
@@ -160,7 +160,7 @@ export async function verifyMcpbArchive(mcpbPath) {
         arguments: { suite: "all" },
       });
       assert.equal(toolsCall.result.structuredContent.total_tools, 11);
-      assert.equal(toolsCall.result.structuredContent.open_live_previews.total, 119);
+      assert.equal(toolsCall.result.structuredContent.open_live_previews.total, 120);
 
       const verifyCall = await rpc(5, "tools/call", {
         name: "get_verify_checklist",

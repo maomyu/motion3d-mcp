@@ -32,6 +32,7 @@ export const FREE_MIT_WORK_SLUGS = [
 ];
 
 export const OPEN_PRO_PREVIEW_SLUGS = [
+  "chrono-m-rangefinder",
   "vesper-bistro-lane",
   "terravault-isle",
   "headland-breakers",

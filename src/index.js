@@ -271,7 +271,7 @@ function registerTool(name,description,inputSchema,handler,extraOpts={}) {
 /* ---------------- Tool 1: search_motion3d_works ---------------- */
 registerTool(
   "search_motion3d_works",
-  "Search and preview interactive 3D websites, hero sections, UI components, and shader backgrounds before writing code — all 119+ public 3D works include open watermark-free fullscreen previews (/preview/<slug>/?clean=1). Tech: Three.js, WebGPU/TSL & WebGL2 for Next.js, Vite React, Vue, or HTML; commercial source ZIPs remain entitlement-protected.",
+  "Search and preview interactive 3D websites, hero sections, UI components, and shader backgrounds before writing code — all 120+ public 3D works include open watermark-free fullscreen previews (/preview/<slug>/?clean=1). Tech: Three.js, WebGPU/TSL & WebGL2 for Next.js, Vite React, Vue, or HTML; commercial source ZIPs remain entitlement-protected.",
   {
     ...releaseInputs,
     query: z.string().optional().describe("Search keywords in EN or ZH (e.g. 'glass hero', 'threejs ecommerce', 'webgpu cloth', '暗黑科技首屏')"),
@@ -450,7 +450,7 @@ registerTool(
 /* ---------------- Tool 2: search_motion3d_skills ---------------- */
 registerTool(
   "search_motion3d_skills",
-  "Find ready-to-customize product launch videos, UI demos, and social shorts (309 Video Skills, 41 free MIT) that render locally into 1080p/4K MP4 for $0/render. Filter by goal, aspect ratio (16:9, 9:16, 1:1), or free access. Tech: deterministic HTML-to-MP4 via Playwright + FFmpeg.",
+  "Find ready-to-customize product launch videos, UI demos, and social shorts (310 Video Skills, 42 free MIT — led by Mori 30s 60fps 3D foldable desk flagship `mori-desk-foldable-promo`) that render locally into 1080p/4K MP4 for $0/render. Filter by goal, aspect ratio (16:9, 9:16, 1:1), or free access. Tech: deterministic HTML-to-MP4 via Playwright + FFmpeg.",
   {
     ...releaseInputs,
     query: z.string().optional().describe("Search keywords in EN or ZH (e.g. 'saas launch', '9:16 reels', '3d hardware', '产品发布片')"),
@@ -543,6 +543,9 @@ registerTool(
           fps: sk.fps || 30,
           tagline_en: sk.tagline_en,
           tagline_zh: sk.tagline_zh,
+          ...(sk.has_audio ? { has_audio: true } : {}),
+          ...(sk.open_preview_url ? { open_preview_url: `${origin}${sk.open_preview_url}` } : {}),
+          ...(sk.license ? { license: sk.license } : {}),
           page_url: withMcpUtm(`${origin}/skills/${sk.slug}/`, "search_skills"),
         };
       });
@@ -772,7 +775,11 @@ function buildInstallGuidance(resolved, slug, extracted) {
     const hasPyRenderer = relPaths.has("scripts/render_video.py");
     const templateRel = relPaths.has("references/starter-template.html")
       ? "references/starter-template.html"
-      : "starter-template.html";
+      : relPaths.has("index.html")
+        ? "index.html"
+        : "starter-template.html";
+    const hasMori60fps = relPaths.has("scripts/render_mori_60fps.py");
+    const hasAudioProvenance = relPaths.has("MUSIC_LICENSE_PROVENANCE.json");
     const preferredRunner = hasNodeRenderer
       ? "node scripts/render_video.mjs"
       : "python3 scripts/render_video.py";
@@ -795,7 +802,17 @@ function buildInstallGuidance(resolved, slug, extracted) {
       check_env: `cd "${rootDir}" && ${preferredRunner} --check-env`,
       qa_sheet: `cd "${rootDir}" && ${qaCmd}`,
       render_mp4: `cd "${rootDir}" && ${mp4Cmd}`,
-      verify_determinism: `npx motion3d-mcp verify "${rootDir}" --video-skill "${templateRel}" --json`,
+      verify_determinism: `npx motion3d-mcp verify "${path.join(rootDir, templateRel)}" --video-skill --offline --strict --json`,
+      ...(hasMori60fps
+        ? {
+            render_60fps_audio_mp4: `cd "${rootDir}" && python3 scripts/render_mori_60fps.py --skin warm-oak --out out/${slug}_1080p60.mp4`,
+          }
+        : {}),
+      ...(hasAudioProvenance
+        ? {
+            audio_provenance: path.join(rootDir, "MUSIC_LICENSE_PROVENANCE.json"),
+          }
+        : {}),
       ...(hasNodeRenderer && hasPyRenderer
         ? {
             python_fallback: `cd "${rootDir}" && python3 scripts/render_video.py ${templateRel} --config brand.json --out out/${slug}.mp4`,
@@ -1520,7 +1537,7 @@ async function runCliCheck() {
   }
 
   const worksTotal = stats?.works_total ?? OPEN_PREVIEW_COUNTS.total;
-  const skillsTotal = stats?.skills_total ?? 309;
+  const skillsTotal = stats?.skills_total ?? 310;
   const allTotal = stats?.all_total ?? (worksTotal + skillsTotal);
   const freeTotal = stats?.free_total ?? 53;
   const worksFree = stats?.works_free ?? 12;
