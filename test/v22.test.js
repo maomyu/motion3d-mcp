@@ -639,6 +639,22 @@ test("Pillar 2: compose_motion3d_plan supports all 4 frameworks, WebGPU fallback
     }
 
     // Video-Skill-only plan emits brand.json + render-commands.sh instead of 3D stage boilerplate
+    const dna={ok:true,brand_name:"Forest",tagline:"Listen to trees",highlights:["Sound"],colors:["#008899"],
+      brand_dna:{palette:{canvas_bg:"#FEFEDD",ink_primary:"#202020",accent_primary:"#115599",theme_tone:"light"},
+        typography:{heading_font:"Inter",body_font:"Lato"},radius_style:"pill",has_screenshot:true,_screenshot_inline:{data_base64:"secret-image"}}};
+    const args={client,slugs:["stratum-echo"],origin:baseUrl,brand_dna:dna};
+    const plan=(await composeMotion3DPlan(args)).payload;
+    assert.equal(plan.brand_name,"Forest");
+    assert.equal(plan.accent_color,"#115599");
+    assert.equal(plan.editable_slots[0].safe_values.headline,"Listen to trees");
+    assert.equal(plan.editable_slots[1].safe_values.typography.body_font,"Lato");
+    assert.ok(JSON.stringify(plan.framework_contract).includes("#FEFEDD"));
+    assert.ok(!JSON.stringify(plan).includes("secret-image"));
+    const over=(await composeMotion3DPlan({...args,brand_name:"Birch",accent_color:"#888888",brand_dna:dna.brand_dna})).payload;
+    assert.equal(over.brand_dna.brand_name,"Birch");
+    assert.equal(over.brand_dna.palette.accent_primary,"#888888");
+    assert.equal(over.brand_dna.radius_style,"pill");
+
     const vidPlan = await composeMotion3DPlan({
       client,
       slugs: ["code-diff-devtool-launch"],

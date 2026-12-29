@@ -697,8 +697,9 @@ registerTool(
       .optional()
       .default("nextjs-app-router")
       .describe("Target framework: nextjs-app-router, vite-react, vue3, or vanilla-html"),
-    brand_name: z.string().optional().default("YourBrand").describe("Your brand or product name for editable slot examples"),
-    accent_color: z.string().optional().default("#f5f89b").describe("Primary brand hex color token (e.g. '#f5f89b')"),
+    brand_dna: z.record(z.string(),z.unknown()).optional().describe("Pass the entire extract_brand_dna result or its nested brand_dna object. Explicit brand_name and accent_color override it."),
+    brand_name: z.string().optional().describe("Your brand or product name for editable slot examples"),
+    accent_color: z.string().optional().describe("Primary brand hex color token (e.g. '#f5f89b')"),
     include_animejs: z
       .boolean()
       .optional()
@@ -709,12 +710,13 @@ registerTool(
       .optional()
       .describe("Optional cinema camera previs preset id (e.g. 'product-360-macro', 'low-drone-flythrough')"),
   },
-  async ({ slugs, framework, brand_name, accent_color, include_animejs, camera_preset }, client) => {
+  async ({ slugs, framework, brand_dna, brand_name, accent_color, include_animejs, camera_preset }, client) => {
     try {
       const res = await composeMotion3DPlan({
         client,
         slugs,
         framework,
+        brand_dna,
         brand_name,
         accent_color,
         include_animejs,

@@ -244,7 +244,7 @@ node scripts/render_video.mjs references/starter-template.html --config brand.js
   };
 }
 
-function buildFrameworkContract(framework, { brandName, accentColor, hasWebGpu, hasComputeZone, usesTslAdvanced, primarySlug }) {
+function buildFrameworkContract(framework, { brandName, accentColor, background, ink, hasWebGpu, hasComputeZone, usesTslAdvanced, primarySlug }) {
   const safeBrand = String(brandName || "YourBrand").replace(/["`\\]/g, "");
   const safeAccent = /^#[0-9a-f]{3,8}$/i.test(String(accentColor || "")) ? accentColor : "#f5f89b";
   const initLines = buildRendererInitLines({ hasWebGpu, hasComputeZone, ts: framework !== "vanilla-html" });
@@ -276,7 +276,7 @@ function buildFrameworkContract(framework, { brandName, accentColor, hasWebGpu, 
 
 export default function Page() {
   return (
-    <main style={{ position: "relative", minHeight: "100vh", background: "#06070b", color: "#ffffff" }}>
+    <main style={{ position: "relative", minHeight: "100vh", background: "${background}", color: "${ink}" }}>
       <Motion3DStageClient brandName="${safeBrand}" accentHex="${safeAccent}" />
     </main>
   );
@@ -294,7 +294,7 @@ const Motion3DStage = dynamic(() => import("./Motion3DStage"), {
   ssr: false,
   loading: () => (
     <div
-      style={{ width: "100%", height: "72vh", background: "#06070b" }}
+      style={{ width: "100%", height: "72vh", background: "${background}" }}
       aria-label="Loading 3D scene"
     />
   ),
@@ -402,7 +402,7 @@ ${TEXTURE_DISPOSE_TS}
     <section
       ref={containerRef}
       className={className}
-      style={{ position: "relative", width: "100%", height: "72vh", overflow: "hidden", background: "#06070b" }}
+      style={{ position: "relative", width: "100%", height: "72vh", overflow: "hidden", background: "${background}" }}
       data-brand={brandName}
     >
       <canvas
@@ -505,7 +505,7 @@ ${TEXTURE_DISPOSE_TS}
   }, [accentHex]);
 
   return (
-    <section ref={hostRef} style={{ position: "relative", width: "100%", height: "72vh", overflow: "hidden", background: "#06070b" }} data-brand={brandName}>
+    <section ref={hostRef} style={{ position: "relative", width: "100%", height: "72vh", overflow: "hidden", background: "${background}" }} data-brand={brandName}>
       <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%" }} aria-label={brandName} />
     </section>
   );
@@ -626,7 +626,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.m3d-stage { position: relative; width: 100%; height: 72vh; overflow: hidden; background: #06070b; }
+.m3d-stage { position: relative; width: 100%; height: 72vh; overflow: hidden; background: ${background}; }
 .m3d-canvas { display: block; width: 100%; height: 100%; }
 </style>`,
         },
@@ -784,18 +784,55 @@ export function createDeterministicAnimeThreeRig({ heroMesh, instancedMesh, tslU
 /**
  * Tool handler: `compose_motion3d_plan`
  */
+// Extractor output is untrusted. Keep design tokens and public copy only.
+const brandText = (v,limit=120) => typeof v === "string"
+  ? v.replace(/[\u0000-\u001f\u007f<>]/g," ").replace(/\s+/g," ").trim().slice(0,limit) : "";
+const brandHex = v => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : null;
+export function composerBrand(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || raw.ok === false) return null;
+  const dna = raw.brand_dna ?? raw;
+  const p = dna.palette || {};
+  const t = dna.typography || {};
+  const tone = raw.theme_tone || p.theme_tone;
+  const list = (arr,fn,max) => Array.isArray(arr) ? arr.slice(0,max).map(x=>fn(x)).filter(Boolean) : [];
+  return {
+    brand_name:brandText(raw.brand_name), tagline:brandText(raw.tagline,240),
+    highlights:list(raw.highlights,brandText,3), colors:list(raw.colors,brandHex,4),
+    theme_color_hex:brandHex(raw.theme_color_hex),
+    theme_tone:["dark","light","warm-light"].includes(tone) ? tone : null,
+    measured:dna.measured===true || p.measured===true,
+    palette:Object.fromEntries(["canvas_bg","surface_bg","ink_primary","accent_primary","accent_secondary"].map(k=>[k,brandHex(p[k])])),
+    typography:{heading_font:brandText(t.heading_font,64),body_font:brandText(t.body_font,64),
+      style_archetype:brandText(t.style_archetype,40),external_cdn_blocked:true},
+    radius_style:["pill","rounded","subtle","sharp"].includes(dna.radius_style) ? dna.radius_style : null,
+    logo_hint:brandText(dna.logo_hint,140),
+  };
+}
+
 export async function composeMotion3DPlan({
   client,
   slugs = [],
   framework = "nextjs-app-router",
-  brand_name = "YourBrand",
-  accent_color = "#f5f89b",
+  brand_dna,
+  brand_name: suppliedName,
+  accent_color: suppliedAccent,
   include_animejs = false,
   camera_preset = "",
   origin = "https://motion3d.dev",
   withUtm = (u) => u,
 }) {
   const baseOrigin = String(origin || client?.baseUrl || "https://motion3d.dev").replace(/\/+$/, "");
+  const brand = composerBrand(brand_dna);
+  const brand_name = (brandText(suppliedName) || brand?.brand_name || "YourBrand").replace(/["'\x60\\{}$]/g,"") || "YourBrand";
+  const accent_color = typeof suppliedAccent === "string" && /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(suppliedAccent)
+    ? suppliedAccent : brand?.palette.accent_primary || brand?.colors[0] || brand?.theme_color_hex || "#f5f89b";
+  const light = ["light","warm-light"].includes(brand?.theme_tone);
+  const background = brand?.palette.canvas_bg || (light ? "#faf9f6" : "#06070b");
+  const ink = brand?.palette.ink_primary || (light ? "#181818" : "#f4f5f8");
+  if (brand) {
+    brand.brand_name = brand_name;
+    brand.palette.accent_primary = accent_color;
+  }
   const cleanSlugs = [
     ...new Set(
       (Array.isArray(slugs) ? slugs : [slugs])
@@ -1028,7 +1065,7 @@ export async function composeMotion3DPlan({
       })
     : buildFrameworkContract(fw, {
         brandName: brand_name,
-        accentColor: accent_color,
+        accentColor: accent_color, background, ink,
         hasWebGpu,
         hasComputeZone,
         usesTslAdvanced,
@@ -1042,6 +1079,7 @@ export async function composeMotion3DPlan({
     framework: effectiveVerifyFw,
     brand_name: String(brand_name || "YourBrand"),
     accent_color: String(accent_color || "#f5f89b"),
+    ...(brand ? {brand_dna:brand} : {}),
     resolved_assets: resolvedAssets,
     ...(unresolvedSlugs.length > 0 ? { unresolved_slugs: unresolvedSlugs } : {}),
     ...(cameraPresetWarning ? { camera_preset_warning: cameraPresetWarning } : {}),
@@ -1067,12 +1105,14 @@ export async function composeMotion3DPlan({
     editable_slots: [
       {
         slot: "brand_copy",
-        safe_values: { brandName: brand_name, headline: "Your headline", ctaLabel: "Get Started" },
+        safe_values: { brandName: brand_name, headline: brand?.tagline || "Your headline", ...(brand ? { highlights:brand.highlights } : {}), ctaLabel: "Get Started" },
         rule: "Swap text inside HTML/JSX/brand.json freely without altering canvas mount IDs or container sizing.",
       },
       {
         slot: "theme_tokens",
-        safe_values: { accentHex: accent_color, backgroundHex: "#06070b", inkHex: "#f4f5f8" },
+        safe_values: { accentHex: accent_color, backgroundHex: background, inkHex: ink,
+          ...(brand ? {surfaceHex:brand.palette.surface_bg,secondaryHex:brand.palette.accent_secondary,
+            typography:brand.typography,radiusStyle:brand.radius_style,themeTone:brand.theme_tone} : {}) },
         rule: "Pass accentHex into CSS custom properties and THREE.Color uniforms; avoid rewriting tone-mapping math.",
       },
       {
